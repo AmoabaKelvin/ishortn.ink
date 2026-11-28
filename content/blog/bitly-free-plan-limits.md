@@ -69,7 +69,7 @@ From Bitly's help center:
 
 Source: [Bitly pricing](https://bitly.com/pages/pricing), 22 November 2026. Bitly lists link data export on Growth and higher only.
 
-Core is the cheapest way to remove the ads and get click data. It's a year-long commitment, though, and it still has no custom domain.
+Core is the cheapest way to remove the ads and get click data. It's a year-long commitment, though, and it still has no custom domain. For what each paid tier adds, see [is Bitly worth it](/blog/is-bitly-worth-it).
 
 ## What to use instead
 
@@ -139,7 +139,7 @@ Bitly says links made on the free plan don't expire. They do show an ad page bef
 
 ### Can I edit a Bitly link on the free plan?
 
-You can't change where a link points on Bitly Free. Changing destinations, which Bitly calls redirects, starts on Core, with 5 a month.
+You can't change where a link points on Bitly Free. Changing destinations, which Bitly calls redirects, starts on Core, with 5 a month. Our guide to [changing a Bitly link's destination](/blog/edit-bitly-link-destination) covers the steps and each plan's limit.
 
 ### What's the cheapest Bitly plan with analytics?
 
