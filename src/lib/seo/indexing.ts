@@ -20,6 +20,7 @@ const MARKETING_PATHS = new Set([
   "/pricing",
   "/features",
   "/qr-code-generator",
+  "/qr-code-generator/vcard",
   "/utm-builder",
   "/url-expander",
   "/extension",

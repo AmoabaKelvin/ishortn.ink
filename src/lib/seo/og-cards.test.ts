@@ -113,6 +113,7 @@ describe("card copy", () => {
     terms: "terms/page.tsx",
     privacy: "privacy/page.tsx",
     qrCodeGenerator: "qr-code-generator/page.tsx",
+    vcardQrCodeGenerator: "qr-code-generator/vcard/page.tsx",
     utmBuilder: "utm-builder/page.tsx",
     urlExpander: "url-expander/page.tsx",
     extension: "extension/page.tsx",

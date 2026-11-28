@@ -112,7 +112,7 @@ For a single card, the free plan works with an `isht.app` address, and our free 
 
 **What size should a QR code be on a business card?** At least 2 cm (0.8 inch) wide, with an empty margin around it. Make a vCard code larger or remove fields from it.
 
-**Can I put my contact details in the QR code itself?** Yes, as a vCard. A plain vCard works offline but can't be changed after printing, and many fields make the code dense. A contact card code (iShortn Pro) opens a page with a Save contact button instead, so it stays small and editable but needs signal.
+**Can I put my contact details in the QR code itself?** Yes, as a vCard. A plain vCard works offline but can't be changed after printing, and many fields make the code dense. A contact card code (iShortn Pro) opens a page with a Save contact button instead, so it stays small and editable but needs signal. Make one with our free [vCard QR code generator](/qr-code-generator/vcard).
 
 **What happens to the QR code when an employee leaves?** With a static code, it keeps opening whatever it was printed with. With a dynamic link on your own domain, you repoint it to a colleague or a team page.
 

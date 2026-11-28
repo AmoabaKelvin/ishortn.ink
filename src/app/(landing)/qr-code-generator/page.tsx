@@ -38,6 +38,7 @@ import {
   SectionHeading,
 } from "../_components/site-primitives";
 import { QrGenerator } from "./qr-generator";
+import { QrTypeLinks } from "./qr-type-links";
 
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
@@ -144,6 +145,23 @@ const qrFaqs = [
     a: "No. The code and both downloads are made in your browser. The URL you type is never sent to our servers, and you don't need an account.",
   },
   {
+    q: "Can I make a QR code for a contact card?",
+    a: "Yes. Use the free vCard QR code generator for a code that saves your details to a phone. To change details after printing, make a contact card code in your iShortn account.",
+    body: (
+      <>
+        Yes. Use the free{" "}
+        <Link
+          href="/qr-code-generator/vcard"
+          className="font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-900"
+        >
+          vCard QR code generator
+        </Link>{" "}
+        for a code that saves your details to a phone. To change details after printing, make a
+        contact card code in your iShortn account.
+      </>
+    ),
+  },
+  {
     q: "Do dynamic QR codes count toward my link limit?",
     a: `Yes. Each dynamic code uses a short link, which counts toward the Free plan's ${free.linksLimit} links per month.`,
   },
@@ -181,16 +199,7 @@ export default function QrCodeGeneratorPage() {
         </div>
         <div className="mt-12 sm:mt-14">
           <QrGenerator />
-          <p className="mx-auto mt-4 max-w-4xl text-pretty text-center text-sm text-neutral-600">
-            Want people to message you instead? Make a{" "}
-            <Link
-              href="/whatsapp-link-generator"
-              className="font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-900"
-            >
-              WhatsApp QR code
-            </Link>{" "}
-            with your message already typed in.
-          </p>
+          <QrTypeLinks current="/qr-code-generator" />
         </div>
       </Section>
 

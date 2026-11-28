@@ -62,7 +62,14 @@ export async function ogCardResponse(props: OgCardProps) {
   });
 }
 
-function OgCard({ eyebrow, title, subtitle, visual = "none", visualLabel }: OgCardProps) {
+function OgCard({
+  eyebrow,
+  title,
+  subtitle,
+  visual = "none",
+  visualLabel,
+  visualBadge,
+}: OgCardProps) {
   const hasVisual = visual !== "none";
   const textWidth = hasVisual ? TEXT_WIDTH_WITH_VISUAL : TEXT_WIDTH_FULL;
   const headlineSize = headlineFontSize(title, textWidth);
@@ -82,7 +89,7 @@ function OgCard({ eyebrow, title, subtitle, visual = "none", visualLabel }: OgCa
       <Frame />
 
       {visual === "links" && <LinksVisual destination={visualLabel} />}
-      {visual === "qr" && <QrVisual />}
+      {visual === "qr" && <QrVisual label={visualLabel} badge={visualBadge} />}
       {visual === "compare" && <CompareVisual competitor={visualLabel ?? "Others"} />}
 
       <div
@@ -377,7 +384,13 @@ function LinksVisual({ destination }: { destination?: string }) {
 const QR_DATA = encode(QR_TEXT, { ecc: "M", border: 0 }).data;
 const QR_PATH = buildQRPath(QR_DATA, "square");
 
-function QrVisual() {
+function QrVisual({
+  label = "ishortn.ink/menu",
+  badge = "Dynamic",
+}: {
+  label?: string;
+  badge?: string;
+}) {
   const modules = QR_DATA.length;
   return (
     <VisualCard>
@@ -411,7 +424,7 @@ function QrVisual() {
           marginTop: 22,
         }}
       >
-        <div style={{ fontFamily: "Berkeley Mono", fontSize: 20 }}>ishortn.ink/menu</div>
+        <div style={{ fontFamily: "Berkeley Mono", fontSize: 20 }}>{label}</div>
         <div
           style={{
             fontSize: 15,
@@ -421,7 +434,7 @@ function QrVisual() {
             padding: "4px 10px",
           }}
         >
-          Dynamic
+          {badge}
         </div>
       </div>
     </VisualCard>

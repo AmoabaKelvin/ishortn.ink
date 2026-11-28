@@ -804,6 +804,7 @@ export const solutions = {
         label: "What marketers need from a link shortener",
       },
       { href: "/blog/how-to-track-qr-code-scans", label: "How to track QR code scans" },
+      { href: "/qr-code-generator/vcard", label: "Free vCard QR code generator" },
     ],
     ctaTitle: "Set up your first client",
     ctaBody:
@@ -1086,6 +1087,7 @@ export const solutions = {
       { href: "/blog/how-to-track-qr-code-scans", label: "How to track QR code scans" },
       { href: "/docs/custom-domains", label: "Custom domains" },
       { href: "/qr-code-generator", label: "Free QR code generator" },
+      { href: "/qr-code-generator/vcard", label: "Free vCard QR code generator" },
     ],
     ctaTitle: "Make your first sign code",
     ctaBody: `The free plan has ${freeQrCodes} dynamic QR codes with no ads and no expiry date. No credit card needed.`,

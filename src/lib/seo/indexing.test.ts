@@ -28,6 +28,9 @@ describe("getMarketingRedirectUrl", () => {
     expect(getMarketingRedirectUrl("isht.app", "/llms.txt", "")).toBe(
       "https://ishortn.ink/llms.txt",
     );
+    expect(getMarketingRedirectUrl("isht.app", "/qr-code-generator/vcard", "")).toBe(
+      "https://ishortn.ink/qr-code-generator/vcard",
+    );
   });
 
   test("moves marketing routes on the www hosts of the short domains", () => {

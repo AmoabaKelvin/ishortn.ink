@@ -20,8 +20,13 @@ export type OgCardProps = {
   title: string;
   subtitle?: string;
   visual?: OgCardVisual;
-  /** `links`: the destination under the short link. `compare`: the other product's name. */
+  /**
+   * `links`: the destination under the short link. `compare`: the other product's name. `qr`: the
+   * caption under the code.
+   */
   visualLabel?: string;
+  /** `qr`: the chip beside the caption. */
+  visualBadge?: string;
 };
 
 export type OgCard = OgCardProps & { alt: string };
