@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Old-host URLs that 301 to ishortn.ink. Lists them so crawlers revisit and follow the redirects. Remove after 2027-01-31. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://api.ishortn.ink/blog</loc><lastmod>2026-11-29</lastmod></url>
+  <url><loc>https://api.ishortn.ink/blog/how-to-track-link-clicks</loc><lastmod>2026-11-29</lastmod></url>
+  <url><loc>https://api.ishortn.ink/blog/custom-short-links-for-your-brand</loc><lastmod>2026-11-29</lastmod></url>
+  <url><loc>https://api.ishortn.ink/blog/free-qr-code-generator-guide</loc><lastmod>2026-11-29</lastmod></url>
+  <url><loc>https://api.ishortn.ink/blog/url-shortener-api-guide</loc><lastmod>2026-11-29</lastmod></url>
+  <url><loc>https://api.ishortn.ink/blog/what-is-a-url-shortener</loc><lastmod>2026-11-29</lastmod></url>
+  <url><loc>https://api.ishortn.ink/privacy</loc><lastmod>2026-11-29</lastmod></url>
+  <url><loc>https://www.ishortn.ink/</loc><lastmod>2026-11-29</lastmod></url>
+</urlset>
