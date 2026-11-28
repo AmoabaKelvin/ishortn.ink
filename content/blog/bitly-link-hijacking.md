@@ -41,7 +41,7 @@ Your own domain changes this. If your links live on `go.yourbrand.com`, nobody e
 ## Checklist: protect the short links you've already published
 
 1. **Find your old short links.** Download your X archive (Settings and privacy, then Your account, then "Download an archive of your data") and search it for `bit.ly`, `tinyurl.com`, `ow.ly` and any other shortener you've used. Do the same for your newsletter archive, old PDFs and anything printed.
-2. **Check where each one goes now, without visiting it.** On Bitly, add `+` to the end of a link (for example `bit.ly/19BFiM+`) to see its destination and creation date. If the creation date is later than your post, someone else made it. On iShortn, add `!` to the end of any short link to see where it goes before you open it.
+2. **Check where each one goes now, without visiting it.** On Bitly, add `+` to the end of a link (for example `bit.ly/19BFiM+`) to see its destination and creation date. If the creation date is later than your post, someone else made it. On iShortn, add `!` to the end of any short link to see where it goes before you open it. For a short link from any service, paste it into the free [URL expander](/url-expander) to see every redirect hop and the page it ends on.
 3. **Fix what you can.** Delete or reply to posts with hijacked links, edit posts where the platform allows it, and ask partner sites to update links that point to you. Report a hijacked Bitly link to Bitly so they can disable it.
 4. **Put new links on a domain you own.** A short subdomain such as `go.yourbrand.com` or `link.yourshop.com` works. Bitly, Rebrandly, Short.io, Dub and iShortn all support custom domains, usually on a paid plan.
 5. **Point QR codes at a domain you control.** A dynamic QR code is a short link in a pattern, so it carries the same risk. For anything printed, use your own domain, or use a static QR code that encodes your own URL directly.
@@ -73,7 +73,7 @@ No. Ransomnews found nothing posted from the Burger King or McDonald's accounts,
 
 ### Are Bitly links safe to click?
 
-Most are. Before opening one you don't trust, add `+` to the end to see where it goes and when it was created.
+Most are. Before opening one you don't trust, add `+` to the end to see where it goes and when it was created. Or paste it into the [URL expander](/url-expander), which also checks the final page against Google Safe Browsing.
 
 ### Can someone take over a link on my own custom domain?
 

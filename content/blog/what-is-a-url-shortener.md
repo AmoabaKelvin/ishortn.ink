@@ -2,7 +2,7 @@
 title: "What Is a URL Shortener and How Does It Work?"
 description: "A URL shortener maps a short code to a long URL and redirects visitors to it. How redirects work, 301 vs 302 vs 307, what gets tracked, custom domains, and the risks."
 date: "2026-03-08"
-updated: "2026-11-22"
+updated: "2026-11-28"
 tags: ["url shortener", "link management", "guide", "redirects"]
 published: true
 ---
@@ -126,7 +126,7 @@ The thing that makes short links tidy also makes them useful to scammers: you ca
 
 As a reader, before you click a short link from someone you don't know:
 
-- Preview it. Many shorteners show the destination if you change the URL slightly. On iShortn, add `!` to the end of the link (`isht.app/winter26!`) to see where it goes without being redirected or counted as a click. Unshortening sites such as [unshorten.it](https://unshorten.it) work across services.
+- Preview it. Many shorteners show the destination if you change the URL slightly. On iShortn, add `!` to the end of the link (`isht.app/winter26!`) to see where it goes without being redirected or counted as a click. For links from any other shortener, paste them into our free [URL expander](/url-expander), which lists every redirect and the final page and runs a Google Safe Browsing check.
 - Prefer links on a domain you recognise, which is another argument for branded links.
 
 As a shortener user, pick a service that scans destinations. iShortn checks every destination when a link is created or edited, including Google Safe Browsing and its own blocklists, and re-checks live links against threat feeds several times a day ([details](/docs/abuse#link-safety-checks)). No scanner catches everything. A brand-new phishing page can get through until a threat list picks it up.

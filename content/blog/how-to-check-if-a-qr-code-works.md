@@ -41,7 +41,7 @@ What you should see depends on the type of code:
 - A **static** code shows your full destination address, such as `yourshop.com/menu`.
 - A **dynamic** code shows a short link, such as `ishortn.ink/menu` or `go.yourshop.com/menu`. That short link then redirects to your page.
 
-If you see a domain you don't recognise, find out who owns it before you print. That company's plan controls whether the code keeps working. Our guide to [why QR codes stop working](/blog/qr-code-stopped-working) explains the difference in detail.
+If you see a domain you don't recognise, find out who owns it before you print. Paste the short link into a [URL expander](/url-expander) to see every redirect and the page it ends on. That company's plan controls whether the code keeps working. Our guide to [why QR codes stop working](/blog/qr-code-stopped-working) explains the difference in detail.
 
 ### Open the page the way a customer would
 
