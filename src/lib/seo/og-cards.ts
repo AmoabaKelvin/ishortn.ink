@@ -83,6 +83,14 @@ export const pageCards = {
     subtitle: "Paste a link and download a QR code in seconds. No account, no ads, no expiry date.",
     visual: "qr",
   }),
+  vcardQrCodeGenerator: card({
+    eyebrow: "Free tool",
+    title: "Free vCard QR code generator",
+    subtitle: "Type your contact details and download a QR code that saves them to any phone.",
+    visual: "qr",
+    visualLabel: "Alex Morgan",
+    visualBadge: "vCard",
+  }),
   utmBuilder: card({
     eyebrow: "Free tool",
     title: "Free UTM builder for campaign links",
