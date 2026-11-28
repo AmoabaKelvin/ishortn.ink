@@ -135,7 +135,7 @@ For free click stats, iShortn: its free plan shows location, device and referrer
 
 ### Is Bitly worth it compared to free URL shorteners?
 
-For most individuals and small businesses, no. Bitly's free plan allows 5 links a month with no click data, and custom domains start on Growth at $29 a month billed annually. iShortn, Short.io and TinyURL all give you more on their free plans, and iShortn Pro includes 3 custom domains for $8 a month. Bitly makes more sense for large companies that already rely on its integrations.
+For most individuals and small businesses, no. Bitly's free plan allows 5 links a month with no click data, and custom domains start on Growth at $29 a month billed annually. iShortn, Short.io and TinyURL all give you more on their free plans, and iShortn Pro includes 3 custom domains for $8 a month. Bitly makes more sense for large companies that already rely on its integrations. Our [Bitly paid plans breakdown](/blog/is-bitly-worth-it) shows what each tier costs and includes.
 
 ### Which free URL shortener has no ads?
 
