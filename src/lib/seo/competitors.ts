@@ -95,6 +95,7 @@ export const competitors = {
       { href: "/compare/dub", label: "iShortn vs Dub" },
       { href: "/compare/cuttly", label: "Cuttly vs iShortn" },
       { href: "/compare/hovercode", label: "Hovercode vs iShortn" },
+      { href: "/compare/t-ly", label: "T.LY vs iShortn" },
     ],
     migrationGuide: {
       href: "/docs/migrate-from-bitly",
@@ -307,11 +308,88 @@ export const competitors = {
       { href: "/docs/custom-domains", label: "Connect your own domain" },
       { href: "/blog/short-io-alternatives", label: "Short.io alternatives compared" },
       { href: "/compare/rebrandly", label: "Rebrandly vs iShortn" },
+      { href: "/compare/t-ly", label: "T.LY vs iShortn" },
     ],
     guide: {
       slug: "short-io-alternatives",
       label: "Weighing other options? Read our guide to Short.io alternatives.",
     },
+  },
+  "t-ly": {
+    name: "T.LY",
+    slug: "t-ly",
+    category: "URL shortener",
+    seoTitle: "T.LY vs iShortn: Free Plan, Pricing and Analytics (2026)",
+    pricesCheckedOn: "2026-11-27",
+    tagline: "URL shortener with paid plans from $55 a year",
+    description:
+      "T.LY has no free account plan. You can make guest links without an account, but managing links needs a paid plan from $55 a year, and T.LY says account links need an active subscription to stay active. iShortn has a free plan, and its links keep working if you stop paying. Here's how the two compare on price, analytics history, teams and custom domains.",
+    metaDescription:
+      "T.LY has no free account plan; paid plans start at $55/yr. iShortn Free gives 30 links a month with stats, and Pro is $8/mo with 3 domains. Checked Nov 2026.",
+    freeLinks: "No free account plan. Guest links without an account can't be edited later",
+    freeAnalytics:
+      "No free account plan. Paid plans keep each visit record for 3 days (Hobby) up to 20 days (Business); totals are kept",
+    customDomains:
+      "1 on Hobby ($55/yr), 2 on Personal ($10/mo), 10 on Basic ($20/mo), up to 100 on Business ($100/mo)",
+    qrCodes: "500 a month on Hobby, up to 20,000 a month on Business",
+    apiAccess: "Every paid plan",
+    teamFeatures: "From Pro ($50/mo): 5 members; 10 on Business ($100/mo)",
+    passwordProtection: "Listed on T.LY's comparison pages; plan not stated",
+    pricing:
+      "Hobby $55/yr, Personal $10/mo ($110/yr), Basic $20/mo ($220/yr), Pro $50/mo ($550/yr), Business $100/mo. 5-day trial, no free plan",
+    whySwitch: [
+      "iShortn has a free plan: 30 links a month, 5 dynamic QR codes and click stats, with no trial clock. T.LY offers a 5-day trial, then a paid plan from $55 a year to keep using an account",
+      "iShortn links and QR codes keep redirecting if a paid plan ends. T.LY's help center says links tied to an account need a valid subscription to stay active, and that links and dashboards may be frozen until billing is reactivated",
+      "iShortn keeps detailed click data (country, city, device, referrer) for 30 days on Free and 365 days on Pro. T.LY keeps individual visit records for 3 to 20 days, depending on the plan, and keeps only the totals after that",
+      "iShortn Pro is $8 a month ($80 a year) for 1,000 links a month and 3 custom domains. T.LY Personal is $10 a month ($110 a year) for 1,000 links and 2 custom domains",
+      "Team workspaces with no member limit come with iShortn Ultra at $15 a month. On T.LY, team members start on Pro at $50 a month (5 members) and Business at $100 a month (10 members)",
+      "Send a client a read-only stats link for any iShortn link or QR code, on every plan. They don't need an account",
+      "T.LY is the better fit if you need high volume or its integrations. Its paid plans track 25,000 to 500,000 clicks a month (iShortn Pro tracks 10,000), every plan includes the API, Business adds webhooks, and it has browser extensions, mobile apps and ChatGPT and Canva apps. Hobby at $55 a year is also cheaper than iShortn Pro if 500 links a month and 1 custom domain are enough",
+    ],
+    linksStayYours: true,
+    migrationSteps: [
+      "Check where your links live. Links on your own custom domain can keep their exact addresses. Links on t.ly stay with T.LY, because T.LY owns that domain.",
+      "Make a list of each link's back-half and destination. T.LY includes API access on every paid plan, so you can pull your links with it, or copy them from the dashboard into a spreadsheet.",
+      "Name the columns iShortn reads: url for the destination, alias for the back-half and domain for your own domain. Other columns are ignored.",
+      "On Pro, add the same domain in iShortn under Domains, then upload the file with Upload CSV. Rows on your custom domain use a one-time 5,000-link import allowance instead of the monthly limit.",
+      "Replace T.LY's DNS record for that domain with the one iShortn shows.",
+      "Open a few old links in a private window and scan a printed QR code. When they all redirect, you can cancel T.LY.",
+    ],
+    faqs: [
+      {
+        question: "Is iShortn a good alternative to T.LY?",
+        answer:
+          "If you want a free plan, or links that keep working when you stop paying, yes. iShortn Free gives you 30 links a month with click stats and 5 dynamic QR codes. Pro is $8 a month with 3 custom domains and a year of detailed click data. T.LY has no free account plan, and its paid plans start at $55 a year. T.LY is the better fit if you track hundreds of thousands of clicks a month or need webhooks.",
+      },
+      {
+        question: "Does T.LY have a free plan?",
+        answer:
+          "Not for accounts. T.LY's website and browser extension make free guest links without an account, and T.LY says those links don't expire. You need an account to edit or delete a link later, and T.LY says an account needs a paid subscription once the 5-day trial ends. iShortn Free has no time limit: 30 links a month you can edit, with stats.",
+      },
+      {
+        question: "How much does T.LY cost?",
+        answer:
+          "T.LY lists Hobby at $55 a year (billed yearly only), Personal at $10 a month, Basic at $20, Pro at $50 and Business at $100. Billed yearly, Personal is $110, Basic $220 and Pro $550. Every plan starts with a 5-day trial. Prices from t.ly/pricing, checked 27 November 2026.",
+      },
+      {
+        question: "What happens to my T.LY links if I stop paying?",
+        answer:
+          "T.LY's help center says a link tied to a T.LY account needs a valid subscription to stay active. When a trial ends or a subscription lapses, links and dashboards may be frozen until billing is reactivated. On iShortn, links and QR codes keep redirecting after a paid plan ends. They only stop if you set an expiry date or click limit yourself.",
+      },
+      {
+        question: "How does T.LY compare with Bitly?",
+        answer:
+          "For $10 a month you get more links on T.LY. T.LY Personal is $10 a month for 1,000 links and 2 custom domains. Bitly Core is $10 a month billed annually for 100 links, and Bitly's custom domains start on Growth at $29 a month billed annually. Bitly has a free plan (5 links a month, with an ad page before each link opens) and T.LY doesn't. T.LY says its redirects don't show ads. iShortn sits between the two: a free plan with 30 links a month and no ads, and Pro at $8 a month.",
+      },
+    ],
+    relatedGuides: [
+      { href: "/blog/best-free-url-shorteners", label: "The best free URL shorteners compared" },
+      { href: "/blog/bitly-alternatives", label: "Bitly alternatives: free and cheaper options" },
+      { href: "/compare/bitly", label: "Bitly vs iShortn" },
+      { href: "/compare/short-io", label: "Short.io vs iShortn" },
+      { href: "/docs/analytics", label: "Analytics: what's recorded and how long it's kept" },
+      { href: "/docs/bulk-import", label: "CSV bulk import: file format and limits" },
+    ],
   },
   dub: {
     name: "Dub.co",
