@@ -93,6 +93,7 @@ export const competitors = {
       { href: "/compare/short-io", label: "iShortn vs Short.io" },
       { href: "/compare/dub", label: "iShortn vs Dub" },
       { href: "/compare/cuttly", label: "Cuttly vs iShortn" },
+      { href: "/compare/hovercode", label: "Hovercode vs iShortn" },
     ],
     migrationGuide: {
       href: "/docs/migrate-from-bitly",
@@ -556,6 +557,80 @@ export const competitors = {
       "iShortn's free plan includes a bio page, 30 tracked short links/month, and 5 dynamic QR codes",
       "iShortn Pro ($8/mo) adds password-protected links and removes branding; Carrd only unlocks password protection on its $49/yr Pro Plus plan",
       "iShortn Pro includes a REST API for links and analytics, which Carrd doesn't offer",
+    ],
+  },
+  hovercode: {
+    name: "Hovercode",
+    slug: "hovercode",
+    category: "QR code generator",
+    seoTitle: "Hovercode vs iShortn: Free Dynamic QR Codes Compared (2026)",
+    pricesCheckedOn: "2026-11-26",
+    tagline: "QR code generator with dynamic codes on the free plan",
+    description:
+      "Hovercode Free gives you 3 dynamic QR codes with total and unique scan counts. iShortn Free gives you 5, with the country, city, device and referrer behind each scan. Here's how the two compare on price, analytics, custom domains and what happens to printed codes if you stop paying.",
+    metaDescription:
+      "Hovercode Free gives 3 dynamic QR codes with scan counts; iShortn Free gives 5 with country, device and referrer data. Pro is $8/mo vs $12. Checked Nov 2026.",
+    freeLinks: "3 in total (they don't expire), plus 3 short links in total",
+    freeAnalytics:
+      "Free: total and unique scans, 3 months of history. Device and location per scan from Pro ($12/mo)",
+    customDomains: "1 on Pro ($12/mo), 10 on Business ($39/mo)",
+    qrCodes:
+      "Logo, PDF, form builder and GS1 Digital Link codes on Free; bulk generator from Business ($39/mo)",
+    apiAccess: "From Business ($39/mo)",
+    teamFeatures: "From Business ($39/mo): up to 10 members; SSO on Scale ($249/mo)",
+    passwordProtection: "Not listed on Hovercode's pricing page",
+    pricing:
+      "Free, Pro $12/mo (100 dynamic QR codes in total), Business $39/mo, Business Plus $99/mo, Scale $249/mo (12 months for the price of 10 when billed yearly)",
+    whySwitch: [
+      "iShortn Free includes 5 dynamic QR codes to Hovercode's 3, and none of them expire",
+      "iShortn Free shows the country, city, device, browser and referrer of each scan for up to 1,000 scans and clicks a month; Hovercode Free shows total and unique scan counts, and per-scan device and location start on its paid plans",
+      "iShortn Pro is $8 a month ($80 a year) with unlimited dynamic QR codes and 3 custom domains; Hovercode Pro is $12 a month for 100 dynamic QR codes in total and 1 custom domain",
+      "If a paid plan ends, every iShortn QR code keeps redirecting. On Hovercode, codes beyond your first 3 become inactive when you cancel, until you subscribe again",
+      "Team workspaces with no member limit come with iShortn Ultra at $15 a month; Hovercode's team features start on Business at $39 a month for up to 10 members",
+      "Hovercode is the better fit if you need QR codes for PDFs, forms or GS1 Digital Link product packaging, a bulk QR generator, or 3 months of scan history without paying. iShortn's dashboard keeps 7 days of history on Free",
+    ],
+    linksStayYours: true,
+    migrationSteps: [
+      "Leave printed codes where they are if they use Hovercode's own domains. They encode a Hovercode redirect link, so they keep pointing wherever you set them on Hovercode. Your first 3 stay active even on Hovercode's free plan.",
+      "For codes on your own custom domain, list each code's back-half and destination. Hovercode's CSV export is on Business and higher; on Free or Pro, copy them from the dashboard into a spreadsheet.",
+      "Name the columns iShortn reads: url for the destination, alias for the back-half and domain for your own domain. Other columns are ignored.",
+      "On Pro, add the same domain in iShortn under Domains, then upload the file with Upload CSV. Rows on your custom domain use a one-time 5,000-link import allowance instead of the monthly limit.",
+      "Replace Hovercode's DNS record for that domain with the one iShortn shows.",
+      "Scan a few printed codes with your phone camera. When they all reach the right page, you can cancel Hovercode.",
+    ],
+    faqs: [
+      {
+        question: "Is iShortn a good alternative to Hovercode?",
+        answer:
+          "If you want more free dynamic QR codes and to see where scans come from without paying, yes. iShortn Free includes 5 dynamic QR codes with country, city, device and referrer data; Hovercode Free includes 3 with total and unique scan counts. iShortn Pro is $8 a month with unlimited QR codes and 3 custom domains, against $12 for Hovercode Pro. Hovercode is the better fit for PDF, form and GS1 Digital Link codes or bulk QR generation.",
+      },
+      {
+        question: "How much does Hovercode cost?",
+        answer:
+          "Hovercode lists Free, Pro at $12 a month, Business at $39, Business Plus at $99 and Scale at $249. Billed yearly they cost $120, $390, $990 and $2,490, which is 12 months for the price of 10. Prices from hovercode.com/pricing in US dollars, checked 26 November 2026.",
+      },
+      {
+        question: "Do Hovercode QR codes expire?",
+        answer:
+          "Your first 3 Hovercode dynamic QR codes never expire, even on the free plan. Hovercode says codes you create beyond those 3 on a paid plan become inactive if you cancel, and come back if you subscribe again. iShortn QR codes keep redirecting on every plan, including after a paid plan ends, unless you set an expiry date or scan limit yourself.",
+      },
+      {
+        question: "Can I see where my QR code scans come from on Hovercode's free plan?",
+        answer:
+          "No. Hovercode's free plan has basic analytics: total scans and unique scans for each code. The device and estimated location of each scan are on its paid plans. iShortn Free records the country, city, device, browser and referrer of each scan, for up to 1,000 scans and clicks a month, and shows the last 7 days in the dashboard.",
+      },
+    ],
+    relatedGuides: [
+      { href: "/qr-code-generator", label: "Free QR code generator (PNG and SVG, no sign-up)" },
+      { href: "/blog/how-to-track-qr-code-scans", label: "How to track QR code scans" },
+      {
+        href: "/blog/qr-code-stopped-working",
+        label: "QR code stopped working or expired? How to fix it",
+      },
+      { href: "/blog/best-free-url-shorteners", label: "The best free URL shorteners compared" },
+      { href: "/blog/bitly-alternatives", label: "Bitly alternatives: free and cheaper options" },
+      { href: "/compare/bitly", label: "Bitly vs iShortn" },
+      { href: "/compare/cuttly", label: "Cuttly vs iShortn" },
     ],
   },
 } as const;
