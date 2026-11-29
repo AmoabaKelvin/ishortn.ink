@@ -99,6 +99,14 @@ export const pageCards = {
     visualLabel: "Cafe Guest",
     visualBadge: "Wi-Fi",
   }),
+  multiLinkQr: card({
+    eyebrow: "QR code for multiple links",
+    title: "One QR code, all your links",
+    subtitle: "A free page with your links, and one code that opens it.",
+    visual: "qr",
+    visualLabel: "ishortn.ink/p/your-name",
+    visualBadge: "Links",
+  }),
   bulkQr: card({
     eyebrow: "Bulk QR code generator",
     title: "Hundreds of QR codes from one CSV",

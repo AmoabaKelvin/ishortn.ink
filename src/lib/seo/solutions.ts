@@ -212,6 +212,7 @@ export const solutions = {
       },
       { href: "/whatsapp-link-generator", label: "Free WhatsApp link and QR code generator" },
       { href: "/qr-code-generator/wifi", label: "Free Wi-Fi QR code generator" },
+      { href: "/qr-code-generator/multiple-links", label: "One QR code for multiple links" },
       {
         href: "/blog/whatsapp-link-with-message",
         label: "How to create a WhatsApp link with a pre-filled message",
@@ -369,6 +370,7 @@ export const solutions = {
       { href: "/qr-code-generator", label: "Free QR code generator" },
       { href: "/whatsapp-link-generator", label: "Free WhatsApp link and QR code generator" },
       { href: "/qr-code-generator/wifi", label: "Free Wi-Fi QR code generator" },
+      { href: "/qr-code-generator/multiple-links", label: "One QR code for multiple links" },
       {
         href: "/blog/whatsapp-link-with-message",
         label: "How to create a WhatsApp link with a pre-filled message",

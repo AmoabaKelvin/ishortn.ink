@@ -179,6 +179,22 @@ const qrFaqs = [
     ),
   },
   {
+    q: "Can a QR code open more than one link?",
+    a: "A code opens one address, so point it at a page of links. The free QR code for multiple links builds that page and gives you its code.",
+    body: (
+      <>
+        A code opens one address, so point it at a page of links. The free{" "}
+        <Link
+          href="/qr-code-generator/multiple-links"
+          className="font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-900"
+        >
+          QR code for multiple links
+        </Link>{" "}
+        builds that page and gives you its code.
+      </>
+    ),
+  },
+  {
     q: "Can I make many QR codes at once?",
     a: `Yes. The free bulk QR code generator turns a CSV or a pasted list into up to ${BULK_QR_MAX_ROWS} codes, downloaded as one ZIP of PNG and SVG files.`,
     body: (

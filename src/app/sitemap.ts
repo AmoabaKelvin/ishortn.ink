@@ -88,6 +88,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     },
     {
+      url: absoluteUrl("/qr-code-generator/multiple-links"),
+      lastModified: "2026-11-29",
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
+    {
       url: absoluteUrl("/qr-code-generator/bulk"),
       lastModified: "2026-11-29",
       changeFrequency: "monthly",

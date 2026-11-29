@@ -69,6 +69,7 @@ export function buildLlmsTxt({
 - [Free QR code generator (no signup, no expiry)](${SITE}/qr-code-generator)
 - [Free vCard QR code generator (no signup)](${SITE}/qr-code-generator/vcard)
 - [Free Wi-Fi QR code generator with printable sign](${SITE}/qr-code-generator/wifi)
+- [QR code for multiple links: one code that opens a free page of your links](${SITE}/qr-code-generator/multiple-links)
 - [Free bulk QR code generator: a CSV or list to a ZIP of PNG and SVG codes](${SITE}/qr-code-generator/bulk)
 - [UTM builder](${SITE}/utm-builder)
 - [URL expander: see where a short link goes, with a Google Safe Browsing check](${SITE}/url-expander)
