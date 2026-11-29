@@ -68,6 +68,7 @@ export function buildLlmsTxt({
 - [Open-source URL shorteners compared: iShortn, Dub, YOURLS, Kutt, Shlink and Sink](${SITE}/open-source-url-shortener)
 - [Free QR code generator (no signup, no expiry)](${SITE}/qr-code-generator)
 - [Free vCard QR code generator (no signup)](${SITE}/qr-code-generator/vcard)
+- [Free Wi-Fi QR code generator with printable sign](${SITE}/qr-code-generator/wifi)
 - [UTM builder](${SITE}/utm-builder)
 - [URL expander: see where a short link goes, with a Google Safe Browsing check](${SITE}/url-expander)
 - [Free link tracker: count clicks on any link by day, country, device and referrer](${SITE}/link-tracker)

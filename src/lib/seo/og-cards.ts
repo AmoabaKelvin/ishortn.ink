@@ -91,6 +91,14 @@ export const pageCards = {
     visualLabel: "Alex Morgan",
     visualBadge: "vCard",
   }),
+  wifiQrCodeGenerator: card({
+    eyebrow: "Free tool",
+    title: "Free Wi-Fi QR code generator",
+    subtitle: "Guests scan the code and their phone joins your network.",
+    visual: "qr",
+    visualLabel: "Cafe Guest",
+    visualBadge: "Wi-Fi",
+  }),
   utmBuilder: card({
     eyebrow: "Free tool",
     title: "Free UTM builder for campaign links",
