@@ -537,7 +537,8 @@ export type PaymentUpdateSource =
   | "email"
   | "banner_post_grace"
   | "pricing_unpaid"
-  | "billing_unpaid";
+  | "billing_unpaid"
+  | "settings";
 
 /** The page that fetches a fresh signed update-payment-method URL and redirects to it. */
 export const updatePaymentPath = (source: PaymentUpdateSource) =>

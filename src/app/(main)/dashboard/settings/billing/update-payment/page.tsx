@@ -14,6 +14,8 @@ const SOURCES: readonly PaymentUpdateSource[] = [
   "email",
   "banner_post_grace",
   "pricing_unpaid",
+  "billing_unpaid",
+  "settings",
 ];
 
 export default async function UpdatePaymentPage(props: {

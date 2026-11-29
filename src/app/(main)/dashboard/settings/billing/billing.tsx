@@ -2,13 +2,14 @@
 
 import { IconLoader2 } from "@tabler/icons-react";
 import { format } from "date-fns";
+import { Link } from "next-view-transitions";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { POSTHOG_EVENTS, trackEvent } from "@/lib/analytics/events";
-import { subscribedPlan } from "@/lib/billing/entitlements";
+import { subscribedPlan, updatePaymentPath } from "@/lib/billing/entitlements";
 import { PLAN_CAPS, scheduledPause, subscriptionInterval } from "@/lib/billing/plans";
 import {
   planChangeDiscountTo,
@@ -25,6 +26,7 @@ import {
   CheckoutAcquisitionPrompt,
 } from "./checkout-acquisition-prompt";
 import { failedPaymentNotice } from "./failed-payment";
+import { InvoicesDialog } from "./invoices-dialog";
 import { PlanSwitcher } from "./plan-switcher";
 import { ResumeSubscriptionButton } from "./resume-subscription-button";
 
@@ -122,6 +124,7 @@ export default function Billing({
   const router = useRouter();
   const [loadingTarget, setLoadingTarget] = useState<"portal" | "payment" | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [invoicesOpen, setInvoicesOpen] = useState(false);
   // Read once: the acquisition prompt drops `?checkout` from the URL, and a refresh must not
   // re-enable the plan buttons while the new subscription is still on its way.
   const [fromCheckout] = useState(returnedFromCheckout);
@@ -147,6 +150,9 @@ export default function Billing({
   const isPaid = currentPlan !== "free";
   const statusDisplay = subscription && isPaid ? getStatusDisplay(subscription) : null;
   const failedPayment = failedPaymentNotice(subscription, isPaid);
+  // Lemon Squeezy rows never link to its customer portal: the portal has its own cancel button,
+  // which skips the in-app cancel flow. Paddle rows keep the portal while Paddle is off.
+  const isPaddle = subscription?.billingProvider === "paddle";
   const discountSubscription =
     subscription && currentPlan !== "free"
       ? {
@@ -181,7 +187,7 @@ export default function Billing({
           ? (urls.update_payment_method ?? urls.customer_portal)
           : (urls.customer_portal ?? urls.update_payment_method);
       if (url) {
-        window.location.href = url;
+        window.location.assign(url);
       } else {
         toast.error("Could not find subscription portal URL");
         setLoadingTarget(null);
@@ -285,24 +291,34 @@ export default function Billing({
             <p className="text-[12px] text-amber-700 dark:text-amber-400">
               {failedPayment.message}
             </p>
-            <button
-              type="button"
-              onClick={() => {
-                if (failedPayment.source) {
-                  trackEvent(POSTHOG_EVENTS.PAYMENT_UPDATE_CLICKED, {
-                    source: failedPayment.source,
-                  });
-                }
-                openPortal("payment");
-              }}
-              disabled={loadingTarget !== null}
-              className="inline-flex shrink-0 items-center text-[12px] font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 disabled:opacity-50"
-            >
-              {loadingTarget === "payment" && (
-                <IconLoader2 size={14} stroke={1.5} className="mr-1 animate-spin" />
-              )}
-              Update payment method
-            </button>
+            {isPaddle ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (failedPayment.source) {
+                    trackEvent(POSTHOG_EVENTS.PAYMENT_UPDATE_CLICKED, {
+                      source: failedPayment.source,
+                    });
+                  }
+                  openPortal("payment");
+                }}
+                disabled={loadingTarget !== null}
+                className="inline-flex shrink-0 items-center text-[12px] font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 disabled:opacity-50"
+              >
+                {loadingTarget === "payment" && (
+                  <IconLoader2 size={14} stroke={1.5} className="mr-1 animate-spin" />
+                )}
+                Update payment method
+              </button>
+            ) : (
+              // The update-payment page sends `payment_update_clicked` with this source.
+              <Link
+                href={updatePaymentPath(failedPayment.source ?? "settings")}
+                className="inline-flex shrink-0 items-center text-[12px] font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700"
+              >
+                Update payment method
+              </Link>
+            )}
           </div>
         )}
 
@@ -311,17 +327,39 @@ export default function Billing({
             {subscriptionMode === "resume" && (
               <ResumeSubscriptionButton className="h-8 text-[12px]" />
             )}
-            <Button
-              onClick={() => openPortal("portal")}
-              disabled={loadingTarget !== null}
-              variant="outline"
-              className="h-8 border-neutral-200 dark:border-border text-[12px]"
-            >
-              {loadingTarget === "portal" && (
-                <IconLoader2 size={14} stroke={1.5} className="mr-1.5 animate-spin" />
-              )}
-              Invoices &amp; payment method
-            </Button>
+            {isPaddle ? (
+              <Button
+                onClick={() => openPortal("portal")}
+                disabled={loadingTarget !== null}
+                variant="outline"
+                className="h-8 border-neutral-200 dark:border-border text-[12px]"
+              >
+                {loadingTarget === "portal" && (
+                  <IconLoader2 size={14} stroke={1.5} className="mr-1.5 animate-spin" />
+                )}
+                Invoices &amp; payment method
+              </Button>
+            ) : (
+              <>
+                {isPaid && (
+                  <Button
+                    asChild
+                    variant="outline"
+                    className="h-8 border-neutral-200 dark:border-border text-[12px]"
+                  >
+                    <Link href={updatePaymentPath("settings")}>Update card</Link>
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  onClick={() => setInvoicesOpen(true)}
+                  variant="outline"
+                  className="h-8 border-neutral-200 dark:border-border text-[12px]"
+                >
+                  Invoices
+                </Button>
+              </>
+            )}
             {subscriptionMode === "update" && isPaid && (
               <button
                 type="button"
@@ -359,6 +397,10 @@ export default function Billing({
             if (subscriptionMode === "checkout") router.refresh();
           }}
         />
+      )}
+
+      {subscription && !isPaddle && (
+        <InvoicesDialog open={invoicesOpen} onOpenChange={setInvoicesOpen} />
       )}
 
       {subscriptionMode === "update" && isPaid && (
