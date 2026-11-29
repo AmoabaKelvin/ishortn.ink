@@ -14,8 +14,10 @@ import {
   accountGraceEmail,
   overPlanGrace,
   paymentUpdateEmailAllowed,
+  reconcileEntitlements,
   relinkEndedSubscriptions,
   relinkLiveSubscription,
+  relinkRecentlyEndedSubscriptions,
   syncProviderEndedSubscriptions,
   teamGraceEmail,
 } from "./grace";
@@ -788,6 +790,46 @@ describe.skipIf(!testDatabaseUrl)("re-linking to a customer's live subscription 
     const again = await relinkEndedSubscriptions({ now: NOW }, lookupCustomer, 0);
     expect(again.relinkedUserIds).toEqual([]);
     expect(again.nextAfterId).toBeNull();
+  });
+
+  test("the daily reconcile re-links rows already downgraded", async () => {
+    await syncProviderEndedSubscriptions(NOW, lookup, noLiveSubscriptions);
+    expect((await load("relink_newer")).subscriptions?.plan).toBe("free");
+
+    const result = await reconcileEntitlements(NOW, lookupCustomer, 0);
+    expect(result.relinkedUserIds.toSorted()).toEqual(["relink_newer", "relink_two"]);
+    const newer = await load("relink_newer");
+    expect(newer.subscriptions?.subscriptionId).toBe(966001);
+    expect(newer.subscriptions?.plan).toBe("pro");
+    expect(newer.planGraceEndsAt).toBeNull();
+    expect((await load("relink_none")).subscriptions?.plan).toBe("free");
+  });
+
+  test("the daily pass only checks rows that ended in the last 120 days", async () => {
+    await syncProviderEndedSubscriptions(NOW, lookup, noLiveSubscriptions);
+    await db
+      .update(schema.subscription)
+      .set({ endsAt: new Date(NOW.getTime() - 121 * DAY_MS) })
+      .where(eq(schema.subscription.userId, "relink_newer"));
+    lookedUp = [];
+
+    expect(await relinkRecentlyEndedSubscriptions(NOW, lookupCustomer, { paceMs: 0 })).toEqual([
+      "relink_two",
+    ]);
+    expect(lookedUp.map((customer) => customer.customerId)).not.toContain(7001);
+    expect((await load("relink_newer")).subscriptions?.plan).toBe("free");
+  });
+
+  test("the daily pass stops after its batch limit and starts over the next run", async () => {
+    await syncProviderEndedSubscriptions(NOW, lookup, noLiveSubscriptions);
+    const pass = () =>
+      relinkRecentlyEndedSubscriptions(NOW, lookupCustomer, { limit: 1, maxBatches: 2, paceMs: 0 });
+
+    // Rows in id order: relink_newer, relink_none, then relink_two (left for the next run).
+    expect(await pass()).toEqual(["relink_newer"]);
+    expect((await load("relink_two")).subscriptions?.plan).toBe("free");
+    expect(await pass()).toEqual(["relink_two"]);
+    expect(await pass()).toEqual([]);
   });
 
   test("reports the other live subscriptions when it links the highest plan", async () => {

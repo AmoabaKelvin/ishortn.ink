@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, isNotNull, isNull, lt, lte, ne, or } from "drizzle-orm";
+import { and, asc, eq, gt, gte, inArray, isNotNull, isNull, lt, lte, ne, or } from "drizzle-orm";
 
 import { planGraceSubject } from "@/emails/_components/plan-grace-subject";
 import {
@@ -70,6 +70,11 @@ const EMAIL_BATCH_SIZE = 100; // Resend's batch limit
 const LOOKUP_CHUNK = 1000;
 // Rows per relinkEndedSubscriptions call: about two minutes at its pace.
 export const RELINK_BATCH_SIZE = 200;
+// The daily reconcile re-links rows that ended within this window, in at most this many batches
+// (about six minutes), so it stays cheap and inside the scheduled run's 15-minute limit. Rows past
+// the last batch are checked again from the start the next day; older rows need the manual repair.
+const DAILY_RELINK_WINDOW_MS = 120 * DAY_MS;
+export const DAILY_RELINK_MAX_BATCHES = 3;
 // Local statuses the daily reconcile checks with the provider: still paid, or retrying a renewal.
 const PROVIDER_CHECKED_STATUSES = ["active", "on_trial", ...FAILED_PAYMENT_STATUSES];
 // A subscription that ended longer ago than this gets no lapse grace or emails
@@ -604,7 +609,12 @@ export async function syncProviderEndedSubscriptions(
  * Returns the re-linked user ids and the cursor for the next batch (null when done).
  */
 export async function relinkEndedSubscriptions(
-  { afterId = 0, limit = RELINK_BATCH_SIZE, now = new Date() } = {},
+  {
+    afterId = 0,
+    limit = RELINK_BATCH_SIZE,
+    now = new Date(),
+    endedAfter,
+  }: { afterId?: number; limit?: number; now?: Date; endedAfter?: Date } = {},
   lookupCustomer: CustomerSubscriptionsLookup = lookupCustomerSubscriptions,
   paceMs = 500,
 ): Promise<{ checked: number; relinkedUserIds: string[]; nextAfterId: number | null }> {
@@ -620,6 +630,13 @@ export async function relinkEndedSubscriptions(
           eq(subscription.status, "expired"),
           and(eq(subscription.status, "cancelled"), lte(subscription.endsAt, now)),
         ),
+        // A row expired without an end date falls back to the provider's last update.
+        endedAfter
+          ? or(
+              gte(subscription.endsAt, endedAfter),
+              and(isNull(subscription.endsAt), gte(subscription.providerUpdatedAt, endedAfter)),
+            )
+          : undefined,
       ),
     )
     .orderBy(asc(subscription.id))
@@ -639,6 +656,39 @@ export async function relinkEndedSubscriptions(
     "re-linked ended subscriptions",
   );
   return { checked: ended.length, relinkedUserIds, nextAfterId };
+}
+
+/**
+ * The daily reconcile's re-link pass: relinkEndedSubscriptions over rows that ended within the
+ * last 120 days, batch after batch until done or DAILY_RELINK_MAX_BATCHES have run. Idempotent,
+ * so a run cut short simply starts over the next day. Returns the re-linked user ids.
+ */
+export async function relinkRecentlyEndedSubscriptions(
+  now = new Date(),
+  lookupCustomer: CustomerSubscriptionsLookup = lookupCustomerSubscriptions,
+  { limit = RELINK_BATCH_SIZE, maxBatches = DAILY_RELINK_MAX_BATCHES, paceMs = 500 } = {},
+): Promise<string[]> {
+  const endedAfter = new Date(now.getTime() - DAILY_RELINK_WINDOW_MS);
+  const relinkedUserIds: string[] = [];
+  let checked = 0;
+  let batches = 0;
+  let afterId: number | null = 0;
+  while (afterId !== null && batches < maxBatches) {
+    const batch = await relinkEndedSubscriptions(
+      { afterId, limit, now, endedAfter },
+      lookupCustomer,
+      paceMs,
+    );
+    batches++;
+    checked += batch.checked;
+    relinkedUserIds.push(...batch.relinkedUserIds);
+    afterId = batch.nextAfterId;
+  }
+  log.info(
+    { batches, checked, relinked: relinkedUserIds.length, relinkedUserIds, complete: !afterId },
+    "daily re-link of recently ended subscriptions complete",
+  );
+  return relinkedUserIds;
 }
 
 type ProviderCheck = {
@@ -695,6 +745,7 @@ export async function paymentUpdateEmailAllowed(
 
 export type ReconcileResult = {
   subscriptionsSynced: number;
+  relinkedUserIds: string[];
   gracesCleared: number;
   lapsesStarted: number;
   overPlanCleared: number;
@@ -711,9 +762,14 @@ export type ReconcileResult = {
  * period. Idempotent: an account gets one grace period per lapse; an expired
  * one is kept so it is never extended.
  */
-export async function reconcileEntitlements(now = new Date()): Promise<ReconcileResult> {
+export async function reconcileEntitlements(
+  now = new Date(),
+  lookupCustomer: CustomerSubscriptionsLookup = lookupCustomerSubscriptions,
+  relinkPaceMs?: number,
+): Promise<ReconcileResult> {
   const result: ReconcileResult = {
     subscriptionsSynced: 0,
+    relinkedUserIds: [],
     gracesCleared: 0,
     lapsesStarted: 0,
     overPlanCleared: 0,
@@ -725,7 +781,16 @@ export async function reconcileEntitlements(now = new Date()): Promise<Reconcile
 
   // 0. Paid or failed-payment subscriptions the provider has since ended
   //    (webhook missed), so the steps below and the emails see the real state.
-  result.subscriptionsSynced = await syncProviderEndedSubscriptions(now);
+  result.subscriptionsSynced = await syncProviderEndedSubscriptions(
+    now,
+    lookupProviderSubscription,
+    lookupCustomer,
+  );
+  //    Rows downgraded earlier while the customer kept paying on a newer Lemon
+  //    Squeezy subscription are moved onto it.
+  result.relinkedUserIds = await relinkRecentlyEndedSubscriptions(now, lookupCustomer, {
+    paceMs: relinkPaceMs,
+  });
 
   // 1. Grace periods the paid plan covers again (resubscribed; webhook missed).
   //    A passed lapse grace on a subscription that is paid again is cleared too.

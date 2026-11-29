@@ -15,7 +15,9 @@ const log = logger.child({ job: "entitlements" });
  * Daily entitlements reconcile: syncs paid and failed-payment subscriptions that
  * their provider (Lemon Squeezy or Paddle) has since expired or cancelled, starts
  * and clears plan grace periods from live subscription status and feature usage,
- * catching missed billing webhooks, and sends the grace emails that are due.
+ * catching missed billing webhooks, and sends the grace emails that are due. It also re-links
+ * Lemon Squeezy rows that ended in the last 120 days to a live subscription of the same customer
+ * (relinkRecentlyEndedSubscriptions, a bounded number of batches per run).
  * Idempotent, so it is also safe to call by hand (for example right after a deploy).
  *
  * With `?emails=1` it only clears over-plan graces that no longer apply and
@@ -25,8 +27,8 @@ const log = logger.child({ job: "entitlements" });
  *
  * With `?relink=1[&after=<id>]` it only re-links Lemon Squeezy rows whose subscription has ended
  * to a live subscription of the same customer (relinkEndedSubscriptions), one batch at a time,
- * returning the re-linked user ids and `nextAfterId` for the next call (null when done). Run by
- * hand to repair rows downgraded before the daily reconcile did this itself.
+ * returning the re-linked user ids and `nextAfterId` for the next call (null when done). Unlike
+ * the daily pass it has no age limit; run it by hand to repair older rows.
  *
  * Schedule: 0 5 * * * (reconcile, daily at 5 AM UTC) and 25 * * * * (emails) -
  * configured in wrangler.jsonc
