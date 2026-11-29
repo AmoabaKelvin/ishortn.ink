@@ -63,7 +63,7 @@ A few notes on that table:
 2. **Shorten it on your own domain** with a readable alias, such as `go.yourshop.com/winter`.
 3. **Make one variant per placement.** `go.yourshop.com/winter-ig` for Instagram, `go.yourshop.com/winter-flyer` for the QR code on your flyer, each with its own `utm_source`.
 4. **Group them.** On iShortn, add the links to a campaign to see their clicks together. Pro campaigns can stamp default UTM values onto every link you add, so you don't retype them.
-5. **Read both reports.** Use the shortener for clicks, location and device, and Google Analytics for what visitors did on your site. If clicks are high and sessions are low, check the landing page before you blame the channel. Also check where the clicks came from: in [our short link click study](/blog/short-link-click-lifespan-study), about 3 in 10 recorded clicks looked automated, many of them from cloud data centres.
+5. **Read both reports.** Use the shortener for clicks, location and device, and Google Analytics for what visitors did on your site. If clicks are high and sessions are low, check the landing page before you blame the channel. Also check which devices the clicks came from: in [our short link click study](/blog/short-link-click-lifespan-study), clicks from inside social apps were more than 99% mobile, while clicks from other websites were 65% desktop.
 
 Our post on [short links in social media marketing](/blog/short-links-social-media-marketing) has examples for each network.
 
