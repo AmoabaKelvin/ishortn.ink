@@ -141,7 +141,7 @@ Never use the same short link across multiple channels if you want to compare ch
 
 ### Track Links Over Time, Not Just at Launch
 
-Link performance is not static. A link shared on social media might spike on day one and fade. A link in an evergreen blog post might accumulate steady clicks for months. Check your analytics periodically to understand long-term trends, not just initial bursts.
+Link performance is not static. A link shared on social media might spike on day one and fade. A link in an evergreen blog post might accumulate steady clicks for months. Check your analytics periodically to understand long-term trends, not just initial bursts. In [our study of how short links collect clicks](/blog/short-link-click-lifespan-study), a quarter of a link's first six months of clicks arrived after day 60.
 
 ### Respect Privacy
 
