@@ -84,6 +84,7 @@ export const competitors = {
       { href: "/docs/bulk-import", label: "CSV bulk import: file format and limits" },
       { href: "/blog/bitly-free-plan-limits", label: "Bitly free plan limits in 2026" },
       { href: "/blog/bitly-alternatives", label: "The best Bitly alternatives, free and paid" },
+      { href: "/blog/bitly-vs-tinyurl", label: "Bitly vs TinyURL vs iShortn" },
       { href: "/blog/best-free-url-shorteners", label: "The best free URL shorteners compared" },
       {
         href: "/blog/url-shortener-vs-link-management-platform",
@@ -165,6 +166,7 @@ export const competitors = {
     ],
     relatedGuides: [
       { href: "/blog/tinyurl-alternatives", label: "TinyURL alternatives with free click stats" },
+      { href: "/blog/bitly-vs-tinyurl", label: "Bitly vs TinyURL vs iShortn" },
       { href: "/blog/how-to-track-link-clicks", label: "How to track link clicks" },
       { href: "/docs/bulk-import", label: "CSV bulk import: file format and limits" },
       { href: "/compare/bitly", label: "Bitly vs iShortn" },
