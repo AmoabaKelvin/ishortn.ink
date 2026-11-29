@@ -20,7 +20,7 @@ CUM180 = [0.164, 0.267, 0.324, 0.363, 0.388, 0.422, 0.438, 0.452, 0.467, 0.481, 
 HALF60 = [("Same day", 92), ("Next day", 35), ("Days 2-7", 94), ("Days 8-30", 131), ("Days 31-59", 16)]
 # 30-day sample: share of clicks on a phone or tablet, by where the click came from.
 MOBILE = [("Inside a social app", 3649, 3668), ("No referrer (direct, email, chat)", 6812, 16860),
-          ("Another website", 5482, 15595), ("All clicks", 15943, 36123)]
+          ("Another website", 5482, 15595), ("All clicks in the sample", 15943, 36123)]
 SOURCE_CUM = "Source: iShortn, November 2026 analysis of 59,866 clicks on 287 short links created 6 Feb-31 May 2026."
 SOURCE_HALF = "Source: iShortn, November 2026 analysis of 72,334 clicks on 368 short links created 6 Feb-29 Sep 2026."
 SOURCE_DEVICE = "Source: iShortn, November 2026 analysis of 36,123 clicks, 30 Oct-28 Nov 2026."

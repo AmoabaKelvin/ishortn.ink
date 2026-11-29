@@ -46,11 +46,11 @@ The median link reached its halfway point four days after it was created. In the
 
 To see which devices people click on, we looked at 36,123 clicks recorded on eligible accounts from 30 October to 28 November 2026 and compared devices by where each click came from.
 
-![Bar chart: share of clicks made on a phone or tablet. Inside a social app more than 99%, no referrer 40%, another website 35%, all clicks 44%.](/images/blog/short-link-click-lifespan-study/chart-3-mobile-by-source.png)
+![Bar chart: share of clicks made on a phone or tablet. Inside a social app more than 99%, no referrer 40%, another website 35%, all clicks in the sample 44%.](/images/blog/short-link-click-lifespan-study/chart-3-mobile-by-source.png)
 
 Clicks from inside social apps were almost all mobile, at more than 99%. Clicks with no referrer, which covers emails, chat apps, typed links and QR codes, were 40% mobile. Clicks from other websites were 35% mobile, or 65% desktop.
 
-Overall, 44% of clicks were on a phone or tablet. We'd be careful with that number, because the mix depends heavily on what people link to. The split by source is the more useful finding: a page you share in Instagram stories needs to work on a phone, while a link on a partner's website will often open on a laptop.
+Across the whole sample, 44% of clicks were on a phone or tablet. We'd be careful with that number, because the mix depends heavily on what people link to. The split by source is the more useful finding: a page you share in Instagram stories needs to work on a phone, while a link on a partner's website will often open on a laptop.
 
 ## What to do with this
 
