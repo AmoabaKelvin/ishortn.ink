@@ -11,6 +11,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { JsonLd } from "@/components/seo/json-ld";
+import { FREE_QR_CODE_LIMIT } from "@/lib/billing/entitlements";
 import { PLAN_CAPS } from "@/lib/billing/plans";
 import { getActivePromo, promoBannerText } from "@/lib/billing/promo";
 import { isPostLive } from "@/lib/blog";
@@ -131,6 +132,10 @@ const ishortnBioLinks = `Up to ${countLabel(freeCaps.bioLinkBlocksPerPageLimit, 
 const freeBioPlanLine = `${countLabel(freeCaps.bioPageLimit, "bio page")} with up to ${countLabel(freeCaps.bioLinkBlocksPerPageLimit, "link block")}.`;
 const proBioPlanLine = `${countLabel(proCaps.bioPageLimit, "bio page")} on your own domain, no iShortn badge.`;
 
+// QR code generator comparisons put iShortn's dynamic QR code allowance in the first row instead.
+const qrCodesLabel = "Free dynamic QR codes";
+const ishortnQrCodes = `${FREE_QR_CODE_LIMIT} in total on Free (never expire; each uses one of the ${freeCaps.linksLimit} monthly links), unlimited on Pro and Ultra`;
+
 const guideLinkClass =
   "font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-900";
 
@@ -141,12 +146,17 @@ export default async function ComparePage({ params }: { params: Promise<{ slug: 
 
   const isLinkInBio = competitor.category === "link in bio";
   const promo = getActivePromo();
-  const rows = isLinkInBio
+  const firstRow = isLinkInBio
+    ? { label: bioLinksLabel, value: ishortnBioLinks }
+    : competitor.category === "QR code generator"
+      ? { label: qrCodesLabel, value: ishortnQrCodes }
+      : null;
+  const rows = firstRow
     ? featureRows.map((row) =>
-        row.competitorKey === "freeLinks" ? { ...row, label: bioLinksLabel } : row,
+        row.competitorKey === "freeLinks" ? { ...row, label: firstRow.label } : row,
       )
     : featureRows;
-  const ishortnValues = isLinkInBio ? { ...ishortn, freeLinks: ishortnBioLinks } : ishortn;
+  const ishortnValues = firstRow ? { ...ishortn, freeLinks: firstRow.value } : ishortn;
 
   const guide =
     "guide" in competitor && isPostLive(competitor.guide.slug) ? competitor.guide : null;
