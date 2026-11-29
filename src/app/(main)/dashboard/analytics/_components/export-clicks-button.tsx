@@ -1,6 +1,7 @@
 "use client";
 
 import { IconDownload, IconLock } from "@tabler/icons-react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -24,8 +25,45 @@ type ExportClicksButtonProps = {
 const BUTTON_CLASS =
   "h-9 gap-1.5 border-neutral-200 bg-white px-3 text-[13px] text-neutral-700 dark:border-border dark:bg-card dark:text-neutral-300";
 
-export function ExportClicksButton({ isProPlan, query, fileName }: ExportClicksButtonProps) {
+/**
+ * The Free plan's Export CSV. It renders on every Free analytics page, so it counts as an upgrade
+ * impression only once its tooltip opens, which is when the upgrade message is actually seen.
+ */
+export function LockedExportButton() {
   const promo = useUpgradeOffer();
+  const [tooltipOpened, setTooltipOpened] = useState(false);
+  return (
+    <TooltipProvider>
+      <Tooltip onOpenChange={(open) => open && setTooltipOpened(true)}>
+        <TooltipTrigger asChild>
+          <Button asChild variant="outline" className={BUTTON_CLASS}>
+            <UpgradeCta
+              requiredPlan="pro"
+              source="analytics_export"
+              shown={tooltipOpened}
+              promo={promo}
+              aria-label="Export CSV is a Pro feature. Upgrade to Pro"
+            >
+              <IconLock
+                size={14}
+                stroke={1.5}
+                className="text-neutral-400 dark:text-muted-foreground"
+              />
+              Export CSV
+            </UpgradeCta>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent className="text-[12px]">
+          {promo
+            ? `Export raw clicks with Pro. ${promo.percentOff}% off your first year until ${formatPromoEnd(promo.endsAt)}.`
+            : "Upgrade to Pro to export raw clicks"}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
+
+export function ExportClicksButton({ isProPlan, query, fileName }: ExportClicksButtonProps) {
   const exportClicks = api.link.exportClicks.useMutation({
     onSuccess: ({ csv, rowCount, truncated }) => {
       if (rowCount === 0) {
@@ -52,36 +90,7 @@ export function ExportClicksButton({ isProPlan, query, fileName }: ExportClicksB
     onError: (error) => toast.error(error.message),
   });
 
-  if (!isProPlan) {
-    return (
-      <TooltipProvider>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button asChild variant="outline" className={BUTTON_CLASS}>
-              <UpgradeCta
-                requiredPlan="pro"
-                source="analytics_export"
-                promo={promo}
-                aria-label="Export CSV is a Pro feature. Upgrade to Pro"
-              >
-                <IconLock
-                  size={14}
-                  stroke={1.5}
-                  className="text-neutral-400 dark:text-muted-foreground"
-                />
-                Export CSV
-              </UpgradeCta>
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent className="text-[12px]">
-            {promo
-              ? `Export raw clicks with Pro. ${promo.percentOff}% off your first year until ${formatPromoEnd(promo.endsAt)}.`
-              : "Upgrade to Pro to export raw clicks"}
-          </TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
-    );
-  }
+  if (!isProPlan) return <LockedExportButton />;
 
   return (
     <Button

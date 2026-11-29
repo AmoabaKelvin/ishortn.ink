@@ -119,6 +119,7 @@ type AppSidebarProps = {
   eventUsage?: EventUsage | undefined;
   folderUsage?: { count: number; limit: number | null } | undefined;
   qrCodeUsage?: { count: number; limit: number | null } | undefined;
+  domainUsage?: { count: number; limit: number | null } | undefined;
   upgradeSignals?: Promise<SidebarUpgradeSignals | null> | null;
   plan?: "free" | "pro" | "ultra";
   teams?: Team[];
@@ -135,6 +136,7 @@ export function AppSidebar({
   eventUsage,
   folderUsage,
   qrCodeUsage,
+  domainUsage,
   upgradeSignals = null,
   plan = "free",
   teams = [],
@@ -348,6 +350,7 @@ export function AppSidebar({
                   eventUsage={eventUsage}
                   folderUsage={folderUsage}
                   qrCodeUsage={qrCodeUsage}
+                  domainUsage={domainUsage}
                   upgradeSignals={upgradeSignals}
                   plan={plan}
                   shown={isDesktop || isMobileMenuOpen}

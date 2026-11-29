@@ -22,6 +22,7 @@ import {
 import { workspaceFilter } from "@/server/lib/workspace";
 
 import { createTRPCRouter, workspaceProcedure } from "../../trpc";
+import { notRejectedDomain } from "../domains/domains.service";
 import { countClicksBefore } from "../link/link.service";
 import { countWorkspaceQrCodes } from "../qrcode/qrcode-bulk.service";
 import { workEmailDomain } from "./utils";
@@ -112,24 +113,41 @@ export const subscriptionsRouter = createTRPCRouter({
     let monthlyEventCount = 0;
     let folderCount = 0;
     let qrCodeCount = 0;
+    let domainCount = 0;
+    // Only capped paid plans meter domains (Free can't add one, Ultra has no cap).
+    const meterDomains = !isTeamWorkspace && caps.domainLimit !== undefined && caps.domainLimit > 0;
 
     if (!isTeamWorkspace && planCtx) {
       // Personal workspace: get user's personal usage
       // Filter out team folders from personal counts
-      const [linkCount, eventCount, folderCountResult, qrCodeCountResult] = await Promise.all([
-        normalizeMonthlyLinkCount(planCtx, ctx.db),
-        normalizeMonthlyEventCount(planCtx, ctx.db),
-        ctx.db
-          .select({ count: count() })
-          .from(folder)
-          .where(and(eq(folder.userId, userId), isNull(folder.teamId))),
-        countWorkspaceQrCodes(ctx),
-      ]);
+      const [linkCount, eventCount, folderCountResult, qrCodeCountResult, domainCountResult] =
+        await Promise.all([
+          normalizeMonthlyLinkCount(planCtx, ctx.db),
+          normalizeMonthlyEventCount(planCtx, ctx.db),
+          ctx.db
+            .select({ count: count() })
+            .from(folder)
+            .where(and(eq(folder.userId, userId), isNull(folder.teamId))),
+          countWorkspaceQrCodes(ctx),
+          meterDomains
+            ? ctx.db
+                .select({ count: count() })
+                .from(customDomain)
+                // Counted the way createCustomDomain enforces the cap.
+                .where(
+                  and(
+                    workspaceFilter(ctx.workspace, customDomain.userId, customDomain.teamId),
+                    notRejectedDomain,
+                  ),
+                )
+            : null,
+        ]);
 
       monthlyLinkCount = linkCount;
       monthlyEventCount = eventCount;
       folderCount = Number(folderCountResult?.[0]?.count ?? 0);
       qrCodeCount = qrCodeCountResult;
+      domainCount = Number(domainCountResult?.[0]?.count ?? 0);
     } else if (isTeamWorkspace) {
       // Team workspace: get workspace folder count (for display purposes)
       const folderCountResult = await ctx.db
@@ -181,6 +199,10 @@ export const subscriptionsRouter = createTRPCRouter({
         qrCodes: {
           count: qrCodeCount,
           limit: isTeamWorkspace ? null : (caps.qrCodeLimit ?? null),
+        },
+        domains: {
+          count: domainCount,
+          limit: meterDomains ? (caps.domainLimit ?? null) : null,
         },
       },
       monthlyLinkCount,

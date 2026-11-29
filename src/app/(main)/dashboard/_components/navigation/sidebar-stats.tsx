@@ -8,9 +8,9 @@ import { planPriceDisplay } from "@/lib/billing/pricing";
 import { formatPromoEndShort } from "@/lib/billing/promo";
 import { cn } from "@/lib/utils";
 
-import { eventsUpgradeTarget, formatResetDay } from "../tracking-paused";
+import { formatResetDay } from "../tracking-paused";
 import { useUpgradeOffer } from "../upgrade-offer";
-import { EVENTS_PAUSED_SOURCE, sidebarUpgradeReason } from "./sidebar-upgrade-reason";
+import { proUpgradeSource, sidebarUpgradeReason } from "./sidebar-upgrade-reason";
 
 import type { SidebarUpgradeReason, SidebarUpgradeSignals } from "./sidebar-upgrade-reason";
 import type { Promo } from "@/lib/billing/promo";
@@ -151,6 +151,7 @@ type SidebarStatsProps = {
   eventUsage?: EventUsage;
   folderUsage?: { count: number; limit: number | null };
   qrCodeUsage?: { count: number; limit: number | null };
+  domainUsage?: { count: number; limit: number | null };
   /** Streamed signals for the Free upgrade reason; null when the usage summary already decides it. */
   upgradeSignals?: Promise<SidebarUpgradeSignals | null> | null;
   plan: "free" | "pro" | "ultra";
@@ -164,6 +165,7 @@ export function SidebarStats({
   linkLimit,
   eventUsage,
   qrCodeUsage,
+  domainUsage,
   upgradeSignals = null,
   plan,
   shown,
@@ -174,8 +176,14 @@ export function SidebarStats({
     linkLimitValue != null ? Math.min((monthlyLinkCount / (linkLimitValue || 1)) * 100, 100) : 0;
   const isNearLimit = linkLimitValue != null ? monthlyLinkCount >= linkLimitValue * 0.83 : false;
   const isAtLimit = linkLimitValue != null ? monthlyLinkCount >= linkLimitValue : false;
-  // While tracking is paused the upgrade CTA leads with the event cap.
-  const eventsTarget = eventUsage?.paused ? eventsUpgradeTarget(plan) : null;
+  const proSource =
+    plan === "pro"
+      ? proUpgradeSource({
+          events: eventUsage,
+          links: { count: monthlyLinkCount, limit: linkLimit },
+          domains: domainUsage,
+        })
+      : null;
   const promo = useUpgradeOffer();
   const reasonInputs: ReasonInputs = {
     events: eventUsage,
@@ -200,10 +208,10 @@ export function SidebarStats({
           {eventUsage && <EventMeter eventUsage={eventUsage} />}
         </div>
 
-        {plan === "pro" && (
+        {proSource && (
           <UpgradeCta
             requiredPlan="ultra"
-            source={eventsTarget ? EVENTS_PAUSED_SOURCE : "sidebar_pro"}
+            source={proSource}
             shown={shown}
             className="flex items-center gap-1 px-1 text-[12px] font-medium text-neutral-400 dark:text-muted-foreground transition-colors hover:text-neutral-900 dark:hover:text-foreground"
           >
