@@ -36,6 +36,8 @@ type EmailLayoutProps = {
   footerReason?: string;
   /** One-click unsubscribe page for this email alone; shown with or without the settings link. */
   unsubscribeUrl?: string | null;
+  /** Where the header wordmark goes; emails to people without an account point it elsewhere. */
+  brandHref?: string;
 } & (
   | {
       variant?: "system";
@@ -53,7 +55,7 @@ type EmailLayoutProps = {
 export function EmailLayout(props: EmailLayoutProps) {
   const { preview, children, notificationSettingsUrl, unsubscribeUrl } = props;
   const reason = props.footerReason ?? (notificationSettingsUrl ? LIFECYCLE_REASON : null);
-  const dashboardUrl = getAppUrl("/dashboard");
+  const brandHref = props.brandHref ?? getAppUrl("/dashboard");
 
   return (
     <Html lang="en">
@@ -81,7 +83,7 @@ export function EmailLayout(props: EmailLayoutProps) {
                 />
               </Column>
               <Column>
-                <Link href={dashboardUrl} className="email-wordmark" style={wordmark}>
+                <Link href={brandHref} className="email-wordmark" style={wordmark}>
                   iShortn
                 </Link>
               </Column>

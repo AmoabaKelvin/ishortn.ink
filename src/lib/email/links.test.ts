@@ -39,6 +39,19 @@ describe("email links", () => {
     );
   });
 
+  test("the scheduled report wordmark goes to the homepage, tagged as that email", () => {
+    expect(EMAIL_LINKS.scheduledReport.wordmark).toEqual({
+      alias: "e-report-wordmark",
+      path: "/",
+      utm: {
+        utm_source: "email",
+        utm_medium: "transactional",
+        utm_campaign: "scheduled_report",
+        utm_content: "wordmark",
+      },
+    });
+  });
+
   test("the short link is on the app domain", () => {
     expect(emailLinkUrl(EMAIL_LINKS.welcome.createLink)).toBe("https://ishortn.ink/e-welcome-link");
   });
