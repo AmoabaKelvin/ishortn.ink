@@ -8,6 +8,7 @@ import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { POSTHOG_EVENTS, trackEvent } from "@/lib/analytics/events";
 import { subscribedPlan, updatePaymentPath } from "@/lib/billing/entitlements";
 import { PLAN_CAPS, scheduledPause, subscriptionInterval } from "@/lib/billing/plans";
 import {
@@ -24,6 +25,7 @@ import {
   CHECKOUT_CONFIRM_TIMEOUT_MS,
   CheckoutAcquisitionPrompt,
 } from "./checkout-acquisition-prompt";
+import { failedPaymentNotice } from "./failed-payment";
 import { InvoicesDialog } from "./invoices-dialog";
 import { PlanSwitcher } from "./plan-switcher";
 import { ResumeSubscriptionButton } from "./resume-subscription-button";
@@ -147,7 +149,7 @@ export default function Billing({
   // A row that resolves to Free (expired, or never paid) has no live status worth showing.
   const isPaid = currentPlan !== "free";
   const statusDisplay = subscription && isPaid ? getStatusDisplay(subscription) : null;
-  const isPastDue = isPaid && subscription?.status === "past_due";
+  const failedPayment = failedPaymentNotice(subscription, isPaid);
   // Lemon Squeezy rows never link to its customer portal: the portal has its own cancel button,
   // which skips the in-app cancel flow. Paddle rows keep the portal while Paddle is off.
   const isPaddle = subscription?.billingProvider === "paddle";
@@ -185,7 +187,7 @@ export default function Billing({
           ? (urls.update_payment_method ?? urls.customer_portal)
           : (urls.customer_portal ?? urls.update_payment_method);
       if (url) {
-        window.location.href = url;
+        window.location.assign(url);
       } else {
         toast.error("Could not find subscription portal URL");
         setLoadingTarget(null);
@@ -284,15 +286,22 @@ export default function Billing({
           </p>
         )}
 
-        {isPastDue && (
+        {failedPayment && (
           <div className="mt-3 flex flex-col gap-2 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-500/10 px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-[12px] text-amber-700 dark:text-amber-400">
-              Your last payment failed. Update your payment method to keep your plan.
+              {failedPayment.message}
             </p>
             {isPaddle ? (
               <button
                 type="button"
-                onClick={() => openPortal("payment")}
+                onClick={() => {
+                  if (failedPayment.source) {
+                    trackEvent(POSTHOG_EVENTS.PAYMENT_UPDATE_CLICKED, {
+                      source: failedPayment.source,
+                    });
+                  }
+                  openPortal("payment");
+                }}
                 disabled={loadingTarget !== null}
                 className="inline-flex shrink-0 items-center text-[12px] font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 disabled:opacity-50"
               >
@@ -302,8 +311,9 @@ export default function Billing({
                 Update payment method
               </button>
             ) : (
+              // The update-payment page sends `payment_update_clicked` with this source.
               <Link
-                href={updatePaymentPath("settings")}
+                href={updatePaymentPath(failedPayment.source ?? "settings")}
                 className="inline-flex shrink-0 items-center text-[12px] font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700"
               >
                 Update payment method

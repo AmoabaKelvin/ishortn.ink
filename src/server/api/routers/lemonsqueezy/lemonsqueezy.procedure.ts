@@ -11,7 +11,7 @@ import { and, eq, isNull, lt, or } from "drizzle-orm";
 
 import { env } from "@/env.mjs";
 import { checkoutCustomData, checkoutEventProperties } from "@/lib/billing/attribution";
-import { billingPlanMode } from "@/lib/billing/entitlements";
+import { billingPlanMode, unpaidRecoveryPlan, updatePaymentPath } from "@/lib/billing/entitlements";
 import { planChangeDiscount, promoFirstPaymentAt } from "@/lib/billing/first-year-discount";
 import { STALE_BILLING_MESSAGE } from "@/lib/billing/plan-change-copy";
 import {
@@ -648,6 +648,25 @@ export const createLemonsqueezyRouter = (deps: BillingDeps = defaultBillingDeps)
             code: "CONFLICT",
             message: resumeFirstMessage(userSubscription),
           });
+        }
+
+        // An unpaid subscription is restored by updating its card; the customer can still ask
+        // for a new subscription explicitly when the card can't be fixed.
+        const recoveryPlan = unpaidRecoveryPlan(userSubscription);
+        if (recoveryPlan && !input.newSubscription) {
+          void runBackgroundTask(
+            recordCheckoutStart(
+              {
+                userId,
+                plan: recoveryPlan,
+                interval: subscriptionInterval(userSubscription),
+                source: "unpaid_recovery",
+                provider: "lemonsqueezy",
+              },
+              ctx.db,
+            ),
+          );
+          return { status: "redirect" as const, url: updatePaymentPath("pricing_unpaid") };
         }
 
         if (mode === "update" && isPaddleRow(userSubscription)) {

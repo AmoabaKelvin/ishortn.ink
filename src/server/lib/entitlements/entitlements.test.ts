@@ -1060,6 +1060,15 @@ describe.skipIf(!testDatabaseUrl)("plan entitlements on write paths (MySQL)", ()
     expect(row?.planGraceReason).toBe("lapsed");
     expect(row?.planGraceEndsAt?.getTime()).toBe(endsAt.getTime());
     expect(row?.planGraceEmailStage).toBe(3);
+    // The subscription can still be reactivated, so the card-update notice stays.
+    expect(await accountCaller(UNPAID_PASSED_LAPSE_ID).subscriptions.entitlementNotice()).toEqual({
+      type: "account",
+      plan: "pro",
+      endsAt,
+      reason: "lapsed",
+      action: "update_payment",
+      graceEnded: true,
+    });
   });
 
   test("an unchecked unpaid account gets the lapse grace on the first request", async () => {

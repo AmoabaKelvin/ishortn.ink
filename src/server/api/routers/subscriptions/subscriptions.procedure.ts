@@ -1,13 +1,12 @@
 import { and, count, eq, isNull } from "drizzle-orm";
 
 import {
+  accountGraceNotice,
   billingPlanMode,
   effectivePlan,
-  graceAction,
   isGraceActive,
-  paidPlan,
-  planAtLeast,
   teamGraceAction,
+  unpaidRecoveryPlan,
 } from "@/lib/billing/entitlements";
 import { getPlanCaps, getSubscriptionMode } from "@/lib/billing/plans";
 import { freeAnalyticsWindowStart } from "@/lib/core/analytics";
@@ -27,7 +26,7 @@ import { countWorkspaceQrCodes } from "../qrcode/qrcode-bulk.service";
 import { workEmailDomain } from "./utils";
 
 export const subscriptionsRouter = createTRPCRouter({
-  // Grace-period notice for the dashboard banner (see src/lib/billing/entitlements.ts).
+  // Grace-period and failed-payment notice for the dashboard banner (see src/lib/billing/entitlements.ts).
   entitlementNotice: workspaceProcedure.query(async ({ ctx }) => {
     if (ctx.workspace.type === "team") {
       const { readOnly, ownerGraceEndsAt, role, team } = ctx.workspace;
@@ -59,23 +58,8 @@ export const subscriptionsRouter = createTRPCRouter({
       columns: { planGracePlan: true, planGraceEndsAt: true, planGraceReason: true },
       with: { subscriptions: true },
     });
-    const { planGracePlan, planGraceEndsAt, planGraceReason } = userRecord ?? {};
-    if (
-      !planGracePlan ||
-      !planGraceEndsAt ||
-      !isGraceActive(planGraceEndsAt) ||
-      planAtLeast(paidPlan(userRecord?.subscriptions ?? null), planGracePlan)
-    ) {
-      return null;
-    }
-    const reason = planGraceReason ?? "lapsed";
-    return {
-      type: "account" as const,
-      plan: planGracePlan,
-      endsAt: planGraceEndsAt,
-      reason,
-      action: graceAction(reason, userRecord?.subscriptions, planGracePlan),
-    };
+    if (!userRecord) return null;
+    return accountGraceNotice(userRecord, userRecord.subscriptions);
   }),
 
   // Use workspaceProcedure to be workspace-aware
@@ -190,6 +174,8 @@ export const subscriptionsRouter = createTRPCRouter({
       subscriptionMode: getSubscriptionMode(userRecord.subscriptions ?? null),
       // Sent back with plan changes so the server can refuse one made from a stale screen.
       planMode: billingPlanMode(userRecord.subscriptions ?? null),
+      // An unpaid subscription is restored by a card update, not replaced by a new checkout.
+      unpaidRecoveryPlan: unpaidRecoveryPlan(userRecord.subscriptions ?? null),
       // Whether the user can create teams (based on personal subscription, not workspace)
       canCreateTeam: personalPlan === "ultra",
       // Read from the auth context (no query); hides billing offers on moderated accounts.

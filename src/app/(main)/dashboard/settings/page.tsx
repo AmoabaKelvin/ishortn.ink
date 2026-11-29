@@ -75,7 +75,11 @@ async function SettingsPage(props: Props) {
   });
   // The running promo's code only rides on new checkouts; a subscriber's plan change keeps only
   // their own first-year promo (planChangeDiscountTo in billing.tsx).
-  const promo = subscriptions.subscriptionMode === "checkout" ? getActivePromo() : null;
+  // An unpaid subscriber restores their subscription at its own price (pricing/page.tsx).
+  const promo =
+    subscriptions.subscriptionMode === "checkout" && !subscriptions.unpaidRecoveryPlan
+      ? getActivePromo()
+      : null;
   // Set by the checkout redirect (lemonsqueezy.procedure.ts).
   const { checkout } = await props.searchParams;
 

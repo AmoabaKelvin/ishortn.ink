@@ -329,6 +329,46 @@ describe.skipIf(!testDatabaseUrl)("lemonsqueezy cancel flow (MySQL)", () => {
     expect(requests).toHaveLength(0);
   });
 
+  test("an unpaid subscriber is sent to the card update instead of a second checkout", async () => {
+    await seed({ status: "unpaid" });
+    provider("unpaid");
+
+    const result = await caller().createCheckoutOrUpdate({
+      plan: "ultra",
+      displayedPlanMode: "free",
+    });
+    expect(result).toEqual({
+      status: "redirect",
+      url: "/dashboard/settings/billing/update-payment?source=pricing_unpaid",
+    });
+    expect(requests).toHaveLength(0);
+
+    // Recorded in the background, so wait for the row.
+    let starts: (typeof schema.checkoutStart.$inferSelect)[] = [];
+    for (let attempt = 0; attempt < 20 && starts.length === 0; attempt++) {
+      starts = await db.query.checkoutStart.findMany({
+        where: eq(schema.checkoutStart.userId, USER_ID),
+      });
+      if (starts.length === 0) await Bun.sleep(25);
+    }
+    expect(starts).toMatchObject([
+      { plan: "pro", interval: "monthly", source: "unpaid_recovery", provider: "lemonsqueezy" },
+    ]);
+  });
+
+  test("an unpaid subscriber can still ask for a new subscription", async () => {
+    await seed({ status: "unpaid" });
+    const posted: string[] = [];
+    fetchSpy.mockImplementation(async (input) => {
+      posted.push(String(input));
+      return Response.json({ data: { id: "1", attributes: { url: "https://pay.test/c/2" } } });
+    });
+
+    const result = await caller().createCheckoutOrUpdate({ plan: "pro", newSubscription: true });
+    expect(result).toEqual({ status: "redirect", url: "https://pay.test/c/2" });
+    expect(posted.some((url) => url.includes("/v1/checkouts"))).toBe(true);
+  });
+
   test("a new checkout carries its attribution into custom data and checkout_started", async () => {
     const posted: { url: string; body: string }[] = [];
     fetchSpy.mockImplementation(async (input, init) => {
