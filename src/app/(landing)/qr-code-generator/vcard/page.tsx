@@ -272,7 +272,7 @@ export default function VCardQrCodeGeneratorPage() {
       />
 
       <CTA />
-      <Footer />
+      <Footer listedOn />
     </main>
   );
 }

@@ -297,7 +297,7 @@ export default function QrCodeGeneratorPage() {
       />
 
       <CTA />
-      <Footer />
+      <Footer listedOn />
     </main>
   );
 }

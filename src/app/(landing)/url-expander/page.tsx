@@ -187,7 +187,7 @@ export default function UrlExpanderPage() {
         primaryHref={Paths.Signup}
         primaryLabel="Create a free account"
       />
-      <Footer />
+      <Footer listedOn />
     </main>
   );
 }
