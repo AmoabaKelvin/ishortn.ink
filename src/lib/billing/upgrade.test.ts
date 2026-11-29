@@ -1,11 +1,14 @@
 import { describe, expect, test } from "bun:test";
 
+import { checkoutSource, readAttribution } from "./attribution";
 import { ACTIVE_PROMO } from "./promo";
 import {
+  buildCheckoutUrl,
   buildUpgradeUrl,
   checkoutReturnSearch,
   getUpgradeReason,
   nextPlanFor,
+  priceShownKey,
   resolveAutoUpgradePlan,
   resolveHighlightPlan,
 } from "./upgrade";
@@ -30,6 +33,38 @@ describe("buildUpgradeUrl", () => {
   });
 });
 
+describe("buildCheckoutUrl", () => {
+  test("opens the pricing page in checkout mode for the plan, interval and source", () => {
+    const href = buildCheckoutUrl("pro", "annual", "events_paused_banner");
+    expect(href).toBe("/dashboard/pricing?plan=pro&interval=annual&source=events_paused_banner");
+    const params = new URL(href, "https://ishortn.ink").searchParams;
+    expect(resolveAutoUpgradePlan(params, "free", "checkout")).toBe("pro");
+    // The auto-checkout logs the prompt's source, not the sign-up fallback.
+    expect(checkoutSource(readAttribution(params), "auto_signup")).toBe("events_paused_banner");
+  });
+
+  test("adds the same promo UTMs as the pricing link", () => {
+    expect(buildCheckoutUrl("pro", "annual", "api_access", ACTIVE_PROMO)).toBe(
+      "/dashboard/pricing?plan=pro&interval=annual&source=api_access&utm_source=app&utm_medium=upgrade_prompt&utm_campaign=bfcm2026&utm_content=api_access",
+    );
+  });
+
+  test("Back from checkout lands on the highlighted plan, which never starts another", () => {
+    const { search } = new URL(
+      buildCheckoutUrl("pro", "annual", "analytics_range"),
+      "https://ishortn.ink",
+    );
+    const back = checkoutReturnSearch(search, "pro");
+    expect(back).toBe("?source=analytics_range&highlight=pro");
+    expect(resolveAutoUpgradePlan(new URLSearchParams(back), "free", "checkout")).toBeNull();
+  });
+});
+
+test("priceShownKey names the plan and interval", () => {
+  expect(priceShownKey("pro", "annual")).toBe("pro_annual");
+  expect(priceShownKey("ultra", "monthly")).toBe("ultra_monthly");
+});
+
 describe("nextPlanFor", () => {
   test("free limits lift on Pro, Pro limits on Ultra", () => {
     expect(nextPlanFor("free")).toBe("pro");
@@ -41,6 +76,15 @@ describe("getUpgradeReason", () => {
   test("names the highlighted plan for known sources", () => {
     expect(getUpgradeReason("custom_domain", "pro")).toBe("Custom domains are on Pro");
     expect(getUpgradeReason("folder_create", "ultra")).toBe("More folders are on Ultra");
+  });
+
+  test("paused-tracking prompts say what upgrading brings back", () => {
+    expect(getUpgradeReason("events_paused_banner", "pro")).toBe(
+      "Recording every click again is on Pro",
+    );
+    expect(getUpgradeReason("sidebar_events_paused", "ultra")).toBe(
+      "Recording every click again is on Ultra",
+    );
   });
 
   test("shows nothing for unknown or missing sources", () => {

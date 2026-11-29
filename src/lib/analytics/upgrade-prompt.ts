@@ -9,13 +9,20 @@ import { buildUpgradeUrl } from "@/lib/billing/upgrade";
 import { POSTHOG_EVENTS, trackEvent } from "./events";
 
 import type { Promo } from "@/lib/billing/promo";
-import type { UpgradePlan } from "@/lib/billing/upgrade";
+import type { UpgradePlan, UpgradePromptCta } from "@/lib/billing/upgrade";
 
 /**
  * Extra impression/click properties: `promo` is the code of the offer the prompt showed,
- * `hidden_clicks` the clicks the Free analytics window hid from an analytics page.
+ * `hidden_clicks` the clicks the Free analytics window hid from an analytics page, `price_shown`
+ * the plan and interval whose price the prompt quoted ("pro_annual"), and `cta` (clicks only)
+ * whether the click opened the checkout or the plan comparison.
  */
-export type UpgradePromptProperties = { promo?: string; hidden_clicks?: number };
+export type UpgradePromptProperties = {
+  promo?: string;
+  hidden_clicks?: number;
+  price_shown?: string;
+  cta?: UpgradePromptCta;
+};
 
 /**
  * Surface an actionable upgrade prompt at a real plan-limit moment.

@@ -133,7 +133,7 @@ export default async function LinkAnalyticsPage(props: LinksAnalyticsPageProps) 
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <RangeSelectorWrapper isProPlan={isProPlan} />
+          <RangeSelectorWrapper isProPlan={isProPlan} hiddenClicks={hiddenClicks} />
           <ExportClicksButton
             isProPlan={isProPlan}
             query={{

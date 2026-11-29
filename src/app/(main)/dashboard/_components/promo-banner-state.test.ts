@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { ACTIVE_PROMO } from "@/lib/billing/promo";
 
 import {
+  canDirectCheckout,
   graceOfferPromo,
   promoBannerHref,
   promoBannerState,
@@ -62,6 +63,23 @@ describe("promoBannerState", () => {
     expect(
       promoBannerState({ subscription: null, otherBannerShown: false, now: inside }),
     ).toBeNull();
+  });
+});
+
+describe("canDirectCheckout", () => {
+  test("a Free personal workspace in checkout mode opens the checkout directly", () => {
+    expect(canDirectCheckout({ subscription: free, isRestricted: false })).toBe(true);
+  });
+
+  test("teams, paying accounts, resume and update mode and restricted accounts compare plans", () => {
+    const team = { ...free, isTeamWorkspace: true };
+    const pro = { ...free, plan: "pro" as const, subscriptionMode: "update" as const };
+    const resume = { ...free, subscriptionMode: "resume" as const };
+    const update = { ...free, subscriptionMode: "update" as const };
+    for (const subscription of [team, pro, resume, update, null]) {
+      expect(canDirectCheckout({ subscription, isRestricted: false })).toBe(false);
+    }
+    expect(canDirectCheckout({ subscription: free, isRestricted: true })).toBe(false);
   });
 });
 

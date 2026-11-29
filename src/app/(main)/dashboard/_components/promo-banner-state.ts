@@ -38,21 +38,28 @@ export function promoBannerState({
   return getActivePromo(now);
 }
 
+type UpgradeOfferInput = {
+  subscription: PromoBannerInput["subscription"];
+  isRestricted: boolean;
+};
+
+/**
+ * Whether limit-moment prompts may link straight to the hosted checkout: the upgrade is a new
+ * checkout and the account is not restricted. Everyone else goes through the pricing page.
+ */
+export function canDirectCheckout({ subscription, isRestricted }: UpgradeOfferInput): boolean {
+  return !!subscription && !isRestricted && canStartCheckout(subscription);
+}
+
 /**
  * The promo in-app upgrade prompts (sidebar, inline analytics links, plan-limit toasts) carry.
  * Unlike the strip it ignores other banners, so the offer still shows where the strip is hidden.
  */
 export function upgradeOfferPromo({
-  subscription,
-  isRestricted,
   now = new Date(),
-}: {
-  subscription: PromoBannerInput["subscription"];
-  isRestricted: boolean;
-  now?: Date;
-}): Promo | null {
-  if (!subscription || isRestricted || !canStartCheckout(subscription)) return null;
-  return getActivePromo(now);
+  ...input
+}: UpgradeOfferInput & { now?: Date }): Promo | null {
+  return canDirectCheckout(input) ? getActivePromo(now) : null;
 }
 
 /** The grace notice fields the grace-banner offer depends on. */

@@ -1,20 +1,12 @@
-import type { Plan, SubscriptionMode } from "./plans";
+import type { BillingInterval, Plan, SubscriptionMode } from "./plans";
 import type { Promo } from "./promo";
 
 export type UpgradePlan = Exclude<Plan, "free">;
 
 const UPGRADE_PLAN_NAMES = { pro: "Pro", ultra: "Ultra" } satisfies Record<UpgradePlan, string>;
 
-/**
- * Where every upgrade prompt leads: the pricing page with the plan that removes the limit.
- * Prompts that showed a promo offer add campaign UTMs so their checkouts attribute to it.
- */
-export function buildUpgradeUrl(
-  requiredPlan: UpgradePlan,
-  source: string,
-  promo?: Promo | null,
-): string {
-  const params = new URLSearchParams({ highlight: requiredPlan, source });
+// Prompts that showed a promo offer add campaign UTMs so their checkouts attribute to it.
+function withPromoUtm(params: URLSearchParams, source: string, promo?: Promo | null) {
   if (promo) {
     params.set("utm_source", "app");
     params.set("utm_medium", "upgrade_prompt");
@@ -23,6 +15,38 @@ export function buildUpgradeUrl(
   }
   return `/dashboard/pricing?${params.toString()}`;
 }
+
+/** Where every upgrade prompt leads: the pricing page with the plan that removes the limit. */
+export function buildUpgradeUrl(
+  requiredPlan: UpgradePlan,
+  source: string,
+  promo?: Promo | null,
+): string {
+  return withPromoUtm(new URLSearchParams({ highlight: requiredPlan, source }), source, promo);
+}
+
+/**
+ * The pricing page entry that opens the hosted checkout on arrival (resolveAutoUpgradePlan), for
+ * prompts shown to accounts whose upgrade is a new checkout. The checkout is logged under `source`.
+ */
+export function buildCheckoutUrl(
+  plan: UpgradePlan,
+  interval: BillingInterval,
+  source: string,
+  promo?: Promo | null,
+): string {
+  return withPromoUtm(new URLSearchParams({ plan, interval, source }), source, promo);
+}
+
+/** The interval limit-moment prompts quote and check out on: the pricing default for Free. */
+export const UPGRADE_PROMPT_INTERVAL: BillingInterval = "annual";
+
+/** Where a limit-moment prompt's click led: straight to checkout, or to the plan comparison. */
+export type UpgradePromptCta = "checkout" | "compare";
+
+/** `price_shown` on upgrade impressions, e.g. "pro_annual". */
+export const priceShownKey = (plan: UpgradePlan, interval: BillingInterval) =>
+  `${plan}_${interval}`;
 
 /** The next plan up, for limits that apply on every plan below Ultra (Pro caps lift on Ultra). */
 export function nextPlanFor(plan: Plan): UpgradePlan {
@@ -48,6 +72,7 @@ const UPGRADE_REASONS = new Map(
     campaign_unarchive: "More active campaigns are on {plan}",
     campaign_utm_defaults: "Campaign UTM defaults are on {plan}",
     custom_domain: "Custom domains are on {plan}",
+    events_paused_banner: "Recording every click again is on {plan}",
     first_link_own_domain: "Custom domains are on {plan}",
     folder_create: "More folders are on {plan}",
     folder_move: "Folders are on {plan}",
@@ -61,6 +86,7 @@ const UPGRADE_REASONS = new Map(
     qr_create_limit: "More QR codes are on {plan}",
     qr_limit: "More QR codes are on {plan}",
     scheduled_report: "Scheduled email reports are on {plan}",
+    sidebar_events_paused: "Recording every click again is on {plan}",
     teams: "Teams are on {plan}",
     utm_templates: "UTM templates are on {plan}",
   }),

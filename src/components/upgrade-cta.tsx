@@ -3,11 +3,11 @@
 import Link from "next/link";
 
 import { trackUpgradeClick, useTrackUpgradeShown } from "@/lib/analytics/upgrade-prompt";
-import { buildUpgradeUrl } from "@/lib/billing/upgrade";
+import { buildCheckoutUrl, buildUpgradeUrl, UPGRADE_PROMPT_INTERVAL } from "@/lib/billing/upgrade";
 
 import type { UpgradePromptProperties } from "@/lib/analytics/upgrade-prompt";
 import type { Promo } from "@/lib/billing/promo";
-import type { UpgradePlan } from "@/lib/billing/upgrade";
+import type { UpgradePlan, UpgradePromptCta } from "@/lib/billing/upgrade";
 import type { ComponentProps } from "react";
 
 type UpgradeCtaProps = Omit<ComponentProps<typeof Link>, "href"> & {
@@ -19,8 +19,13 @@ type UpgradeCtaProps = Omit<ComponentProps<typeof Link>, "href"> & {
   shown?: boolean;
   /** The promo this prompt shows next to it; adds campaign UTMs and a `promo` analytics property. */
   promo?: Promo | null;
+  /**
+   * On limit-moment prompts: "checkout" opens the hosted checkout on arrival, "compare" the
+   * pricing page. Either is sent as the click's `cta`.
+   */
+  cta?: UpgradePromptCta;
   /** Extra impression and click properties, e.g. what the prompt told the user they're missing. */
-  trackingProperties?: Omit<UpgradePromptProperties, "promo">;
+  trackingProperties?: Omit<UpgradePromptProperties, "promo" | "cta">;
 };
 
 /**
@@ -32,6 +37,7 @@ export function UpgradeCta({
   source,
   shown = true,
   promo,
+  cta,
   trackingProperties,
   onClick,
   ...props
@@ -41,9 +47,43 @@ export function UpgradeCta({
   return (
     <Link
       {...props}
+      href={
+        cta === "checkout"
+          ? buildCheckoutUrl(requiredPlan, UPGRADE_PROMPT_INTERVAL, source, promo)
+          : buildUpgradeUrl(requiredPlan, source, promo)
+      }
+      onClick={(event) => {
+        trackUpgradeClick(source, cta ? { ...properties, cta } : properties);
+        onClick?.(event);
+      }}
+    />
+  );
+}
+
+type ComparePlansLinkProps = Omit<UpgradeCtaProps, "shown" | "cta">;
+
+/**
+ * The pricing-page link beside a prompt's checkout button. It shares the prompt's impression, so
+ * it records only its click, with `cta: "compare"`.
+ */
+export function ComparePlansLink({
+  requiredPlan,
+  source,
+  promo,
+  trackingProperties,
+  onClick,
+  ...props
+}: ComparePlansLinkProps) {
+  return (
+    <Link
+      {...props}
       href={buildUpgradeUrl(requiredPlan, source, promo)}
       onClick={(event) => {
-        trackUpgradeClick(source, properties);
+        trackUpgradeClick(source, {
+          ...trackingProperties,
+          ...(promo && { promo: promo.code }),
+          cta: "compare",
+        });
         onClick?.(event);
       }}
     />
