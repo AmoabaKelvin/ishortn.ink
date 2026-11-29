@@ -14,6 +14,11 @@ export const createCheckoutOrUpdateInput = z.object({
    * plan) never changes a live subscription without the confirm step.
    */
   displayedPlanMode: z.enum(["free", "pro", "ultra"]).optional(),
+  /**
+   * Start a new checkout even though an `unpaid` subscription could be restored with a card
+   * update (which is otherwise where the request is sent).
+   */
+  newSubscription: z.boolean().optional(),
   /** Where the checkout was started from, logged to `CheckoutStart`. */
   source: attributionValue,
   /** Campaign tags carried from the pricing page, passed to the checkout's custom data. */

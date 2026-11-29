@@ -3,6 +3,7 @@ import {
   getPlanCaps,
   getPlanFromIds,
   getSubscriptionMode,
+  hasProviderSubscription,
 } from "@/lib/billing/plans";
 
 import type { Plan } from "@/lib/billing/plans";
@@ -469,7 +470,74 @@ export function teamGraceAction(ownerSubscription?: SubscriptionState) {
     : "upgrade";
 }
 
-export type PaymentUpdateSource = "banner" | "email";
+type RecoverableSubscription =
+  | (NonNullable<SubscriptionState> &
+      Pick<Subscription, "billingProvider" | "subscriptionId" | "providerSubscriptionId">)
+  | null;
+
+/**
+ * The plan an `unpaid` Lemon Squeezy subscription restores, or null. Its renewal retries ran out,
+ * so it reads as Free, but the customer can still reactivate it by updating the card on the
+ * update-payment page (until the store cancels it). A new checkout would leave two subscriptions,
+ * and a legacy-priced one would lose its price. Paddle rows are left to their own flow.
+ */
+export function unpaidRecoveryPlan(
+  subscription?: RecoverableSubscription,
+): Exclude<Plan, "free"> | null {
+  if (subscription?.status !== "unpaid" || subscription.billingProvider === "paddle") return null;
+  if (!hasProviderSubscription(subscription)) return null;
+  const plan = subscribedPlan(subscription);
+  return plan === "free" ? null : plan;
+}
+
+export type AccountGraceNotice = {
+  type: "account";
+  plan: Plan;
+  endsAt: Date;
+  reason: GraceReason;
+  action: "update_payment" | "upgrade";
+  /** The grace has passed and the account is on Free; the card update still restores the plan. */
+  graceEnded: boolean;
+};
+
+/**
+ * The grace notice for a personal workspace. While the grace runs it shows for every lapse or
+ * over-plan grace the paid plan doesn't cover. After it, a failed Lemon Squeezy payment
+ * (`past_due` or `unpaid`) can still be fixed on the same subscription, so the card-update
+ * notice stays until the subscription is paid again, expires or is deleted.
+ */
+export function accountGraceNotice(
+  grace: PlanGrace,
+  subscription: RecoverableSubscription | undefined,
+  now = new Date(),
+): AccountGraceNotice | null {
+  const { planGracePlan, planGraceEndsAt } = grace;
+  if (!planGracePlan || !planGraceEndsAt) return null;
+  if (planAtLeast(paidPlan(subscription, now), planGracePlan)) return null;
+  const reason = grace.planGraceReason ?? "lapsed";
+  const action = graceAction(reason, subscription, planGracePlan);
+  const notice = { type: "account" as const, plan: planGracePlan, endsAt: planGraceEndsAt, reason };
+  if (isGraceActive(planGraceEndsAt, now)) return { ...notice, action, graceEnded: false };
+  if (
+    reason === "lapsed" &&
+    action === "update_payment" &&
+    subscription?.billingProvider !== "paddle"
+  ) {
+    return { ...notice, action, graceEnded: true };
+  }
+  return null;
+}
+
+/**
+ * Where a card-update click came from, sent with `payment_update_clicked`. The post-grace banner,
+ * pricing and billing sources attribute recoveries of `unpaid` subscriptions.
+ */
+export type PaymentUpdateSource =
+  | "banner"
+  | "email"
+  | "banner_post_grace"
+  | "pricing_unpaid"
+  | "billing_unpaid";
 
 /** The page that fetches a fresh signed update-payment-method URL and redirects to it. */
 export const updatePaymentPath = (source: PaymentUpdateSource) =>

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  accountGraceNotice,
   describeOverPlanFeature,
   dueGraceEmail,
   effectivePlan,
@@ -18,6 +19,7 @@ import {
   requiredPlanForUsage,
   teamAccess,
   teamGraceAction,
+  unpaidRecoveryPlan,
 } from "./entitlements";
 
 import type { GraceReason, PlanGrace } from "./entitlements";
@@ -451,5 +453,97 @@ describe("teamGraceAction", () => {
 
   test("a failing Pro payment links to pricing, since Pro doesn't cover a team", () => {
     expect(teamGraceAction(sub("past_due", "pro"))).toBe("upgrade");
+  });
+});
+
+// Rows as stored for a Lemon Squeezy subscription the provider knows about.
+const lsRow = (status: string, plan: Exclude<Plan, "free">, endsAt: Date | null = null) => ({
+  ...sub(status, plan, endsAt),
+  billingProvider: "lemonsqueezy",
+  subscriptionId: 42,
+  providerSubscriptionId: null,
+});
+
+describe("unpaidRecoveryPlan", () => {
+  test("returns the subscribed plan of an unpaid Lemon Squeezy subscription", () => {
+    expect(unpaidRecoveryPlan(lsRow("unpaid", "pro"))).toBe("pro");
+    expect(unpaidRecoveryPlan(lsRow("unpaid", "ultra"))).toBe("ultra");
+  });
+
+  test.each(["active", "past_due", "cancelled", "expired", "paused"])(
+    "is null for a %s subscription",
+    (status) => {
+      expect(unpaidRecoveryPlan(lsRow(status, "pro"))).toBeNull();
+    },
+  );
+
+  test("is null without a provider subscription, for Paddle rows and without a row", () => {
+    expect(unpaidRecoveryPlan({ ...lsRow("unpaid", "pro"), subscriptionId: 0 })).toBeNull();
+    expect(
+      unpaidRecoveryPlan({
+        ...lsRow("unpaid", "pro"),
+        billingProvider: "paddle",
+        providerSubscriptionId: "sub_1",
+      }),
+    ).toBeNull();
+    expect(unpaidRecoveryPlan(null)).toBeNull();
+  });
+});
+
+describe("accountGraceNotice", () => {
+  const lapsed = grace("pro", at(-2));
+
+  test("keeps the card-update notice after the grace for a failed payment", () => {
+    for (const status of ["unpaid", "past_due"]) {
+      expect(accountGraceNotice(lapsed, lsRow(status, "pro"), NOW)).toEqual({
+        type: "account",
+        plan: "pro",
+        endsAt: at(-2),
+        reason: "lapsed",
+        action: "update_payment",
+        graceEnded: true,
+      });
+    }
+  });
+
+  test("shows the running grace with its action", () => {
+    expect(accountGraceNotice(grace("pro", at(3)), lsRow("unpaid", "pro"), NOW)).toMatchObject({
+      action: "update_payment",
+      graceEnded: false,
+    });
+    expect(accountGraceNotice(grace("pro", at(3)), null, NOW)).toMatchObject({
+      action: "upgrade",
+      graceEnded: false,
+    });
+  });
+
+  test.each([
+    ["expired", lsRow("expired", "pro")],
+    ["active", lsRow("active", "pro")],
+    ["cancelled", lsRow("cancelled", "pro", at(-1))],
+    ["deleted", null],
+  ])("is null after the grace for a %s subscription", (_status, row) => {
+    expect(accountGraceNotice(lapsed, row, NOW)).toBeNull();
+  });
+
+  test("is null once the subscription pays for the plan again", () => {
+    expect(accountGraceNotice(grace("pro", at(3)), lsRow("active", "pro"), NOW)).toBeNull();
+  });
+
+  test("is null after an over-plan grace and for Paddle rows", () => {
+    expect(
+      accountGraceNotice(grace("ultra", at(-2), "over_plan"), lsRow("unpaid", "pro"), NOW),
+    ).toBeNull();
+    expect(
+      accountGraceNotice(
+        lapsed,
+        { ...lsRow("past_due", "pro"), billingProvider: "paddle", providerSubscriptionId: "sub_1" },
+        NOW,
+      ),
+    ).toBeNull();
+  });
+
+  test("is null without a grace", () => {
+    expect(accountGraceNotice(NO_GRACE, lsRow("unpaid", "pro"), NOW)).toBeNull();
   });
 });
