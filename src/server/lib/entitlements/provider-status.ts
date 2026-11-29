@@ -1,5 +1,10 @@
+import { z } from "zod";
+
+import { env } from "@/env.mjs";
+import { ENTITLED_SUBSCRIPTION_STATUSES, getPlanFromIds } from "@/lib/billing/plans";
 import { PaddleApiError, getPaddleClient } from "@/lib/paddle/client";
 import { normalizePaddleSubscription, paddleSubscriptionSchema } from "@/lib/paddle/normalize";
+import { lemonsqueezySubscriptionAttributesSchema } from "@/lib/types/lemonsqueezy";
 import { parseProviderUpdatedAt } from "@/server/api/routers/lemonsqueezy/utils";
 
 import type { PaddleClient, PaddleSubscription } from "@/lib/paddle/client";
@@ -117,4 +122,116 @@ export function providerEndedSubscription(
   return (
     FAILED_PAYMENT_STATUSES.includes(localStatus) || (!!provider.endsAt && provider.endsAt <= now)
   );
+}
+
+// ----------------------------------------------------------------------------
+// A customer's live Lemon Squeezy subscriptions
+// ----------------------------------------------------------------------------
+
+/** A Lemon Squeezy subscription that is billing or retrying a renewal. */
+export type LiveLemonSqueezySubscription = {
+  subscriptionId: number;
+  customerId: number;
+  orderId: number;
+  variantId: number;
+  productId: number;
+  status: string;
+  renewsAt: Date | null;
+  endsAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date | null;
+  cardBrand: string | null;
+  cardLastFour: string | null;
+};
+
+export type CustomerSubscriptionsLookup = (customer: {
+  customerId: number;
+  email: string | null;
+}) => Promise<LiveLemonSqueezySubscription[]>;
+
+const subscriptionResourceSchema = z.object({
+  type: z.literal("subscriptions"),
+  id: z.string(),
+  attributes: lemonsqueezySubscriptionAttributesSchema,
+});
+
+/** The live subscriptions among Lemon Squeezy JSON:API resources; anything else is skipped. */
+export function liveLemonSqueezySubscriptions(
+  resources: unknown[],
+): LiveLemonSqueezySubscription[] {
+  return resources.flatMap((resource) => {
+    const parsed = subscriptionResourceSchema.safeParse(resource);
+    if (!parsed.success) return [];
+    const { id, attributes } = parsed.data;
+    if (!ENTITLED_SUBSCRIPTION_STATUSES.includes(attributes.status)) return [];
+    return [
+      {
+        subscriptionId: Number.parseInt(id),
+        customerId: attributes.customer_id,
+        orderId: attributes.order_id,
+        variantId: attributes.variant_id,
+        productId: attributes.product_id,
+        status: attributes.status,
+        renewsAt: parseProviderUpdatedAt(attributes.renews_at),
+        endsAt: parseProviderUpdatedAt(attributes.ends_at),
+        createdAt: parseProviderUpdatedAt(attributes.created_at) ?? new Date(0),
+        updatedAt: parseProviderUpdatedAt(attributes.updated_at),
+        cardBrand: attributes.card_brand,
+        cardLastFour: attributes.card_last_four,
+      },
+    ];
+  });
+}
+
+/**
+ * The live (active, on_trial or past_due) Lemon Squeezy subscriptions of a customer: by
+ * customer id, falling back to the subscriptions bought with `email` when the customer has none
+ * (rows without a customer id, or a repeat purchase that Lemon Squeezy filed under a new
+ * customer). Throws when the provider can't be read.
+ */
+export const lookupCustomerSubscriptions: CustomerSubscriptionsLookup = async ({
+  customerId,
+  email,
+}) => {
+  // Imported on use, like lookupLemonSqueezySubscription.
+  const [{ getCustomer, listSubscriptions }, { configureLemonSqueezy }] = await Promise.all([
+    import("@lemonsqueezy/lemonsqueezy.js"),
+    import("@/lib/config/lemonsqueezy"),
+  ]);
+  configureLemonSqueezy();
+  if (customerId > 0) {
+    const { data, error, statusCode } = await getCustomer(customerId, {
+      include: ["subscriptions"],
+    });
+    if (error && statusCode !== 404) throw new Error(error.message);
+    const live = liveLemonSqueezySubscriptions(data?.included ?? []);
+    if (live.length > 0) return live;
+  }
+  if (!email) return [];
+  const { data, error } = await listSubscriptions({
+    filter: { userEmail: email, storeId: env.LEMONSQUEEZY_STORE_ID },
+    page: { size: 100 },
+  });
+  if (error || !data) throw new Error(error?.message ?? "empty subscriptions response");
+  return liveLemonSqueezySubscriptions(data.data);
+};
+
+/**
+ * The subscription a row should hold when a customer has several live ones: the highest plan,
+ * then one that isn't retrying a payment, then the newest. `others` are the rest, which are
+ * billing too (duplicate billing to look at).
+ */
+export function pickLiveSubscription(subscriptions: LiveLemonSqueezySubscription[]): {
+  live: LiveLemonSqueezySubscription;
+  others: LiveLemonSqueezySubscription[];
+} | null {
+  const rank = (sub: LiveLemonSqueezySubscription) =>
+    getPlanFromIds(sub.variantId, sub.productId) === "ultra" ? 1 : 0;
+  const [live, ...others] = [...subscriptions].sort(
+    (a, b) =>
+      rank(b) - rank(a) ||
+      Number(a.status === "past_due") - Number(b.status === "past_due") ||
+      b.createdAt.getTime() - a.createdAt.getTime(),
+  );
+  return live ? { live, others } : null;
 }

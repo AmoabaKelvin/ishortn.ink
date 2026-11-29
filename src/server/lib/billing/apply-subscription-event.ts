@@ -1,6 +1,10 @@
 import { and, eq, isNull, lt, or } from "drizzle-orm";
 
-import { getPlanFromIds, isSubscriptionEntitled } from "@/lib/billing/plans";
+import {
+  ENTITLED_SUBSCRIPTION_STATUSES,
+  getPlanFromIds,
+  isSubscriptionEntitled,
+} from "@/lib/billing/plans";
 import { runBackgroundTask } from "@/lib/utils/background";
 import { db } from "@/server/db";
 import { subscription, user } from "@/server/db/schema";
@@ -113,6 +117,25 @@ export function isOtherLiveSubscription(
   );
 }
 
+/**
+ * Whether a live Lemon Squeezy subscription replaces the stored one of the same customer, which
+ * has ended (expired or cancelled): the customer bought again, so the row moves to the
+ * subscription they are paying for rather than dropping its events as naming another one.
+ */
+export function replacesEndedSubscription(
+  existing: Subscription | null | undefined,
+  event: SubscriptionEvent,
+): boolean {
+  return (
+    event.provider === "lemonsqueezy" &&
+    (event.kind === "created" || event.kind === "updated") &&
+    existing?.billingProvider === "lemonsqueezy" &&
+    existing.subscriptionId !== event.subscriptionId &&
+    (existing.status === "expired" || existing.status === "cancelled") &&
+    ENTITLED_SUBSCRIPTION_STATUSES.includes(event.status)
+  );
+}
+
 const eventSubscriptionId = (event: SubscriptionEvent) =>
   event.provider === "paddle" ? event.providerSubscriptionId : event.subscriptionId;
 
@@ -184,9 +207,13 @@ export async function applySubscriptionEvent(
   // Timestamps from different providers don't order each other: a row from the other provider
   // is replaced by `created` and left alone by every other kind (its ids won't match).
   const sameProvider = existing?.billingProvider === event.provider;
+  const replacesEnded = replacesEndedSubscription(existing, event);
   let isStale = false;
 
-  if (existing && sameProvider && existing.providerUpdatedAt) {
+  // The stored marker belongs to the ended subscription, so it doesn't order this one's events.
+  if (replacesEnded) {
+    isStale = (await isBehindProvider?.(providerUpdatedAt)) ?? false;
+  } else if (existing && sameProvider && existing.providerUpdatedAt) {
     isStale = existing.providerUpdatedAt >= providerUpdatedAt;
   } else if (existing && sameProvider && isBehindProvider) {
     // A row without a marker accepts the first event it sees, which may be a
@@ -294,7 +321,7 @@ export async function applySubscriptionEvent(
     );
   };
 
-  if (kind === "created") {
+  if (kind === "created" || replacesEnded) {
     const account = await db.query.user.findFirst({
       where: eq(user.id, userId),
       columns: { email: true, name: true },
@@ -367,9 +394,21 @@ export async function applySubscriptionEvent(
       .values({ ...state, userId, createdAt: event.createdAt })
       .onDuplicateKeyUpdate({ set: state });
 
-    if (sendWelcome && !account.email) {
+    if (replacesEnded) {
+      log.info(
+        {
+          ...logContext,
+          storedSubscriptionId: existing?.subscriptionId,
+          storedStatus: existing?.status,
+        },
+        "replaced an ended subscription with the customer's live one",
+      );
+    }
+    // An update re-linking the row is a subscription the customer already had, not a purchase.
+    const welcome = sendWelcome && kind === "created";
+    if (welcome && !account.email) {
       log.error(logContext, "user has no email for welcome");
-    } else if (sendWelcome && account.email) {
+    } else if (welcome && account.email) {
       void runBackgroundTask(
         sendWelcomeEmail({ userId, email: account.email, name: account.name }, paidPlan),
       );
