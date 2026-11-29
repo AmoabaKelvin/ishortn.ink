@@ -400,7 +400,7 @@ export default function LinkTrackerPage() {
         primaryHref={CTA_SIGNUP_HREF}
         primaryLabel="Create a free account"
       />
-      <Footer />
+      <Footer listedOn />
     </main>
   );
 }

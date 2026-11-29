@@ -286,7 +286,7 @@ export default function UtmBuilderPage() {
       />
 
       <CTA />
-      <Footer />
+      <Footer listedOn />
     </main>
   );
 }
