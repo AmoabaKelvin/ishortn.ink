@@ -10,12 +10,14 @@ import * as schema from "@/server/db/schema";
 import { stubCloudflareContext } from "../../../../test/cloudflare-context";
 import {
   applySubscriptionEvent,
+  isOtherLiveLemonSqueezySubscription,
   isOtherLiveSubscription,
   replacesEndedSubscription,
 } from "./apply-subscription-event";
 
 import type { SubscriptionEvent, SubscriptionEventKind } from "./apply-subscription-event";
 import type { Subscription } from "@/server/db/schema";
+import type { ProviderSubscriptionState } from "@/server/lib/entitlements/provider-status";
 import type { sendDuplicateSubscriptionAlert } from "@/server/lib/notifications/discord";
 
 type DuplicateAlert = Parameters<typeof sendDuplicateSubscriptionAlert>[0];
@@ -174,6 +176,61 @@ describe("replacesEndedSubscription", () => {
     ).toBe(false);
     expect(replacesEndedSubscription(null, update)).toBe(false);
     expect(replacesEndedSubscription(stored({ billingProvider: "paddle" }), update)).toBe(false);
+  });
+
+  test("an active subscription whose renewal passed over 35 days ago is not adopted", () => {
+    const now = new Date("2026-11-29T00:00:00Z");
+    const orphan = (renewsAt: string) =>
+      lemonSqueezyEvent("updated", "2026-11-28T00:00:00Z", { renewsAt: new Date(renewsAt) });
+    expect(replacesEndedSubscription(stored({}), orphan("2024-12-22T00:00:00Z"), now)).toBe(false);
+    expect(replacesEndedSubscription(stored({}), orphan("2026-10-24T00:00:00Z"), now)).toBe(false);
+    // A renewal a few days late is a payment Lemon Squeezy is still settling.
+    expect(replacesEndedSubscription(stored({}), orphan("2026-11-20T00:00:00Z"), now)).toBe(true);
+  });
+});
+
+describe("isOtherLiveLemonSqueezySubscription", () => {
+  const NOW = new Date("2026-11-29T00:00:00Z");
+  const stored = (fields: Partial<Subscription>) =>
+    // SAFETY: the check reads only the provider, subscription id, status and dates.
+    ({
+      billingProvider: "lemonsqueezy",
+      subscriptionId: LEMONSQUEEZY_SUBSCRIPTION_ID,
+      status: "active",
+      renewsAt: new Date("2026-11-30T00:00:00Z"),
+      endsAt: null,
+      ...fields,
+    }) as Subscription;
+  const created = lemonSqueezyEvent("created", "2026-11-28T00:00:00Z");
+
+  test.each(["active", "on_trial", "past_due"])("a different %s subscription is live", (status) => {
+    expect(isOtherLiveLemonSqueezySubscription(stored({ status }), created, NOW)).toBe(true);
+  });
+
+  test("a cancelled subscription is live until its paid period ends", () => {
+    const cancelled = (endsAt: string) => stored({ status: "cancelled", endsAt: new Date(endsAt) });
+    expect(isOtherLiveLemonSqueezySubscription(cancelled("2026-12-10"), created, NOW)).toBe(true);
+    expect(isOtherLiveLemonSqueezySubscription(cancelled("2026-11-10"), created, NOW)).toBe(false);
+  });
+
+  test.each(["expired", "unpaid", "paused"])("a %s subscription is not live", (status) => {
+    expect(isOtherLiveLemonSqueezySubscription(stored({ status }), created, NOW)).toBe(false);
+  });
+
+  test("an active subscription long past its renewal date is not live", () => {
+    const orphan = stored({ renewsAt: new Date("2024-12-22T00:00:00Z") });
+    expect(isOtherLiveLemonSqueezySubscription(orphan, created, NOW)).toBe(false);
+  });
+
+  test("the same subscription, no row, an empty id or a Paddle row is not a second one", () => {
+    const same = stored({ subscriptionId: NEWER_LEMONSQUEEZY_SUBSCRIPTION_ID });
+    expect(isOtherLiveLemonSqueezySubscription(same, created, NOW)).toBe(false);
+    expect(isOtherLiveLemonSqueezySubscription(null, created, NOW)).toBe(false);
+    expect(isOtherLiveLemonSqueezySubscription(stored({ subscriptionId: 0 }), created, NOW)).toBe(
+      false,
+    );
+    const paddleRow = stored({ billingProvider: "paddle" });
+    expect(isOtherLiveLemonSqueezySubscription(paddleRow, created, NOW)).toBe(false);
   });
 });
 
@@ -414,11 +471,11 @@ describe.skipIf(!testDatabaseUrl)("applySubscriptionEvent with Paddle (MySQL)", 
       await Bun.sleep(0);
       expect(alerts).toEqual([
         {
+          provider: "paddle",
           userId: USER_ID,
-          storedSubscriptionId: PADDLE_SUBSCRIPTION_ID,
-          storedStatus: "active",
-          newSubscriptionId: "sub_01second",
-          eventType: "created",
+          trackedSubscription: `${PADDLE_SUBSCRIPTION_ID} (active)`,
+          untrackedSubscriptionIds: ["sub_01second"],
+          source: "created",
         },
       ]);
     });
@@ -432,7 +489,7 @@ describe.skipIf(!testDatabaseUrl)("applySubscriptionEvent with Paddle (MySQL)", 
       expect(outcome.result).toBe("duplicate_subscription");
       expect((await storedSubscription())?.providerSubscriptionId).toBe(PADDLE_SUBSCRIPTION_ID);
       await Bun.sleep(0);
-      expect(alerts.map((alert) => alert.eventType)).toEqual(["activated"]);
+      expect(alerts.map((alert) => alert.source)).toEqual(["activated"]);
     });
 
     test("a new subscription after the first expired replaces the row", async () => {
@@ -543,6 +600,77 @@ describe.skipIf(!testDatabaseUrl)("applySubscriptionEvent with Lemon Squeezy (My
     );
     expect(outcome.result).toBe("stale");
     expect((await storedSubscription())?.subscriptionId).toBe(LEMONSQUEEZY_SUBSCRIPTION_ID);
+  });
+
+  describe("a second live subscription", () => {
+    let alerts: DuplicateAlert[];
+    let lookedUp: (number | null)[];
+    const alertDuplicateSubscription = async (alert: DuplicateAlert) => {
+      alerts.push(alert);
+      return true;
+    };
+    const atProvider =
+      (status: string) =>
+      async (sub: Pick<Subscription, "subscriptionId">): Promise<ProviderSubscriptionState> => {
+        lookedUp.push(sub.subscriptionId);
+        return { status, endsAt: null, updatedAt: null };
+      };
+    // Newer than the stored row's marker, so the event applies.
+    const created = lemonSqueezyEvent("created", "2026-11-30T00:00:00Z");
+
+    beforeEach(() => {
+      alerts = [];
+      lookedUp = [];
+    });
+
+    test("created alerts with both ids and moves the row to the new subscription", async () => {
+      await reset("active");
+      const outcome = await applySubscriptionEvent(created, {
+        log,
+        alertDuplicateSubscription,
+        lookupStoredSubscription: atProvider("active"),
+      });
+
+      expect(outcome.result).toBe("applied");
+      expect((await storedSubscription())?.subscriptionId).toBe(NEWER_LEMONSQUEEZY_SUBSCRIPTION_ID);
+      // The check and the alert run in the background.
+      await Bun.sleep(10);
+      expect(lookedUp).toEqual([LEMONSQUEEZY_SUBSCRIPTION_ID]);
+      expect(alerts).toEqual([
+        {
+          provider: "lemonsqueezy",
+          userId: USER_ID,
+          trackedSubscription: `${NEWER_LEMONSQUEEZY_SUBSCRIPTION_ID} (active)`,
+          untrackedSubscriptionIds: [String(LEMONSQUEEZY_SUBSCRIPTION_ID)],
+          source: "created",
+        },
+      ]);
+    });
+
+    test("a stored subscription that has ended at the provider sends no alert", async () => {
+      await reset("active");
+      await applySubscriptionEvent(created, {
+        log,
+        alertDuplicateSubscription,
+        lookupStoredSubscription: atProvider("expired"),
+      });
+      await Bun.sleep(10);
+      expect(lookedUp).toEqual([LEMONSQUEEZY_SUBSCRIPTION_ID]);
+      expect(alerts).toEqual([]);
+    });
+
+    test("a stored expired subscription sends no alert and isn't looked up", async () => {
+      await reset("expired");
+      const outcome = await applySubscriptionEvent(created, {
+        log,
+        alertDuplicateSubscription,
+        lookupStoredSubscription: atProvider("active"),
+      });
+      expect(outcome.result).toBe("applied");
+      await Bun.sleep(10);
+      expect(lookedUp).toEqual([]);
+      expect(alerts).toEqual([]);
+    });
   });
 
   test("an update for another subscription leaves a live stored one alone", async () => {

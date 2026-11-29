@@ -36,6 +36,7 @@ import { logger } from "@/lib/logger";
 import { runBackgroundTask } from "@/lib/utils/background";
 import { db } from "@/server/db";
 import { subscription, team, user } from "@/server/db/schema";
+import { sendDuplicateSubscriptionAlert } from "@/server/lib/notifications/discord";
 import { renderEmail } from "@/server/lib/notifications/render-email";
 import { getResend } from "@/server/lib/notifications/resend-client";
 import { EMAIL_FROM_SYSTEM, withReplyTo } from "@/server/lib/notifications/send-email";
@@ -457,8 +458,8 @@ export type RelinkedSubscription = { subscriptionId: number; otherLiveSubscripti
  * Moves a Lemon Squeezy row whose subscription has ended (at the provider; the row may still
  * hold it as paid) onto a live subscription of the same customer (by customer id, then the
  * account email), so a customer who bought again isn't downgraded while paying. With several live ones it takes the highest plan (see
- * pickLiveSubscription) and logs a warning listing them, as the customer is billed more than
- * once. Subscriptions another account's row holds are left alone. Only a row still holding the
+ * pickLiveSubscription) and, once linked, alerts with the others, as the customer is billed more
+ * than once. Subscriptions another account's row holds are left alone. Only a row still holding the
  * subscription and status it was read with is written; the entitlement sync runs in the same
  * transaction. Returns the subscription linked and the customer's other live ones, or null when
  * the row was left as it is. Throws when the provider can't be read.
@@ -467,6 +468,7 @@ export async function relinkLiveSubscription(
   sub: Subscription,
   now = new Date(),
   lookupCustomer: CustomerSubscriptionsLookup = lookupCustomerSubscriptions,
+  alertDuplicate: typeof sendDuplicateSubscriptionAlert = sendDuplicateSubscriptionAlert,
 ): Promise<RelinkedSubscription | null> {
   if (sub.billingProvider === "paddle") return null;
   const account = await db.query.user.findFirst({
@@ -509,7 +511,7 @@ export async function relinkLiveSubscription(
     );
   }
 
-  return db.transaction(async (tx) => {
+  const relinked = await db.transaction(async (tx) => {
     const [result] = await tx
       .update(subscription)
       .set({
@@ -547,6 +549,17 @@ export async function relinkLiveSubscription(
       otherLiveSubscriptionIds: others.map((other) => other.subscriptionId),
     };
   });
+  // Only once linked: the row then holds a live subscription, so later runs report it no more.
+  if (relinked && others.length > 0) {
+    await alertDuplicate({
+      provider: "lemonsqueezy",
+      userId: sub.userId,
+      trackedSubscription: `${live.subscriptionId} (${live.status})`,
+      untrackedSubscriptionIds: relinked.otherLiveSubscriptionIds.map(String),
+      source: "reconcile",
+    });
+  }
+  return relinked;
 }
 
 /**
@@ -562,6 +575,7 @@ export async function syncProviderEndedSubscriptions(
   now = new Date(),
   lookup: ProviderSubscriptionLookup = lookupProviderSubscription,
   lookupCustomer: CustomerSubscriptionsLookup = lookupCustomerSubscriptions,
+  alertDuplicate: typeof sendDuplicateSubscriptionAlert = sendDuplicateSubscriptionAlert,
 ): Promise<number> {
   const held = await db
     .select()
@@ -581,7 +595,7 @@ export async function syncProviderEndedSubscriptions(
         sub.billingProvider !== "paddle" &&
         !!sub.status &&
         providerEndedSubscription(sub.status, provider, now);
-      if (ended && (await relinkLiveSubscription(sub, now, lookupCustomer))) {
+      if (ended && (await relinkLiveSubscription(sub, now, lookupCustomer, alertDuplicate))) {
         synced++;
         continue;
       }
@@ -617,6 +631,7 @@ export async function relinkEndedSubscriptions(
   }: { afterId?: number; limit?: number; now?: Date; endedAfter?: Date } = {},
   lookupCustomer: CustomerSubscriptionsLookup = lookupCustomerSubscriptions,
   paceMs = 500,
+  alertDuplicate: typeof sendDuplicateSubscriptionAlert = sendDuplicateSubscriptionAlert,
 ): Promise<{ checked: number; relinkedUserIds: string[]; nextAfterId: number | null }> {
   const ended = await db
     .select()
@@ -645,7 +660,9 @@ export async function relinkEndedSubscriptions(
   for (const [index, sub] of ended.entries()) {
     if (index > 0 && paceMs > 0) await new Promise((resolve) => setTimeout(resolve, paceMs));
     try {
-      if (await relinkLiveSubscription(sub, now, lookupCustomer)) relinkedUserIds.push(sub.userId);
+      if (await relinkLiveSubscription(sub, now, lookupCustomer, alertDuplicate)) {
+        relinkedUserIds.push(sub.userId);
+      }
     } catch (err) {
       log.warn({ err, ...subscriptionLogContext(sub) }, "could not check customer subscriptions");
     }

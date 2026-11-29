@@ -149,21 +149,61 @@ export type CustomerSubscriptionsLookup = (customer: {
   email: string | null;
 }) => Promise<LiveLemonSqueezySubscription[]>;
 
+// Lemon Squeezy renews or expires an active subscription within days of renews_at, so one still
+// `active` long after it is an orphan (its order refunded as fraudulent, say) that isn't billing.
+const STALE_RENEWAL_MS = 35 * 24 * 60 * 60 * 1000;
+
+/** Whether a subscription reads as active but its renewal date passed more than 35 days ago. */
+export function isStaleActiveSubscription(
+  sub: { status: string | null; renewsAt: Date | null },
+  now: Date,
+): boolean {
+  return (
+    sub.status === "active" &&
+    !!sub.renewsAt &&
+    sub.renewsAt.getTime() < now.getTime() - STALE_RENEWAL_MS
+  );
+}
+
 const subscriptionResourceSchema = z.object({
   type: z.literal("subscriptions"),
   id: z.string(),
   attributes: lemonsqueezySubscriptionAttributesSchema,
 });
 
-/** The live subscriptions among Lemon Squeezy JSON:API resources; anything else is skipped. */
+const orderResourceSchema = z.object({
+  type: z.literal("orders"),
+  id: z.string(),
+  attributes: z.object({ status: z.string(), refunded: z.boolean().optional() }),
+});
+
+/**
+ * The live subscriptions among Lemon Squeezy JSON:API resources; anything else is skipped. So
+ * is a subscription whose order is among the resources and was refunded or marked fraudulent,
+ * or that reads as active long after its renewal date (isStaleActiveSubscription).
+ */
 export function liveLemonSqueezySubscriptions(
   resources: unknown[],
+  now = new Date(),
 ): LiveLemonSqueezySubscription[] {
+  const voidOrderIds = new Set(
+    resources.flatMap((resource) => {
+      const order = orderResourceSchema.safeParse(resource);
+      if (!order.success) return [];
+      const { status, refunded } = order.data.attributes;
+      return refunded || status === "refunded" || status === "fraudulent"
+        ? [Number.parseInt(order.data.id)]
+        : [];
+    }),
+  );
   return resources.flatMap((resource) => {
     const parsed = subscriptionResourceSchema.safeParse(resource);
     if (!parsed.success) return [];
     const { id, attributes } = parsed.data;
     if (!ENTITLED_SUBSCRIPTION_STATUSES.includes(attributes.status)) return [];
+    if (voidOrderIds.has(attributes.order_id)) return [];
+    const renewsAt = parseProviderUpdatedAt(attributes.renews_at);
+    if (isStaleActiveSubscription({ status: attributes.status, renewsAt }, now)) return [];
     return [
       {
         subscriptionId: Number.parseInt(id),
@@ -172,7 +212,7 @@ export function liveLemonSqueezySubscriptions(
         variantId: attributes.variant_id,
         productId: attributes.product_id,
         status: attributes.status,
-        renewsAt: parseProviderUpdatedAt(attributes.renews_at),
+        renewsAt,
         endsAt: parseProviderUpdatedAt(attributes.ends_at),
         createdAt: parseProviderUpdatedAt(attributes.created_at) ?? new Date(0),
         updatedAt: parseProviderUpdatedAt(attributes.updated_at),
@@ -187,7 +227,8 @@ export function liveLemonSqueezySubscriptions(
  * The live (active, on_trial or past_due) Lemon Squeezy subscriptions of a customer: by
  * customer id, falling back to the subscriptions bought with `email` when the customer has none
  * (rows without a customer id, or a repeat purchase that Lemon Squeezy filed under a new
- * customer). Throws when the provider can't be read.
+ * customer). Orders come along so refunded and fraudulent ones are skipped. Throws when the
+ * provider can't be read.
  */
 export const lookupCustomerSubscriptions: CustomerSubscriptionsLookup = async ({
   customerId,
@@ -201,7 +242,7 @@ export const lookupCustomerSubscriptions: CustomerSubscriptionsLookup = async ({
   configureLemonSqueezy();
   if (customerId > 0) {
     const { data, error, statusCode } = await getCustomer(customerId, {
-      include: ["subscriptions"],
+      include: ["subscriptions", "orders"],
     });
     if (error && statusCode !== 404) throw new Error(error.message);
     const live = liveLemonSqueezySubscriptions(data?.included ?? []);
@@ -210,10 +251,11 @@ export const lookupCustomerSubscriptions: CustomerSubscriptionsLookup = async ({
   if (!email) return [];
   const { data, error } = await listSubscriptions({
     filter: { userEmail: email, storeId: env.LEMONSQUEEZY_STORE_ID },
+    include: ["order"],
     page: { size: 100 },
   });
   if (error || !data) throw new Error(error?.message ?? "empty subscriptions response");
-  return liveLemonSqueezySubscriptions(data.data);
+  return liveLemonSqueezySubscriptions([...data.data, ...(data.included ?? [])]);
 };
 
 /**
