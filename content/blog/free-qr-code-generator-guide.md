@@ -44,6 +44,10 @@ A code on a yard sign or flyer can link to a virtual tour, photo gallery, or sch
 
 Retailers place QR codes on shelf tags, window displays, and receipts to link customers to product reviews, loyalty programs, or exclusive discounts. For packaging, receipts and counter signs in a small shop, see [QR codes for small businesses and shops](/solutions/small-business).
 
+### Classrooms and Schools
+
+Teachers put codes on worksheets, station cards and newsletters so students and parents can open videos, forms and class pages without typing long links. For classroom ideas, making a class set at once and printing codes that scan on student iPads and Chromebooks, see [QR codes for teachers](/blog/qr-codes-for-teachers).
+
 ## Static vs. Dynamic QR Codes
 
 Not all QR codes work the same way. Understanding the difference is important before you create a QR code for any business purpose.
