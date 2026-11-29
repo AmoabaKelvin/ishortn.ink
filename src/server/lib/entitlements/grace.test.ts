@@ -35,6 +35,9 @@ import type { PlanUsage } from "@/lib/billing/entitlements";
 import type { Plan } from "@/lib/billing/plans";
 import type { PaddleSubscription } from "@/lib/paddle/client";
 import type { Subscription } from "@/server/db/schema";
+import type { sendDuplicateSubscriptionAlert } from "@/server/lib/notifications/discord";
+
+type DuplicateAlert = Parameters<typeof sendDuplicateSubscriptionAlert>[0];
 
 const NOW = new Date("2026-11-20T12:00:00Z");
 const ENDS_AT = new Date("2026-11-27T12:00:00Z");
@@ -664,6 +667,11 @@ describe.skipIf(!testDatabaseUrl)("re-linking to a customer's live subscription 
   ]);
 
   let lookedUp: { customerId: number; email: string | null }[];
+  let alerts: DuplicateAlert[];
+  const alertDuplicate = async (alert: DuplicateAlert) => {
+    alerts.push(alert);
+    return true;
+  };
   const lookupCustomer: CustomerSubscriptionsLookup = async (customer) => {
     lookedUp.push(customer);
     return LIVE_BY_CUSTOMER.get(customer.customerId) ?? [];
@@ -684,6 +692,7 @@ describe.skipIf(!testDatabaseUrl)("re-linking to a customer's live subscription 
 
   beforeEach(async () => {
     lookedUp = [];
+    alerts = [];
     await clean();
     for (const id of USERS) {
       await db.insert(schema.user).values({ id, email: `${id}@example.com` });
@@ -710,7 +719,9 @@ describe.skipIf(!testDatabaseUrl)("re-linking to a customer's live subscription 
   };
 
   test("the reconcile keeps a paying customer on their plan, linked to the live subscription", async () => {
-    expect(await syncProviderEndedSubscriptions(NOW, lookup, lookupCustomer)).toBe(3);
+    expect(await syncProviderEndedSubscriptions(NOW, lookup, lookupCustomer, alertDuplicate)).toBe(
+      3,
+    );
     expect(lookedUp).toContainEqual({ customerId: 7001, email: "relink_newer@example.com" });
 
     // Stored id expired, a newer one under the same customer is active: still paid, re-linked.
@@ -742,6 +753,16 @@ describe.skipIf(!testDatabaseUrl)("re-linking to a customer's live subscription 
     expect(two.subscriptions?.subscriptionId).toBe(966003);
     expect(two.subscriptions?.plan).toBe("ultra");
     expect(effectivePlan(two.subscriptions, two, NOW)).toBe("ultra");
+    // Both bill, so the one left untracked is reported once.
+    expect(alerts).toEqual([
+      {
+        provider: "lemonsqueezy",
+        userId: "relink_two",
+        trackedSubscription: "966003 (active)",
+        untrackedSubscriptionIds: ["966002"],
+        source: "reconcile",
+      },
+    ]);
 
     // Idempotent: the live subscriptions are no longer checked as ended.
     expect(
@@ -752,8 +773,10 @@ describe.skipIf(!testDatabaseUrl)("re-linking to a customer's live subscription 
             ? { status: "expired", endsAt: ENDED_AT, updatedAt: ENDED_AT }
             : { status: "active", endsAt: null, updatedAt: null },
         lookupCustomer,
+        alertDuplicate,
       ),
     ).toBe(0);
+    expect(alerts).toHaveLength(1);
   });
 
   test("the repair re-links rows already downgraded and reports the duplicate", async () => {
@@ -769,6 +792,7 @@ describe.skipIf(!testDatabaseUrl)("re-linking to a customer's live subscription 
         { afterId, limit: 2, now: NOW },
         lookupCustomer,
         0,
+        alertDuplicate,
       );
       expect(batch.checked).toBeLessThanOrEqual(2);
       relinkedUserIds.push(...batch.relinkedUserIds);
@@ -783,9 +807,10 @@ describe.skipIf(!testDatabaseUrl)("re-linking to a customer's live subscription 
     expect(newer.planGraceEndsAt).toBeNull();
     expect((await load("relink_two")).subscriptions?.plan).toBe("ultra");
     expect((await load("relink_none")).subscriptions?.plan).toBe("free");
+    expect(alerts.map((alert) => alert.userId)).toEqual(["relink_two"]);
 
     // A second run finds nothing more to do.
-    const again = await relinkEndedSubscriptions({ now: NOW }, lookupCustomer, 0);
+    const again = await relinkEndedSubscriptions({ now: NOW }, lookupCustomer, 0, alertDuplicate);
     expect(again.relinkedUserIds).toEqual([]);
     expect(again.nextAfterId).toBeNull();
   });
@@ -794,7 +819,7 @@ describe.skipIf(!testDatabaseUrl)("re-linking to a customer's live subscription 
     await syncProviderEndedSubscriptions(NOW, lookup, noLiveSubscriptions);
     const sub = (await load("relink_two")).subscriptions;
     if (!sub) throw new Error("missing subscription");
-    expect(await relinkLiveSubscription(sub, NOW, lookupCustomer)).toEqual({
+    expect(await relinkLiveSubscription(sub, NOW, lookupCustomer, alertDuplicate)).toEqual({
       subscriptionId: 966003,
       otherLiveSubscriptionIds: [966002],
     });
@@ -810,7 +835,7 @@ describe.skipIf(!testDatabaseUrl)("re-linking to a customer's live subscription 
       plan: "pro",
       variantId: PRO_VARIANT,
     });
-    await syncProviderEndedSubscriptions(NOW, lookup, lookupCustomer);
+    await syncProviderEndedSubscriptions(NOW, lookup, lookupCustomer, alertDuplicate);
     const newer = await load("relink_newer");
     expect(newer.subscriptions?.subscriptionId).toBe(965001);
     expect(newer.subscriptions?.plan).toBe("free");

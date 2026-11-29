@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { PaddleApiError } from "@/lib/paddle/client";
 
 import {
+  isStaleActiveSubscription,
   liveLemonSqueezySubscriptions,
   lookupProviderSubscription,
   pickLiveSubscription,
@@ -189,6 +190,62 @@ describe("liveLemonSqueezySubscriptions", () => {
       endsAt: null,
       cardLastFour: "4242",
     });
+  });
+});
+
+describe("liveLemonSqueezySubscriptions: orphans", () => {
+  const order = (id: string, status: string, refunded = false) => ({
+    type: "orders",
+    id,
+    attributes: { status, refunded },
+  });
+  const withOrder = (id: string, orderId: number) => {
+    const sub = resource(id, "active", PRO_VARIANT, "2026-10-01T00:00:00Z");
+    return { ...sub, attributes: { ...sub.attributes, order_id: orderId } };
+  };
+
+  test("skips a subscription whose order was refunded or marked fraudulent", () => {
+    const live = liveLemonSqueezySubscriptions(
+      [
+        withOrder("1", 71),
+        withOrder("2", 72),
+        withOrder("3", 73),
+        withOrder("4", 74),
+        order("71", "refunded", true),
+        order("72", "fraudulent"),
+        order("73", "paid"),
+      ],
+      NOW,
+    );
+    expect(live.map((sub) => sub.subscriptionId)).toEqual([3, 4]);
+  });
+
+  test("skips an active subscription whose renewal passed more than 35 days ago", () => {
+    const renewing = (id: string, status: string, renewsAt: string) => {
+      const sub = resource(id, status, PRO_VARIANT, "2024-11-22T00:00:00Z");
+      return { ...sub, attributes: { ...sub.attributes, renews_at: renewsAt } };
+    };
+    const live = liveLemonSqueezySubscriptions(
+      [
+        renewing("1", "active", "2024-12-22T00:00:00Z"),
+        renewing("2", "active", "2026-10-15T00:00:00Z"),
+        renewing("3", "active", "2026-11-01T00:00:00Z"),
+        renewing("4", "past_due", "2026-10-15T00:00:00Z"),
+      ],
+      NOW,
+    );
+    expect(live.map((sub) => sub.subscriptionId)).toEqual([3, 4]);
+  });
+});
+
+describe("isStaleActiveSubscription", () => {
+  test("only an active subscription with a renewal over 35 days old is stale", () => {
+    const at = (status: string, renewsAt: Date | null) =>
+      isStaleActiveSubscription({ status, renewsAt }, NOW);
+    expect(at("active", new Date("2026-10-15T00:00:00Z"))).toBe(true);
+    expect(at("active", new Date("2026-10-20T00:00:00Z"))).toBe(false);
+    expect(at("active", null)).toBe(false);
+    expect(at("cancelled", new Date("2026-10-15T00:00:00Z"))).toBe(false);
   });
 });
 
