@@ -807,6 +807,7 @@ export const solutions = {
       },
       { href: "/blog/how-to-track-qr-code-scans", label: "How to track QR code scans" },
       { href: "/qr-code-generator/vcard", label: "Free vCard QR code generator" },
+      { href: "/qr-code-generator/bulk", label: "Free bulk QR code generator" },
     ],
     ctaTitle: "Set up your first client",
     ctaBody:
@@ -947,6 +948,7 @@ export const solutions = {
       { href: "/blog/qr-code-for-flyers", label: "Put a QR code on a flyer" },
       { href: "/qr-code-generator", label: "Free QR code generator" },
       { href: "/qr-code-generator/wifi", label: "Free Wi-Fi QR code generator" },
+      { href: "/qr-code-generator/bulk", label: "Free bulk QR code generator" },
       { href: "/blog/how-to-track-qr-code-scans", label: "How to track QR code scans" },
       { href: "/blog/qr-code-stopped-working", label: "Why QR codes stop working" },
       { href: "/docs/short-links", label: "Expiry and scheduling in the docs" },

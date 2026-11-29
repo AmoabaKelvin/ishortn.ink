@@ -36,19 +36,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { POSTHOG_EVENTS, trackEvent } from "@/lib/analytics/events";
 import { clientLogger } from "@/lib/logger/client";
+import { renderQrPng } from "@/lib/qr-generator/export";
+import { qrCodeFileName } from "@/lib/qr-generator/file-names";
 import { generateQRCodeSvg, toDataUri } from "@/lib/qr-generator/svg";
 import { api } from "@/trpc/react";
 
 import { revalidateRoute } from "../../revalidate-homepage";
-import { renderQrPng } from "../qr-export";
-import {
-  qrCodeFileName,
-  savedQrCodeSvgState,
-  saveBlob,
-  saveSvg,
-  staticTypeOf,
-  svgNoteFor,
-} from "../utils";
+import { savedQrCodeSvgState, saveBlob, saveSvg, staticTypeOf, svgNoteFor } from "../utils";
 import { DownloadPdfDialog } from "./download-pdf-dialog";
 import { EditQRCodeDrawer } from "./edit-qrcode-drawer";
 

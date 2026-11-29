@@ -113,6 +113,7 @@ describe("solution copy", () => {
       "/qr-code-generator",
       "/qr-code-generator/vcard",
       "/qr-code-generator/wifi",
+      "/qr-code-generator/bulk",
       "/whatsapp-link-generator",
       "/customers/airo",
     ]);

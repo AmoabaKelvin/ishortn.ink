@@ -38,6 +38,12 @@ describe("buildLlmsTxt", () => {
     expect(body).not.toContain(`Pro at $${PLAN_PRICES_USD.pro} a month`);
   });
 
+  it("lists the free bulk QR code generator", () => {
+    expect(buildLlmsTxt()).toContain(
+      "- [Free bulk QR code generator: a CSV or list to a ZIP of PNG and SVG codes](https://ishortn.ink/qr-code-generator/bulk)",
+    );
+  });
+
   it("lists only live blog posts under Guides", () => {
     const some = buildLlmsTxt({ isLive: (slug) => slug === "bitly-alternatives" });
     expect(some).toContain("- [Bitly alternatives](https://ishortn.ink/blog/bitly-alternatives)");
