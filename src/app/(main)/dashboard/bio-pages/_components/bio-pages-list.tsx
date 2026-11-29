@@ -77,6 +77,9 @@ export function BioPagesList({ pages, plan, bioPageLimit }: BioPagesListProps) {
               >
                 Upgrade for more
               </UpgradeCta>
+              {/* A page drafted on the multi-link QR page still opens the dialog; creating it
+                  then shows the plan-limit toast and keeps the draft for after an upgrade. */}
+              <CreateBioPageDialog />
             </div>
           ) : (
             <CreateBioPageDialog

@@ -44,6 +44,12 @@ describe("buildLlmsTxt", () => {
     );
   });
 
+  it("lists the QR code for multiple links page", () => {
+    expect(buildLlmsTxt()).toContain(
+      "- [QR code for multiple links: one code that opens a free page of your links](https://ishortn.ink/qr-code-generator/multiple-links)",
+    );
+  });
+
   it("lists only live blog posts under Guides", () => {
     const some = buildLlmsTxt({ isLive: (slug) => slug === "bitly-alternatives" });
     expect(some).toContain("- [Bitly alternatives](https://ishortn.ink/blog/bitly-alternatives)");

@@ -50,6 +50,15 @@ describe("sitemap", () => {
     expect(entry?.changeFrequency).toBe("monthly");
   });
 
+  it("lists the QR code for multiple links page", async () => {
+    const entry = (await entries()).find(
+      (e) => e.url === "https://ishortn.ink/qr-code-generator/multiple-links",
+    );
+    expect(entry?.priority).toBe(0.8);
+    expect(entry?.changeFrequency).toBe("monthly");
+    expect(entry?.lastModified).toBe("2026-11-29");
+  });
+
   it("lists the link tracker", async () => {
     const urls = (await entries()).map((entry) => entry.url);
     expect(urls).toContain("https://ishortn.ink/link-tracker");

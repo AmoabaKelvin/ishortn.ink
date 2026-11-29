@@ -1,9 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 
+import {
+  clearDraft,
+  parseDraft,
+  readStoredDraft,
+} from "@/app/(landing)/qr-code-generator/multiple-links/draft";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,18 +27,57 @@ import { api } from "@/trpc/react";
 
 import { useUpgradeOffer } from "../../_components/upgrade-offer";
 
+const subscribeNever = () => () => {};
+const readStorage = () => readStoredDraft(window.localStorage);
+const readStorageOnServer = () => null;
+
 const MAX_SLUG_LENGTH = 100;
 
-export function CreateBioPageDialog({ trigger }: { trigger: React.ReactNode }) {
+// Without a trigger the dialog only opens for a page drafted on the multi-link QR code page.
+export function CreateBioPageDialog({ trigger }: { trigger?: React.ReactNode }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  // A page drafted on the multi-link QR code page opens the dialog with its title filled in. The
+  // draft stays until a page is created, so closing the dialog and trying again still adds the links.
+  const storedDraft = useSyncExternalStore(subscribeNever, readStorage, readStorageOnServer);
+  const [draftUsed, setDraftUsed] = useState(false);
+  const parsedDraft = useMemo(() => parseDraft(storedDraft), [storedDraft]);
+  const draft = draftUsed ? null : parsedDraft;
+  const [openState, setOpen] = useState<boolean | null>(null);
+  const open = openState ?? draft !== null;
   const [slug, setSlug] = useState("");
-  const [title, setTitle] = useState("");
+  const [titleState, setTitle] = useState<string | null>(null);
+  const title = titleState ?? draft?.title ?? "";
+
+  useEffect(() => {
+    // An expired or malformed draft is removed.
+    if (storedDraft !== null && !parsedDraft) clearDraft(window.localStorage);
+  }, [storedDraft, parsedDraft]);
 
   const upgradeOffer = useUpgradeOffer();
+  const addBlock = api.bioPage.addBlock.useMutation();
   const create = api.bioPage.create.useMutation({
-    onSuccess: (res) => {
+    // Awaited by the mutation, so the button stays on "Creating…" while the links are added.
+    onSuccess: async (res) => {
+      let failed = false;
+      // One at a time, so the blocks keep the draft's order.
+      for (const link of draft?.links ?? []) {
+        try {
+          await addBlock.mutateAsync({
+            bioPageId: res.id,
+            type: "link",
+            title: link.label,
+            url: link.url,
+          });
+        } catch {
+          failed = true;
+        }
+      }
+      if (draft) {
+        clearDraft(window.localStorage);
+        setDraftUsed(true);
+      }
       toast.success("Bio page created.");
+      if (failed) toast.error("Some links couldn't be added. Add them from the editor.");
       setOpen(false);
       router.push(`/dashboard/bio-pages/${res.id}`);
     },
@@ -50,7 +94,7 @@ export function CreateBioPageDialog({ trigger }: { trigger: React.ReactNode }) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent>
         <DialogHeader>
           <DialogTitle>New bio page</DialogTitle>
@@ -86,6 +130,13 @@ export function CreateBioPageDialog({ trigger }: { trigger: React.ReactNode }) {
               placeholder="Jane Doe"
             />
           </div>
+
+          {draft && (
+            <p className="rounded-lg bg-blue-50 px-3 py-2 text-[13px] text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
+              We&apos;ll add your {draft.links.length.toLocaleString()}{" "}
+              {draft.links.length === 1 ? "link" : "links"} to the new page.
+            </p>
+          )}
         </DialogBody>
 
         <DialogFooter>

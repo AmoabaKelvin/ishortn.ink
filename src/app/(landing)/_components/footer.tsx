@@ -11,6 +11,7 @@ const columns: { title: string; links: { label: string; href: string; lang?: str
     links: [
       { label: "Features", href: "/features" },
       { label: "QR code generator", href: "/qr-code-generator" },
+      { label: "QR code for multiple links", href: "/qr-code-generator/multiple-links" },
       { label: "vCard QR code generator", href: "/qr-code-generator/vcard" },
       { label: "Wi-Fi QR code generator", href: "/qr-code-generator/wifi" },
       { label: "Bulk QR code generator", href: "/qr-code-generator/bulk" },
