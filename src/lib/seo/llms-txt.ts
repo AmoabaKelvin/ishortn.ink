@@ -70,6 +70,7 @@ export function buildLlmsTxt({
 - [Free vCard QR code generator (no signup)](${SITE}/qr-code-generator/vcard)
 - [UTM builder](${SITE}/utm-builder)
 - [URL expander: see where a short link goes, with a Google Safe Browsing check](${SITE}/url-expander)
+- [Free link tracker: count clicks on any link by day, country, device and referrer](${SITE}/link-tracker)
 - [Chrome extension](${SITE}/extension)
 - [Documentation](${SITE}/docs)
 - [Plans and limits](${SITE}/docs/plans)
