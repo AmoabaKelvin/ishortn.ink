@@ -262,6 +262,9 @@ export default function UtmBuilderPage() {
               <ButtonLink variant="soft" href="/pricing">
                 View pricing
               </ButtonLink>
+              <ButtonLink variant="soft" href="/link-tracker">
+                How click tracking works
+              </ButtonLink>
             </>
           }
         />

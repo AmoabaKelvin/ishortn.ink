@@ -23,6 +23,7 @@ const MARKETING_PATHS = new Set([
   "/qr-code-generator/vcard",
   "/utm-builder",
   "/url-expander",
+  "/link-tracker",
   "/extension",
   "/whatsapp-link-generator",
   "/gerador-de-link-whatsapp",
@@ -97,6 +98,7 @@ export const APP_TOP_LEVEL_SEGMENTS = new Set([
   "gerador-de-link-whatsapp",
   "icon.png",
   "fonts",
+  "link-tracker",
   "llms.txt",
   "manifest.webmanifest",
   // The MCP endpoint: src/middleware.ts rewrites /mcp on the app host to /api/mcp.

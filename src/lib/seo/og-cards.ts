@@ -106,6 +106,13 @@ export const pageCards = {
     visual: "links",
     visualLabel: "Final page: https://example.com/spring-launch",
   }),
+  linkTracker: card({
+    eyebrow: "Free link tracker",
+    title: "Track clicks on any link",
+    subtitle: "Clicks by day, country, device and referrer.",
+    visual: "links",
+    visualLabel: "isht.app/spring-sale · 128 clicks",
+  }),
   extension: card({
     eyebrow: "Browser extension",
     title: "iShortn for Chrome",

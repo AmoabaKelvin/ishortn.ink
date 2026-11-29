@@ -94,6 +94,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.9,
     },
     {
+      url: absoluteUrl("/link-tracker"),
+      lastModified: "2026-11-29",
+      changeFrequency: "monthly",
+      priority: 0.9,
+    },
+    {
       url: absoluteUrl("/extension"),
       lastModified: "2026-11-25",
       changeFrequency: "monthly",

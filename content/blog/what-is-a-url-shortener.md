@@ -85,7 +85,7 @@ A good shortener also filters out known bots and link-preview crawlers, so the p
 
 It can't see who the person is, and it can't see what they do after they land: whether they bought anything, read the page or bounced. For that, add UTM parameters to the destination so your own analytics such as GA4 or Plausible can attribute the visit. The free [UTM builder](/utm-builder) builds the tagged URL, and [how to track link clicks](/blog/how-to-track-link-clicks) explains which numbers are worth watching.
 
-On iShortn, the Free plan shows a 7-day analytics window. Pro and Ultra show a link's whole history. See [Analytics](/docs/analytics) for what each chart counts.
+On iShortn, the Free plan shows a 7-day analytics window. Pro and Ultra show a link's whole history. See [Analytics](/docs/analytics) for what each chart counts. To try it on one link, use the [link tracker](/link-tracker).
 
 ## Custom domains: short links on your own brand
 

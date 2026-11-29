@@ -14,6 +14,7 @@ const columns: { title: string; links: { label: string; href: string; lang?: str
       { label: "vCard QR code generator", href: "/qr-code-generator/vcard" },
       { label: "UTM builder", href: "/utm-builder" },
       { label: "URL expander", href: "/url-expander" },
+      { label: "Link tracker", href: "/link-tracker" },
       { label: "Chrome extension", href: "/extension" },
       { label: "WhatsApp link generator", href: "/whatsapp-link-generator" },
       {

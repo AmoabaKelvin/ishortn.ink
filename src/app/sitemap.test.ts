@@ -42,6 +42,11 @@ describe("sitemap", () => {
     expect(urls).toContain("https://ishortn.ink/url-expander");
   });
 
+  it("lists the link tracker", async () => {
+    const urls = (await entries()).map((entry) => entry.url);
+    expect(urls).toContain("https://ishortn.ink/link-tracker");
+  });
+
   it("lists the open-source URL shortener page", async () => {
     const urls = (await entries()).map((entry) => entry.url);
     expect(urls).toContain("https://ishortn.ink/open-source-url-shortener");
