@@ -43,6 +43,7 @@ const promoPaused = transactional("promo_paused");
 const planGrace = transactional("plan_grace");
 const domainReminder = transactional("domain_reminder");
 const apiAccessSunset = transactional("api_access_sunset");
+const scheduledReport = transactional("scheduled_report");
 
 const pricing = (plan: UpgradePlan, source: string) =>
   `/dashboard/pricing?highlight=${plan}&source=${source}`;
@@ -109,6 +110,10 @@ export const EMAIL_LINKS = {
   apiAccessSunset: {
     pricing: apiAccessSunset("pricing", "e-api-sunset-plans", "/pricing"),
   },
+  // Report recipients are often clients without an account, so the wordmark goes to the homepage.
+  scheduledReport: {
+    wordmark: scheduledReport("wordmark", "e-report-wordmark", "/"),
+  },
 } as const;
 
 export function emailLinkUrl(link: EmailLink): string {
@@ -128,4 +133,5 @@ export const ALL_EMAIL_LINKS: readonly EmailLink[] = [
   ...Object.values(EMAIL_LINKS.planGrace),
   ...Object.values(EMAIL_LINKS.domainReminder),
   ...Object.values(EMAIL_LINKS.apiAccessSunset),
+  ...Object.values(EMAIL_LINKS.scheduledReport),
 ];

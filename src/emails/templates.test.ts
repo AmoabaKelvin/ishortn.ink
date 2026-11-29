@@ -61,8 +61,13 @@ describe("email templates", () => {
 
       // Header, dark-mode support and footer from EmailLayout
       expect(html).toContain('src="https://ishortn.ink/email/logo-tile@2x.png"');
-      expect(html).toContain(">iShortn</a>");
-      expect(html).toContain("https://ishortn.ink/dashboard");
+      expect(html).toMatch(/<a href="([^"]+)" class="email-wordmark"[^>]*>iShortn<\/a>/);
+      const brandHref = html.match(/<a href="([^"]+)" class="email-wordmark"/)?.[1];
+      expect(brandHref).toBe(
+        file === "scheduled-report.tsx"
+          ? "https://ishortn.ink/e-report-wordmark"
+          : "https://ishortn.ink/dashboard",
+      );
       expect(html).toContain('<meta name="color-scheme" content="light dark"/>');
       expect(html).toContain("prefers-color-scheme: dark");
       expect(html).toContain("Questions? Reply to this email.");
