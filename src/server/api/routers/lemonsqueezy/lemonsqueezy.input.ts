@@ -73,3 +73,10 @@ export const pauseSubscriptionInput = z.object({
 });
 
 export type PauseSubscriptionInput = z.infer<typeof pauseSubscriptionInput>;
+
+export const subscriptionInvoicesInput = z.object({
+  /** Page number, from the previous page's `nextCursor`. */
+  cursor: z.number().int().min(1).max(1000).optional(),
+});
+
+export type SubscriptionInvoicesInput = z.infer<typeof subscriptionInvoicesInput>;

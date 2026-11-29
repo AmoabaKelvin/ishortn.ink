@@ -193,6 +193,63 @@ describe.skipIf(!testDatabaseUrl)("lemonsqueezy cancel flow (MySQL)", () => {
     expect(await cancellations()).toHaveLength(0);
   });
 
+  test("subscriptionInvoices lists only the caller's subscription invoices", async () => {
+    await seed();
+    fetchSpy.mockImplementation(async (input) => {
+      requests.push({ method: "GET", url: String(input), body: null });
+      const invoice = (id: string, subscriptionId: number) => ({
+        type: "subscription-invoices",
+        id,
+        attributes: {
+          subscription_id: subscriptionId,
+          status: "paid",
+          status_formatted: "Paid",
+          refunded: false,
+          total_formatted: "$5.00",
+          urls: { invoice_url: `https://app.lemonsqueezy.com/invoices/${id}` },
+          created_at: "2026-11-01T10:00:00.000000Z",
+        },
+      });
+      return Response.json({
+        meta: { page: { currentPage: 2, lastPage: 3 } },
+        data: [invoice("501", SUBSCRIPTION_ID), invoice("502", SUBSCRIPTION_ID + 1)],
+      });
+    });
+
+    const page = await caller().subscriptionInvoices({ cursor: 2 });
+
+    const url = new URL(requests[0]?.url ?? "");
+    expect(url.pathname).toBe("/v1/subscription-invoices");
+    expect(url.searchParams.get("filter[subscription_id]")).toBe(String(SUBSCRIPTION_ID));
+    expect(url.searchParams.get("page[number]")).toBe("2");
+    expect(url.searchParams.get("page[size]")).toBe("24");
+    expect(page).toEqual({
+      invoices: [
+        {
+          id: "501",
+          createdAt: "2026-11-01T10:00:00.000000Z",
+          total: "$5.00",
+          status: "paid",
+          statusLabel: "Paid",
+          refunded: false,
+          invoiceUrl: "https://app.lemonsqueezy.com/invoices/501",
+        },
+      ],
+      nextCursor: 3,
+    });
+  });
+
+  test("subscriptionInvoices is empty without a subscription and fails on a provider error", async () => {
+    expect(await caller().subscriptionInvoices({})).toEqual({ invoices: [], nextCursor: null });
+    expect(requests).toHaveLength(0);
+
+    await seed();
+    fetchSpy.mockImplementation(async () => Response.json({ errors: [] }, { status: 500 }));
+    await expect(caller().subscriptionInvoices({})).rejects.toThrow(
+      "Our payment provider is unavailable right now.",
+    );
+  });
+
   test("a month count outside 1-3 is rejected", async () => {
     await seed();
     expect(caller().pauseSubscription({ months: 4, reason: "other" })).rejects.toThrow();

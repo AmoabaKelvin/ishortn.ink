@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Update payment method" };
 
 export const dynamic = "force-dynamic";
 
-const SOURCES: readonly PaymentUpdateSource[] = ["banner", "email"];
+const SOURCES: readonly PaymentUpdateSource[] = ["banner", "email", "settings"];
 
 export default async function UpdatePaymentPage(props: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

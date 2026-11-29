@@ -469,7 +469,7 @@ export function teamGraceAction(ownerSubscription?: SubscriptionState) {
     : "upgrade";
 }
 
-export type PaymentUpdateSource = "banner" | "email";
+export type PaymentUpdateSource = "banner" | "email" | "settings";
 
 /** The page that fetches a fresh signed update-payment-method URL and redirects to it. */
 export const updatePaymentPath = (source: PaymentUpdateSource) =>
