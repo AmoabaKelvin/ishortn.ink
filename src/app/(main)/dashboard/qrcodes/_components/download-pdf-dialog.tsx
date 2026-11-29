@@ -25,6 +25,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { POSTHOG_EVENTS, trackEvent } from "@/lib/analytics/events";
 import { clientLogger } from "@/lib/logger/client";
+import { qrCodeFileName } from "@/lib/qr-generator/file-names";
 import {
   PDF_LABEL_MAX_LENGTH,
   PDF_MAX_SIZE_CM,
@@ -35,7 +36,7 @@ import {
 import { cn } from "@/lib/utils";
 
 import { buildQrPdf } from "../qr-export";
-import { pdfSizeCm, qrCodeFileName, savedQrCodeSvgState, saveBlob, vectorNoteFor } from "../utils";
+import { pdfSizeCm, savedQrCodeSvgState, saveBlob, vectorNoteFor } from "../utils";
 
 import type { RouterOutputs } from "@/trpc/shared";
 

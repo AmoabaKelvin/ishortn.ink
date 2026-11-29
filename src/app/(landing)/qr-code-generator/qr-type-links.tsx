@@ -5,6 +5,7 @@ const QR_TYPES = [
   { href: "/qr-code-generator", label: "Website link" },
   { href: "/qr-code-generator/vcard", label: "vCard contact" },
   { href: "/qr-code-generator/wifi", label: "Wi-Fi" },
+  { href: "/qr-code-generator/bulk", label: "Bulk from CSV" },
   { href: "/whatsapp-link-generator", label: "WhatsApp" },
 ];
 

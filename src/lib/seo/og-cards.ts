@@ -99,6 +99,14 @@ export const pageCards = {
     visualLabel: "Cafe Guest",
     visualBadge: "Wi-Fi",
   }),
+  bulkQr: card({
+    eyebrow: "Bulk QR code generator",
+    title: "Hundreds of QR codes from one CSV",
+    subtitle: "PNG and SVG in one ZIP. Free, in your browser.",
+    visual: "qr",
+    visualLabel: "qr-codes.zip",
+    visualBadge: "CSV",
+  }),
   utmBuilder: card({
     eyebrow: "Free tool",
     title: "Free UTM builder for campaign links",

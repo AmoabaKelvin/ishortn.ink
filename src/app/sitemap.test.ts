@@ -42,6 +42,14 @@ describe("sitemap", () => {
     expect(urls).toContain("https://ishortn.ink/url-expander");
   });
 
+  it("lists the bulk QR code generator", async () => {
+    const entry = (await entries()).find(
+      (e) => e.url === "https://ishortn.ink/qr-code-generator/bulk",
+    );
+    expect(entry?.priority).toBe(0.8);
+    expect(entry?.changeFrequency).toBe("monthly");
+  });
+
   it("lists the link tracker", async () => {
     const urls = (await entries()).map((entry) => entry.url);
     expect(urls).toContain("https://ishortn.ink/link-tracker");

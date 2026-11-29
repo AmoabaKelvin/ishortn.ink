@@ -3,6 +3,7 @@ title: "QR Codes on Product Packaging and Labels: A Practical Guide for Manufact
 seoTitle: "QR Codes on Product Packaging and Labels"
 description: "What a packaging or label QR code should open, one code per product or SKU, print sizes, when you need a GS1 code for the checkout, and keeping codes working for years."
 date: "2026-11-26"
+updated: "2026-11-29"
 author: "Kelvin Amoaba"
 tags: ["qr code", "packaging", "manufacturing", "product label", "guide"]
 published: true
@@ -18,7 +19,7 @@ We make iShortn, a link shortener with dynamic QR codes on your own domain. Most
 
 1. Decide first whether the code has to scan at a retail checkout. If it does, you need a GS1 code, which is a different thing from a normal QR code.
 2. Point the code at a page for the product, not at a PDF or your homepage.
-3. Use one code per product or model. Only split by SKU when the variants need different pages.
+3. Use one code per product or model. Only split by SKU when the variants need different pages. For a whole range, make the codes from a spreadsheet with the [bulk QR code generator](/qr-code-generator/bulk).
 4. Put the code on a domain you own, such as `qr.yourcompany.com`, so it doesn't stop working if you change QR tools.
 5. Print it at least 2 cm (about 0.8 inch) wide on anything held in the hand, and test-scan the real material before the full run.
 

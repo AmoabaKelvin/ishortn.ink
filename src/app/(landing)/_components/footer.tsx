@@ -13,6 +13,7 @@ const columns: { title: string; links: { label: string; href: string; lang?: str
       { label: "QR code generator", href: "/qr-code-generator" },
       { label: "vCard QR code generator", href: "/qr-code-generator/vcard" },
       { label: "Wi-Fi QR code generator", href: "/qr-code-generator/wifi" },
+      { label: "Bulk QR code generator", href: "/qr-code-generator/bulk" },
       { label: "UTM builder", href: "/utm-builder" },
       { label: "URL expander", href: "/url-expander" },
       { label: "Link tracker", href: "/link-tracker" },

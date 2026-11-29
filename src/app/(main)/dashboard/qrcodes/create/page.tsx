@@ -44,6 +44,7 @@ import { requiredPlanForLimit } from "@/lib/billing/required-plan";
 import { nextPlanFor } from "@/lib/billing/upgrade";
 import { DEFAULT_PLATFORM_DOMAIN, PLATFORM_DOMAINS } from "@/lib/constants/domains";
 import { generateQRCode, defaultGeneratorState } from "@/lib/qr-generator";
+import { qrCodeFileName } from "@/lib/qr-generator/file-names";
 import {
   encodeStaticQrPayload,
   STATIC_PAYLOAD_LABELS,
@@ -63,7 +64,6 @@ import {
   checkIfUserCanCreateMoreQRCodes,
   emptyStaticFormValues,
   emptyVCardFormValues,
-  qrCodeFileName,
   qrCodeStyleFrom,
   saveBlob,
   saveSvg,
