@@ -86,7 +86,7 @@ Most menu-code problems are printing problems. Before you order 40 table cards:
 - **Quiet zone.** Leave a clear margin around the code. Don't let a border, pattern or text touch it.
 - **Finish.** Glossy laminate reflects overhead lights straight into the camera. Matte laminate scans more reliably.
 - **Words.** Add a line like "Scan for our menu" or "Menu and today's specials". A bare square on a table gets ignored, or mistaken for a payment code.
-- **Wi-Fi.** If mobile signal is poor inside, print the guest Wi-Fi details on the same card.
+- **Wi-Fi.** If mobile signal is poor inside, print the guest Wi-Fi details on the same card, or a [Wi-Fi QR code](/qr-code-generator/wifi) so guests join in one scan.
 - **Test the real thing.** Print one card, put it on a table at night with the lights you actually use, and scan it with an iPhone and an Android phone.
 
 Keep a few paper menus too. Some guests don't have a phone with them, some have a flat battery, and some just prefer paper. A QR menu works best as the default option, not the only one.

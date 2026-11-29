@@ -162,6 +162,22 @@ const qrFaqs = [
     ),
   },
   {
+    q: "Can I make a QR code for Wi-Fi?",
+    a: "Yes. The free Wi-Fi QR code generator makes a code that joins your network in one scan, plus a printable sign.",
+    body: (
+      <>
+        Yes. The free{" "}
+        <Link
+          href="/qr-code-generator/wifi"
+          className="font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-900"
+        >
+          Wi-Fi QR code generator
+        </Link>{" "}
+        makes a code that joins your network in one scan, plus a printable sign.
+      </>
+    ),
+  },
+  {
     q: "Do dynamic QR codes count toward my link limit?",
     a: `Yes. Each dynamic code uses a short link, which counts toward the Free plan's ${free.linksLimit} links per month.`,
   },

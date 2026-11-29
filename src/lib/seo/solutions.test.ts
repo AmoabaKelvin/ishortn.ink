@@ -112,6 +112,7 @@ describe("solution copy", () => {
       ...Object.values(competitors).map((competitor) => `/compare/${competitor.slug}`),
       "/qr-code-generator",
       "/qr-code-generator/vcard",
+      "/qr-code-generator/wifi",
       "/whatsapp-link-generator",
       "/customers/airo",
     ]);

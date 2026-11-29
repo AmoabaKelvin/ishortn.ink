@@ -4,6 +4,7 @@ import { Fragment } from "react";
 const QR_TYPES = [
   { href: "/qr-code-generator", label: "Website link" },
   { href: "/qr-code-generator/vcard", label: "vCard contact" },
+  { href: "/qr-code-generator/wifi", label: "Wi-Fi" },
   { href: "/whatsapp-link-generator", label: "WhatsApp" },
 ];
 

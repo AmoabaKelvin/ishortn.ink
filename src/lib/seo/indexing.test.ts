@@ -31,6 +31,9 @@ describe("getMarketingRedirectUrl", () => {
     expect(getMarketingRedirectUrl("isht.app", "/qr-code-generator/vcard", "")).toBe(
       "https://ishortn.ink/qr-code-generator/vcard",
     );
+    expect(getMarketingRedirectUrl("isht.app", "/qr-code-generator/wifi", "")).toBe(
+      "https://ishortn.ink/qr-code-generator/wifi",
+    );
   });
 
   test("moves marketing routes on the www hosts of the short domains", () => {
