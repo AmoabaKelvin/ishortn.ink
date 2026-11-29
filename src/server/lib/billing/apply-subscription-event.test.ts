@@ -8,7 +8,11 @@ import { db } from "@/server/db";
 import * as schema from "@/server/db/schema";
 
 import { stubCloudflareContext } from "../../../../test/cloudflare-context";
-import { applySubscriptionEvent, isOtherLiveSubscription } from "./apply-subscription-event";
+import {
+  applySubscriptionEvent,
+  isOtherLiveSubscription,
+  replacesEndedSubscription,
+} from "./apply-subscription-event";
 
 import type { SubscriptionEvent, SubscriptionEventKind } from "./apply-subscription-event";
 import type { Subscription } from "@/server/db/schema";
@@ -22,6 +26,7 @@ const PADDLE_SUBSCRIPTION_ID = "sub_01test930";
 const LEMONSQUEEZY_SUBSCRIPTION_ID = 930001;
 
 type PaddleEvent = Extract<SubscriptionEvent, { provider: "paddle" }>;
+type LemonSqueezyEvent = Extract<SubscriptionEvent, { provider: "lemonsqueezy" }>;
 
 const log = logger.child({ test: "apply-subscription-event" });
 
@@ -86,6 +91,89 @@ describe("isOtherLiveSubscription", () => {
         second,
       ),
     ).toBe(false);
+  });
+});
+
+const NEWER_LEMONSQUEEZY_SUBSCRIPTION_ID = 930002;
+const ULTRA_VARIANT = 1108002;
+
+function lemonSqueezyEvent(
+  kind: SubscriptionEventKind,
+  updatedAt: string,
+  overrides: Partial<LemonSqueezyEvent> = {},
+): LemonSqueezyEvent {
+  return {
+    provider: "lemonsqueezy",
+    kind,
+    userId: USER_ID,
+    subscriptionId: NEWER_LEMONSQUEEZY_SUBSCRIPTION_ID,
+    customerId: 7001,
+    orderId: 8001,
+    variantId: ULTRA_VARIANT,
+    productId: 0,
+    status: "active",
+    plan: "ultra",
+    billingInterval: "monthly",
+    renewsAt: new Date("2026-12-27T00:00:00Z"),
+    endsAt: null,
+    pausedUntil: null,
+    createdAt: new Date("2026-10-27T00:00:00Z"),
+    cardBrand: "visa",
+    cardLastFour: "4242",
+    providerUpdatedAt: new Date(updatedAt),
+    ...overrides,
+  };
+}
+
+describe("replacesEndedSubscription", () => {
+  const stored = (fields: Partial<Subscription>) =>
+    // SAFETY: the check reads only the provider, subscription id and status.
+    ({
+      billingProvider: "lemonsqueezy",
+      subscriptionId: LEMONSQUEEZY_SUBSCRIPTION_ID,
+      status: "expired",
+      ...fields,
+    }) as Subscription;
+  const update = lemonSqueezyEvent("updated", "2026-11-28T00:00:00Z");
+
+  test.each(["expired", "cancelled"])("a live subscription replaces a %s one", (status) => {
+    expect(replacesEndedSubscription(stored({ status }), update)).toBe(true);
+    expect(
+      replacesEndedSubscription(
+        stored({ status }),
+        lemonSqueezyEvent("created", "2026-11-28T00:00:00Z"),
+      ),
+    ).toBe(true);
+  });
+
+  test.each(["active", "on_trial", "past_due", "unpaid", "paused"])(
+    "a stored %s subscription is kept",
+    (status) => {
+      expect(replacesEndedSubscription(stored({ status }), update)).toBe(false);
+    },
+  );
+
+  test("an ended event, the same subscription, no row or a Paddle row replaces nothing", () => {
+    expect(
+      replacesEndedSubscription(
+        stored({}),
+        lemonSqueezyEvent("updated", "2026-11-28T00:00:00Z", { status: "expired" }),
+      ),
+    ).toBe(false);
+    expect(
+      replacesEndedSubscription(
+        stored({}),
+        lemonSqueezyEvent("cancelled", "2026-11-28T00:00:00Z", { status: "active" }),
+      ),
+    ).toBe(false);
+    expect(
+      replacesEndedSubscription(
+        stored({ subscriptionId: NEWER_LEMONSQUEEZY_SUBSCRIPTION_ID }),
+        update,
+      ),
+    ).toBe(false);
+    expect(replacesEndedSubscription(null, update)).toBe(false);
+    expect(replacesEndedSubscription(stored({ billingProvider: "paddle" }), update)).toBe(false);
   });
 });
 
@@ -380,6 +468,92 @@ describe.skipIf(!testDatabaseUrl)("applySubscriptionEvent with Paddle (MySQL)", 
     expect(outcome.result).toBe("no_row_matched");
     const row = await storedSubscription();
     expect(row?.billingProvider).toBe("lemonsqueezy");
+    expect(row?.plan).toBe("pro");
+  });
+});
+
+describe.skipIf(!testDatabaseUrl)("applySubscriptionEvent with Lemon Squeezy (MySQL)", () => {
+  let restoreContext = () => {};
+
+  beforeAll(() => {
+    if (!env.DATABASE_URL) Object.assign(env, { DATABASE_URL: testDatabaseUrl });
+    restoreContext = stubCloudflareContext();
+  });
+
+  // The stored subscription expired after the newer one was bought, so its marker is later
+  // than the newer subscription's update.
+  async function reset(status = "expired") {
+    await db.delete(schema.subscription).where(eq(schema.subscription.userId, USER_ID));
+    await db.delete(schema.user).where(eq(schema.user.id, USER_ID));
+    await db.insert(schema.user).values({ id: USER_ID, email: USER_EMAIL });
+    await db.insert(schema.subscription).values({
+      userId: USER_ID,
+      subscriptionId: LEMONSQUEEZY_SUBSCRIPTION_ID,
+      customerId: 7001,
+      status,
+      plan: status === "expired" ? "free" : "pro",
+      providerUpdatedAt: new Date("2026-11-29T00:00:00Z"),
+    });
+  }
+
+  const storedSubscription = () =>
+    db.query.subscription.findFirst({ where: eq(schema.subscription.userId, USER_ID) });
+
+  afterAll(async () => {
+    restoreContext();
+    await db.delete(schema.subscription).where(eq(schema.subscription.userId, USER_ID));
+    await db.delete(schema.user).where(eq(schema.user.id, USER_ID));
+  });
+
+  test("an update for the customer's live subscription replaces an expired one", async () => {
+    await reset();
+    const checked: Date[] = [];
+    const outcome = await applySubscriptionEvent(
+      lemonSqueezyEvent("updated", "2026-11-28T00:00:00Z"),
+      {
+        log,
+        isBehindProvider: async (updatedAt) => {
+          checked.push(updatedAt);
+          return false;
+        },
+      },
+    );
+    expect(outcome.result).toBe("applied");
+    expect(outcome.previous?.subscriptionId).toBe(LEMONSQUEEZY_SUBSCRIPTION_ID);
+    // Ordered against the live subscription at the provider, not the ended one's marker.
+    expect(checked).toEqual([new Date("2026-11-28T00:00:00Z")]);
+
+    const row = await storedSubscription();
+    expect(row).toMatchObject({
+      subscriptionId: NEWER_LEMONSQUEEZY_SUBSCRIPTION_ID,
+      customerId: 7001,
+      orderId: 8001,
+      variantId: ULTRA_VARIANT,
+      status: "active",
+      plan: "ultra",
+      providerUpdatedAt: new Date("2026-11-28T00:00:00Z"),
+    });
+  });
+
+  test("an update behind the provider's state is still dropped", async () => {
+    await reset();
+    const outcome = await applySubscriptionEvent(
+      lemonSqueezyEvent("updated", "2026-11-28T00:00:00Z"),
+      { log, isBehindProvider: async () => true },
+    );
+    expect(outcome.result).toBe("stale");
+    expect((await storedSubscription())?.subscriptionId).toBe(LEMONSQUEEZY_SUBSCRIPTION_ID);
+  });
+
+  test("an update for another subscription leaves a live stored one alone", async () => {
+    await reset("active");
+    const outcome = await applySubscriptionEvent(
+      lemonSqueezyEvent("updated", "2026-11-30T00:00:00Z"),
+      { log, isBehindProvider: async () => false },
+    );
+    expect(outcome.result).toBe("no_row_matched");
+    const row = await storedSubscription();
+    expect(row?.subscriptionId).toBe(LEMONSQUEEZY_SUBSCRIPTION_ID);
     expect(row?.plan).toBe("pro");
   });
 });

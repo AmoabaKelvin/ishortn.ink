@@ -4,6 +4,7 @@ import { logger } from "@/lib/logger";
 import {
   clearUnneededOverPlanGraces,
   reconcileEntitlements,
+  relinkEndedSubscriptions,
   sendDueGraceEmails,
 } from "@/server/lib/entitlements/grace";
 import { isInternalRequest } from "@/server/lib/internal-request";
@@ -22,11 +23,16 @@ const log = logger.child({ job: "entitlements" });
  * end-of-grace emails go out within an hour of when they are due instead of
  * waiting for the next daily run.
  *
+ * With `?relink=1[&after=<id>]` it only re-links Lemon Squeezy rows whose subscription has ended
+ * to a live subscription of the same customer (relinkEndedSubscriptions), one batch at a time,
+ * returning the re-linked user ids and `nextAfterId` for the next call (null when done). Run by
+ * hand to repair rows downgraded before the daily reconcile did this itself.
+ *
  * Schedule: 0 5 * * * (reconcile, daily at 5 AM UTC) and 25 * * * * (emails) -
  * configured in wrangler.jsonc
  *
  * Usage:
- * GET /api/cron/entitlements[?emails=1]
+ * GET /api/cron/entitlements[?emails=1 | ?relink=1[&after=<id>]]
  * Headers: { "Authorization": "Bearer <CRON_SECRET>" }
  */
 export async function GET(request: Request) {
@@ -36,13 +42,16 @@ export async function GET(request: Request) {
 
   try {
     const startTime = Date.now();
-    const emailsOnly = new URL(request.url).searchParams.get("emails") === "1";
-    const result = emailsOnly
-      ? {
-          overPlanCleared: await clearUnneededOverPlanGraces(),
-          emailsSent: await sendDueGraceEmails({}),
-        }
-      : await reconcileEntitlements();
+    const params = new URL(request.url).searchParams;
+    const result =
+      params.get("relink") === "1"
+        ? await relinkEndedSubscriptions({ afterId: Number(params.get("after")) || 0 })
+        : params.get("emails") === "1"
+          ? {
+              overPlanCleared: await clearUnneededOverPlanGraces(),
+              emailsSent: await sendDueGraceEmails({}),
+            }
+          : await reconcileEntitlements();
     const durationMs = Date.now() - startTime;
     log.info({ durationMs, ...result }, "entitlements reconcile complete");
 

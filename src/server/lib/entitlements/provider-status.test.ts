@@ -3,12 +3,15 @@ import { describe, expect, test } from "bun:test";
 import { PaddleApiError } from "@/lib/paddle/client";
 
 import {
+  liveLemonSqueezySubscriptions,
   lookupProviderSubscription,
+  pickLiveSubscription,
   ProviderNotConfiguredError,
   ProviderSubscriptionNotFoundError,
   providerEndedSubscription,
 } from "./provider-status";
 
+import type { LiveLemonSqueezySubscription } from "./provider-status";
 import type { PaddleSubscription } from "@/lib/paddle/client";
 
 const NOW = new Date("2026-11-20T12:00:00Z");
@@ -140,5 +143,94 @@ describe("lookupProviderSubscription: Paddle rows", () => {
     await expect(lookupProviderSubscription(row, null)).rejects.toBeInstanceOf(
       ProviderNotConfiguredError,
     );
+  });
+});
+
+const ULTRA_VARIANT = 1108002;
+const PRO_VARIANT = 1811616;
+
+const resource = (id: string, status: string, variantId: number, createdAt: string) => ({
+  type: "subscriptions",
+  id,
+  attributes: {
+    customer_id: 7,
+    order_id: 70,
+    product_id: 0,
+    variant_id: variantId,
+    status,
+    user_email: "buyer@example.com",
+    card_brand: "visa",
+    card_last_four: "4242",
+    renews_at: "2026-12-20T00:00:00Z",
+    ends_at: null,
+    created_at: createdAt,
+    updated_at: createdAt,
+  },
+});
+
+describe("liveLemonSqueezySubscriptions", () => {
+  test("keeps active, on_trial and past_due subscriptions and skips anything else", () => {
+    const live = liveLemonSqueezySubscriptions([
+      resource("1", "active", PRO_VARIANT, "2026-10-01T00:00:00Z"),
+      resource("2", "on_trial", PRO_VARIANT, "2026-10-01T00:00:00Z"),
+      resource("3", "past_due", PRO_VARIANT, "2026-10-01T00:00:00Z"),
+      resource("4", "expired", PRO_VARIANT, "2026-10-01T00:00:00Z"),
+      resource("5", "cancelled", PRO_VARIANT, "2026-10-01T00:00:00Z"),
+      { ...resource("6", "active", PRO_VARIANT, "2026-10-01T00:00:00Z"), type: "orders" },
+      { type: "subscriptions", id: "7", attributes: { status: "active" } },
+    ]);
+    expect(live.map((sub) => sub.subscriptionId)).toEqual([1, 2, 3]);
+    expect(live[0]).toMatchObject({
+      customerId: 7,
+      orderId: 70,
+      variantId: PRO_VARIANT,
+      status: "active",
+      renewsAt: new Date("2026-12-20T00:00:00Z"),
+      endsAt: null,
+      cardLastFour: "4242",
+    });
+  });
+});
+
+describe("pickLiveSubscription", () => {
+  const live = (
+    subscriptionId: number,
+    variantId: number,
+    status = "active",
+    createdAt = "2026-10-01T00:00:00Z",
+  ): LiveLemonSqueezySubscription => ({
+    subscriptionId,
+    customerId: 7,
+    orderId: 70,
+    variantId,
+    productId: 0,
+    status,
+    renewsAt: null,
+    endsAt: null,
+    createdAt: new Date(createdAt),
+    updatedAt: null,
+    cardBrand: null,
+    cardLastFour: null,
+  });
+
+  test("picks the highest plan and returns the rest", () => {
+    const pick = pickLiveSubscription([live(1, PRO_VARIANT), live(2, ULTRA_VARIANT)]);
+    expect(pick?.live.subscriptionId).toBe(2);
+    expect(pick?.others.map((sub) => sub.subscriptionId)).toEqual([1]);
+  });
+
+  test("on the same plan, prefers one that isn't retrying a payment, then the newest", () => {
+    expect(
+      pickLiveSubscription([live(1, PRO_VARIANT), live(2, PRO_VARIANT, "past_due", "2026-11-01")])
+        ?.live.subscriptionId,
+    ).toBe(1);
+    expect(
+      pickLiveSubscription([live(1, PRO_VARIANT), live(2, PRO_VARIANT, "active", "2026-11-01")])
+        ?.live.subscriptionId,
+    ).toBe(2);
+  });
+
+  test("returns null when there are none", () => {
+    expect(pickLiveSubscription([])).toBeNull();
   });
 });
