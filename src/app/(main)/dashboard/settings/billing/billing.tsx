@@ -7,6 +7,7 @@ import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { POSTHOG_EVENTS, trackEvent } from "@/lib/analytics/events";
 import { subscribedPlan } from "@/lib/billing/entitlements";
 import { PLAN_CAPS, scheduledPause, subscriptionInterval } from "@/lib/billing/plans";
 import {
@@ -23,6 +24,7 @@ import {
   CHECKOUT_CONFIRM_TIMEOUT_MS,
   CheckoutAcquisitionPrompt,
 } from "./checkout-acquisition-prompt";
+import { failedPaymentNotice } from "./failed-payment";
 import { PlanSwitcher } from "./plan-switcher";
 import { ResumeSubscriptionButton } from "./resume-subscription-button";
 
@@ -144,7 +146,7 @@ export default function Billing({
   // A row that resolves to Free (expired, or never paid) has no live status worth showing.
   const isPaid = currentPlan !== "free";
   const statusDisplay = subscription && isPaid ? getStatusDisplay(subscription) : null;
-  const isPastDue = isPaid && subscription?.status === "past_due";
+  const failedPayment = failedPaymentNotice(subscription, isPaid);
   const discountSubscription =
     subscription && currentPlan !== "free"
       ? {
@@ -278,14 +280,21 @@ export default function Billing({
           </p>
         )}
 
-        {isPastDue && (
+        {failedPayment && (
           <div className="mt-3 flex flex-col gap-2 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-500/10 px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-[12px] text-amber-700 dark:text-amber-400">
-              Your last payment failed. Update your payment method to keep your plan.
+              {failedPayment.message}
             </p>
             <button
               type="button"
-              onClick={() => openPortal("payment")}
+              onClick={() => {
+                if (failedPayment.source) {
+                  trackEvent(POSTHOG_EVENTS.PAYMENT_UPDATE_CLICKED, {
+                    source: failedPayment.source,
+                  });
+                }
+                openPortal("payment");
+              }}
               disabled={loadingTarget !== null}
               className="inline-flex shrink-0 items-center text-[12px] font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 disabled:opacity-50"
             >
