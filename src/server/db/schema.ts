@@ -21,6 +21,7 @@ import {
 import type { StaticPayloadType, StaticQrPayload } from "@/lib/qr-generator/payload";
 import type { QRCodeStyle } from "@/lib/qr-generator/types";
 import type { VCardPayload } from "@/lib/qr-generator/vcard";
+import type { WeeklySummaryTip } from "@/lib/try-this";
 import type { WebhookEventType } from "@/lib/webhooks";
 
 // ============================================================================
@@ -512,6 +513,9 @@ export const weeklySummaryEmail = mysqlTable(
     userId: varchar("userId", { length: 32 }).notNull(),
     weekStart: date("weekStart", { mode: "string" }).notNull(),
     clicks: int("clicks").notNull(),
+    // The "Try this" line the email carried (`WeeklySummaryTip`), null for none. Read back so
+    // the same suggestion isn't repeated in the next two weeks.
+    tip: varchar("tip", { length: 32 }).$type<WeeklySummaryTip>(),
     sentAt: timestamp("sentAt"),
     createdAt: timestamp("createdAt").defaultNow().notNull(),
   },

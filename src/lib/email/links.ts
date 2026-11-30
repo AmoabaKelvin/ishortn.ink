@@ -70,6 +70,17 @@ export const EMAIL_LINKS = {
     fixLink: weeklySummary("fix_destination", "e-weekly-fix", "/dashboard"),
     fixQrCode: weeklySummary("fix_qr_destination", "e-weekly-fix-qr", "/dashboard/qrcodes"),
     proAlerts: weeklySummary("pro_alerts", "e-weekly-alerts", "/pricing"),
+    // "Try this" buttons; the dashboard reads the fragment each one adds (`src/lib/try-this.ts`).
+    tryThis: {
+      scheduledReport: weeklySummary("try_scheduled_report", "e-weekly-try-report", "/dashboard"),
+      bioPage: weeklySummary("try_bio_page", "e-weekly-try-bio", "/dashboard/bio-pages"),
+      linktreeImport: weeklySummary(
+        "try_linktree_import",
+        "e-weekly-try-ltree",
+        "/dashboard/bio-pages",
+      ),
+      qrPdf: weeklySummary("try_qr_pdf", "e-weekly-try-qrpdf", "/dashboard/qrcodes"),
+    },
     upgrade: {
       paused: weeklySummary("upgrade_paused", "e-weekly-paused", pricing("pro", "weekly_summary")),
       cap: weeklySummary("upgrade_cap", "e-weekly-cap", pricing("pro", "weekly_summary_cap")),
@@ -133,6 +144,7 @@ export const ALL_EMAIL_LINKS: readonly EmailLink[] = [
   EMAIL_LINKS.weeklySummary.fixQrCode,
   EMAIL_LINKS.weeklySummary.proAlerts,
   ...Object.values(EMAIL_LINKS.weeklySummary.upgrade),
+  ...Object.values(EMAIL_LINKS.weeklySummary.tryThis),
   ...Object.values(EMAIL_LINKS.upgradeNudge),
   ...Object.values(EMAIL_LINKS.eventUsage.pro),
   ...Object.values(EMAIL_LINKS.eventUsage.ultra),

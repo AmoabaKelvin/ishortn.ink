@@ -11,11 +11,13 @@ import {
   buildWeeklySummaryContent,
   eventUpgradeLine,
   isWeeklySummaryDue,
+  selectTryThis,
   sendWeeklySummaries,
   summaryWeek,
   summaryWeekStarting,
   weeklySummaryUpgrade,
   type BrokenQrLinkRow,
+  type TryThisInput,
   type WeeklySummaryCandidate,
 } from "./weekly-summary";
 
@@ -177,6 +179,7 @@ describe("buildWeeklySummaryContent", () => {
       referrers: [],
       upgrade: null,
       attention: null,
+      tryThis: null,
     });
     expect(content.topLinks).toEqual([
       { shortUrl: "ishortn.ink/b", name: "Launch", clicks: 9 },
@@ -209,6 +212,7 @@ describe("buildWeeklySummaryContent", () => {
       referrers: [],
       upgrade: { reason: "history", count: 3 },
       attention: null,
+      tryThis: null,
     });
     expect(content.topCountry).toEqual({ name: "Ghana", clicks: 2 });
     expect(content.upgrade).toEqual({ reason: "history", count: 3 });
@@ -230,6 +234,7 @@ describe("buildWeeklySummaryContent", () => {
       ],
       upgrade: null,
       attention: null,
+      tryThis: null,
     });
     // null, "null" and "direct" are one Direct row (5) and beat instagram.com (4).
     expect(content.topSource).toEqual({ name: "Direct", clicks: 5 });
@@ -306,6 +311,179 @@ describe("buildAttention", () => {
   test("no broken links, no block", () => {
     expect(buildAttention([], "free")).toBeNull();
     expect(buildAttention([row(1, 10, { brokenSince: null })], "free")).toBeNull();
+  });
+});
+
+describe("selectTryThis", () => {
+  const weekLink = (linkId: number, clicks: number, name: string | null = null) => ({
+    linkId,
+    domain: "ishortn.ink",
+    alias: `l${linkId}`,
+    name,
+    clicks,
+  });
+  const qrCode = (qrCodeId: number, visits: number, isQrCode = true) => ({
+    qrCodeId,
+    title: `Menu ${qrCodeId}`,
+    domain: "ishortn.ink",
+    alias: `q${qrCodeId}`,
+    isQrCode,
+    visits,
+  });
+  const base: TryThisInput = {
+    plan: "pro",
+    upgrade: null,
+    attention: null,
+    recentTips: new Set(),
+    clicks: 20,
+    links: [weekLink(1, 4), weekLink(2, 12, "Launch post"), weekLink(3, 4)],
+    referrers: [{ referer: "direct", clicks: 20 }],
+    hasScheduledReport: false,
+    hasBioPage: false,
+    qrCodes: [],
+  };
+  const select = (overrides: Partial<TryThisInput>) => selectTryThis({ ...base, ...overrides });
+  const attention = { links: [], moreCount: 0, showProAlerts: false };
+
+  test("a paid account with 3 clicked links and no schedule gets the report, for its top link", () => {
+    expect(select({})).toEqual({
+      tip: "scheduled_report",
+      linkId: 2,
+      activeLinks: 3,
+      linkName: "Launch post",
+    });
+    expect(select({ plan: "ultra" })?.tip).toBe("scheduled_report");
+  });
+
+  test("the report names the short URL when the top link has no name", () => {
+    expect(
+      select({ links: [weekLink(1, 9, "Untitled Link"), weekLink(2, 1), weekLink(3, 1)] }),
+    ).toMatchObject({ linkId: 1, linkName: "ishortn.ink/l1" });
+    expect(select({ links: [weekLink(1, 9, "  "), weekLink(2, 1), weekLink(3, 1)] })).toMatchObject(
+      { linkName: "ishortn.ink/l1" },
+    );
+  });
+
+  test("the report needs 3 clicked links, a paid plan and no schedule", () => {
+    expect(select({ links: base.links.slice(0, 2) })).toBeNull();
+    expect(select({ plan: "free" })).toBeNull();
+    expect(select({ hasScheduledReport: true })).toBeNull();
+  });
+
+  test("Linktree clicks suggest the import from 5, with the Free block limit on Free", () => {
+    const referrers = (linktree: number) => [
+      { referer: "lltrco.com", clicks: linktree - 1 },
+      { referer: "https://linktr.ee/ama", clicks: 1 },
+      { referer: "direct", clicks: 20 - linktree },
+    ];
+    expect(select({ plan: "free", referrers: referrers(4) })).toBeNull();
+    expect(select({ plan: "free", referrers: referrers(5) })).toEqual({
+      tip: "bio_page_linktree",
+      clicks: 5,
+      freePlan: true,
+    });
+    // A paid account with a schedule falls through to the bio rule.
+    expect(select({ hasScheduledReport: true, referrers: referrers(6) })).toEqual({
+      tip: "bio_page_linktree",
+      clicks: 6,
+      freePlan: false,
+    });
+    expect(select({ plan: "free", referrers: referrers(5), hasBioPage: true })).toBeNull();
+  });
+
+  test("social clicks suggest a bio page from 10 clicks and half the week", () => {
+    const social = (instagram: number, total: number) =>
+      select({
+        plan: "free",
+        clicks: total,
+        referrers: [
+          { referer: "instagram", clicks: instagram },
+          { referer: "direct", clicks: total - instagram },
+        ],
+      });
+    expect(social(9, 18)).toBeNull();
+    expect(social(10, 20)).toEqual({ tip: "bio_page_social", percent: 50, source: "Instagram" });
+    // 49% vs 50%.
+    expect(social(49, 100)).toBeNull();
+    expect(social(50, 100)).toMatchObject({ percent: 50 });
+    expect(social(12, 20)).toMatchObject({ percent: 60, source: "Instagram" });
+    // Floored, so a mostly social week never reads 100%.
+    expect(social(199, 200)).toMatchObject({ percent: 99 });
+  });
+
+  test("the social source is named only when it has half the social clicks", () => {
+    const mixed = (instagram: number, tiktok: number) =>
+      select({
+        plan: "free",
+        clicks: 20,
+        referrers: [
+          { referer: "instagram.com", clicks: instagram },
+          { referer: "tiktok", clicks: tiktok },
+          { referer: "x.com", clicks: 20 - instagram - tiktok },
+        ],
+      });
+    expect(mixed(10, 5)).toMatchObject({ source: "Instagram" });
+    expect(mixed(9, 6)).toMatchObject({ source: "social apps" });
+  });
+
+  test("a scanned QR code suggests the print PDF, the most visited and then the newest", () => {
+    const qrCodes = [qrCode(3, 5), qrCode(9, 5, false), qrCode(4, 2)];
+    expect(select({ plan: "free", qrCodes })).toEqual({
+      tip: "qr_pdf",
+      qrCodeId: 9,
+      qrCodeName: "Menu 9",
+      visits: 5,
+      scans: false,
+    });
+    expect(select({ plan: "free", qrCodes: [{ ...qrCode(3, 1), title: "" }] })).toEqual({
+      tip: "qr_pdf",
+      qrCodeId: 3,
+      qrCodeName: "ishortn.ink/q3",
+      visits: 1,
+      scans: true,
+    });
+    expect(select({ plan: "free", qrCodes, attention })).toBeNull();
+  });
+
+  test("rules apply in order: report, bio page, QR PDF", () => {
+    const all = {
+      referrers: [{ referer: "linktr.ee", clicks: 20 }],
+      qrCodes: [qrCode(1, 3)],
+    };
+    expect(select(all)?.tip).toBe("scheduled_report");
+    expect(select({ ...all, hasScheduledReport: true })?.tip).toBe("bio_page_linktree");
+    expect(select({ ...all, hasScheduledReport: true, hasBioPage: true })?.tip).toBe("qr_pdf");
+  });
+
+  test("a tip shown in the last two weeks falls through to the next rule", () => {
+    const all = {
+      referrers: [{ referer: "instagram", clicks: 20 }],
+      qrCodes: [qrCode(1, 3)],
+    };
+    expect(select({ ...all, recentTips: new Set(["scheduled_report"]) })?.tip).toBe(
+      "bio_page_social",
+    );
+    expect(
+      select({ ...all, recentTips: new Set(["scheduled_report", "bio_page_social"]) })?.tip,
+    ).toBe("qr_pdf");
+    expect(
+      select({ ...all, recentTips: new Set(["scheduled_report", "bio_page_social", "qr_pdf"]) }),
+    ).toBeNull();
+  });
+
+  test("a paused Free account gets no line", () => {
+    expect(
+      select({
+        plan: "free",
+        upgrade: { reason: "paused", count: 40 },
+        referrers: [{ referer: "instagram", clicks: 20 }],
+        qrCodes: [qrCode(1, 3)],
+      }),
+    ).toBeNull();
+    expect(
+      select({ plan: "free", upgrade: { reason: "cap", count: 700 }, qrCodes: [qrCode(1, 3)] })
+        ?.tip,
+    ).toBe("qr_pdf");
   });
 });
 
@@ -593,6 +771,7 @@ describe.skipIf(!testDatabaseUrl)("weekly summary job (MySQL)", () => {
       topSource: { name: "Instagram", clicks: 5 },
       upgrade: { reason: "paused", count: 42 },
       attention: null,
+      tryThis: null,
     });
     expect(sent.find((item) => item.userId === PRO)?.content.topCountry).toBeNull();
   });
@@ -676,5 +855,270 @@ describe.skipIf(!testDatabaseUrl)("weekly summary job (MySQL)", () => {
     expect(await run({ maxSends: 1 })).toMatchObject({ sent: 1, alreadySent: 1 });
     expect(await run({ maxSends: 1 })).toMatchObject({ sent: 0, alreadySent: 2 });
     expect(sent.map((item) => item.userId).sort()).toEqual([ACTIVE, PRO].sort());
+  });
+});
+
+describe.skipIf(!testDatabaseUrl)("weekly summary Try this (MySQL)", () => {
+  const PREFIX = "wkt_test_";
+  const T_PRO = `${PREFIX}pro`;
+  const T_FREE = `${PREFIX}free`;
+  const T_IG = `${PREFIX}ig`;
+  const T_LT_FREE = `${PREFIX}lt_free`;
+  const T_LT_PRO = `${PREFIX}lt_pro`;
+  const T_BIO = `${PREFIX}bio`;
+  const T_QR = `${PREFIX}qr`;
+  const T_PAUSED = `${PREFIX}paused`;
+  const USERS = [T_PRO, T_FREE, T_IG, T_LT_FREE, T_LT_PRO, T_BIO, T_QR, T_PAUSED];
+  const PAID = new Set([T_PRO, T_LT_PRO]);
+  const inWeek = new Date("2026-11-18T12:00:00Z");
+
+  let sent: SendWeeklySummaryInput[] = [];
+  const record = async (input: SendWeeklySummaryInput) => {
+    sent.push(input);
+    return true;
+  };
+  const run = (options: Parameters<typeof sendWeeklySummaries>[0] = {}) =>
+    sendWeeklySummaries({ now: NOW, send: record, sendIntervalMs: 0, ...options });
+  const tryThisOf = async (userId: string) =>
+    (await run({ dryRun: true })).previews.find((item) => item.userId === userId)?.content.tryThis;
+
+  beforeAll(() => {
+    if (!env.DATABASE_URL) Object.assign(env, { DATABASE_URL: testDatabaseUrl });
+  });
+
+  async function cleanup() {
+    const links = await db
+      .select({ id: schema.link.id })
+      .from(schema.link)
+      .where(inArray(schema.link.userId, USERS));
+    if (links.length) {
+      const ids = links.map((row) => row.id);
+      await db.delete(schema.linkVisit).where(inArray(schema.linkVisit.linkId, ids));
+      await db.delete(schema.linkHealth).where(inArray(schema.linkHealth.linkId, ids));
+    }
+    await db.delete(schema.qrcode).where(inArray(schema.qrcode.userId, USERS));
+    await db.delete(schema.link).where(inArray(schema.link.userId, USERS));
+    await db.delete(schema.bioPage).where(inArray(schema.bioPage.userId, USERS));
+    await db.delete(schema.scheduledReport).where(inArray(schema.scheduledReport.userId, USERS));
+    await db
+      .delete(schema.weeklySummaryEmail)
+      .where(inArray(schema.weeklySummaryEmail.userId, USERS));
+    await db.delete(schema.user).where(inArray(schema.user.id, USERS));
+  }
+
+  async function addLink(userId: string, alias: string, extra: { isQrCode?: boolean } = {}) {
+    const [result] = await db.insert(schema.link).values({
+      url: "https://example.com",
+      alias: `${PREFIX}${alias}`,
+      name: alias.endsWith("top") ? "Top link" : null,
+      userId,
+      ...extra,
+    });
+    return result.insertId;
+  }
+
+  async function addVisits(linkId: number, total: number, referer = "direct") {
+    await db
+      .insert(schema.linkVisit)
+      .values(Array.from({ length: total }, () => ({ linkId, createdAt: inWeek, referer })));
+  }
+
+  async function addQrCode(userId: string, linkId: number, title: string) {
+    const [result] = await db.insert(schema.qrcode).values({
+      userId,
+      linkId,
+      title,
+      contentType: "link",
+      content: "https://example.com",
+      patternStyle: "square",
+      cornerStyle: "square",
+      color: "#000000",
+    });
+    return result.insertId;
+  }
+
+  /** Three links with clicks; `referer` on all of them. */
+  async function addThreeLinks(userId: string, referer = "direct") {
+    await addVisits(await addLink(userId, `${userId.slice(PREFIX.length)}_top`), 6, referer);
+    await addVisits(await addLink(userId, `${userId.slice(PREFIX.length)}_b`), 3, referer);
+    await addVisits(await addLink(userId, `${userId.slice(PREFIX.length)}_c`), 3, referer);
+  }
+
+  let qrHiddenId = 0;
+
+  beforeEach(async () => {
+    await cleanup();
+    sent = [];
+    await db.insert(schema.user).values(
+      USERS.map((id) => ({
+        id,
+        email: `${id}@weekly-summary.test`,
+        name: "Ama Mensah",
+        planGracePlan: PAID.has(id) ? ("pro" as const) : null,
+        planGraceEndsAt: PAID.has(id) ? new Date("2026-12-31") : null,
+        droppedEventCount: id === T_PAUSED ? 40 : 0,
+        eventTrackingPausedAt: id === T_PAUSED ? new Date("2026-11-12T10:00:00Z") : null,
+      })),
+    );
+
+    await addThreeLinks(T_PRO, "instagram");
+    await addThreeLinks(T_FREE);
+
+    const ig = await addLink(T_IG, "ig1");
+    await addVisits(ig, 12, "instagram");
+    await addVisits(ig, 8);
+
+    const ltFree = await addLink(T_LT_FREE, "ltf1");
+    await addVisits(ltFree, 6, "lltrco.com");
+    const ltPro = await addLink(T_LT_PRO, "ltp1");
+    await addVisits(ltPro, 6, "lltrco.com");
+
+    const bio = await addLink(T_BIO, "bio1");
+    await addVisits(bio, 20, "instagram");
+    await db.insert(schema.bioPage).values({ userId: T_BIO, slug: `${PREFIX}bio` });
+
+    // A shared link with 6 visits and a QR code's own link with 8: the latter is the target.
+    const shared = await addLink(T_QR, "qrs");
+    await addVisits(shared, 6);
+    await addQrCode(T_QR, shared, "Flyer");
+    const hidden = await addLink(T_QR, "qrh", { isQrCode: true });
+    await addVisits(hidden, 8);
+    qrHiddenId = await addQrCode(T_QR, hidden, "Table menu");
+
+    const paused = await addLink(T_PAUSED, "p1");
+    await addVisits(paused, 20, "instagram");
+  });
+
+  afterAll(cleanup);
+
+  test("a Pro account with 3 clicked links and no schedule gets the report; the tip is recorded", async () => {
+    await run();
+    const content = sent.find((item) => item.userId === T_PRO)?.content;
+    expect(content?.tryThis).toMatchObject({
+      tip: "scheduled_report",
+      activeLinks: 3,
+      linkName: "Top link",
+    });
+
+    const rows = await db
+      .select({ userId: schema.weeklySummaryEmail.userId, tip: schema.weeklySummaryEmail.tip })
+      .from(schema.weeklySummaryEmail)
+      .where(inArray(schema.weeklySummaryEmail.userId, USERS));
+    expect(Object.fromEntries(rows.map((row) => [row.userId, row.tip]))).toEqual({
+      [T_PRO]: "scheduled_report",
+      [T_FREE]: null,
+      [T_IG]: "bio_page_social",
+      [T_LT_FREE]: "bio_page_linktree",
+      [T_LT_PRO]: "bio_page_linktree",
+      [T_BIO]: null,
+      [T_QR]: "qr_pdf",
+      [T_PAUSED]: null,
+    });
+  });
+
+  test("a Free account with the same links doesn't get the report", async () => {
+    expect(await tryThisOf(T_FREE)).toBeNull();
+  });
+
+  test("12 of 20 clicks from Instagram suggests a bio page, unless the account has one", async () => {
+    expect(await tryThisOf(T_IG)).toEqual({
+      tip: "bio_page_social",
+      percent: 60,
+      source: "Instagram",
+    });
+    expect(await tryThisOf(T_BIO)).toBeNull();
+  });
+
+  test("Linktree clicks suggest the import, with the Free plan flagged", async () => {
+    const preview = await run({ dryRun: true });
+    const tryThis = (id: string) => preview.previews.find((item) => item.userId === id)?.content;
+    expect(tryThis(T_LT_FREE)?.tryThis).toEqual({
+      tip: "bio_page_linktree",
+      clicks: 6,
+      freePlan: true,
+    });
+    expect(tryThis(T_LT_PRO)?.tryThis).toEqual({
+      tip: "bio_page_linktree",
+      clicks: 6,
+      freePlan: false,
+    });
+  });
+
+  test("a scanned QR code suggests the PDF for the most-scanned code, not when one is broken", async () => {
+    expect(await tryThisOf(T_QR)).toEqual({
+      tip: "qr_pdf",
+      qrCodeId: qrHiddenId,
+      qrCodeName: "Table menu",
+      visits: 8,
+      scans: true,
+    });
+
+    const broken = await addLink(T_QR, "qrx");
+    await addQrCode(T_QR, broken, "Poster");
+    await db.insert(schema.linkHealth).values({
+      linkId: broken,
+      lastCheckedAt: NOW,
+      lastStatus: 404,
+      consecutiveFailures: 2,
+      brokenSince: new Date("2026-11-12T06:00:00Z"),
+      alertedAt: NOW,
+    });
+    const preview = await run({ dryRun: true });
+    const content = preview.previews.find((item) => item.userId === T_QR)?.content;
+    expect(content?.attention).not.toBeNull();
+    expect(content?.tryThis).toBeNull();
+  });
+
+  test("a paused Free account gets no line", async () => {
+    expect(await tryThisOf(T_PAUSED)).toBeNull();
+  });
+
+  test("a tip from either of the 2 previous weeks is skipped and the next rule applies", async () => {
+    const shown = (weekStart: string) =>
+      db
+        .insert(schema.weeklySummaryEmail)
+        .values({ userId: T_PRO, weekStart, clicks: 9, tip: "scheduled_report", sentAt: NOW });
+
+    // Three weeks back doesn't count.
+    await shown("2026-10-26");
+    expect((await tryThisOf(T_PRO))?.tip).toBe("scheduled_report");
+
+    await shown("2026-11-02");
+    expect(await tryThisOf(T_PRO)).toEqual({
+      tip: "bio_page_social",
+      percent: 100,
+      source: "Instagram",
+    });
+
+    await db
+      .delete(schema.weeklySummaryEmail)
+      .where(inArray(schema.weeklySummaryEmail.userId, [T_PRO]));
+    await shown("2026-11-09");
+    expect((await tryThisOf(T_PRO))?.tip).toBe("bio_page_social");
+  });
+
+  test("a schedule already set up falls through to the next rule", async () => {
+    await db.insert(schema.scheduledReport).values({
+      userId: T_PRO,
+      targetType: "link",
+      targetId: 1,
+      frequency: "weekly",
+      recipients: ["client@example.com"],
+    });
+    expect((await tryThisOf(T_PRO))?.tip).toBe("bio_page_social");
+  });
+
+  test("a dry run returns the tip without recording it", async () => {
+    const preview = await run({ dryRun: true });
+    expect(
+      Object.fromEntries(preview.previews.map((item) => [item.userId, item.content.tryThis?.tip])),
+    ).toMatchObject({ [T_PRO]: "scheduled_report", [T_IG]: "bio_page_social", [T_QR]: "qr_pdf" });
+    expect(sent).toEqual([]);
+    expect(
+      await db
+        .select()
+        .from(schema.weeklySummaryEmail)
+        .where(inArray(schema.weeklySummaryEmail.userId, USERS)),
+    ).toEqual([]);
   });
 });

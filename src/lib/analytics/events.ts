@@ -38,6 +38,7 @@ export const POSTHOG_EVENTS = {
 
   // QR Code events
   QR_CODE_CREATED: "qr_code_created",
+  // `format`: png, svg, pdf or zip; PDF downloads also send `frame` (the "Scan me" frame was on).
   QR_CODE_DOWNLOADED: "qr_code_downloaded",
 
   // Bio page import (create-bio-page-dialog.tsx); `source` names the service (linktree)

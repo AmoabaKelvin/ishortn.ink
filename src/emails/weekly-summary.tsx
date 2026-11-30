@@ -2,6 +2,8 @@ import { Column, Link, Row, Section, Text } from "@react-email/components";
 
 import { PLAN_CAPS } from "@/lib/billing/plans";
 import { EMAIL_LINKS, emailLinkUrl } from "@/lib/email/links";
+import { PDF_MAX_SIZE_CM, PDF_MIN_SIZE_CM } from "@/lib/qr-generator/pdf";
+import { createBioPageHash, qrPdfHash, reportHash } from "@/lib/try-this";
 
 import {
   bigNumber,
@@ -51,6 +53,16 @@ export type WeeklySummaryAttention = {
   proAlertsUrl: string | null;
 };
 
+/**
+ * The optional "Try this" line: one feature the account hasn't used, picked from its own week.
+ * `name` fields are already the link or QR code name, or its short URL when it has none.
+ */
+export type WeeklySummaryTryThis =
+  | { tip: "scheduled_report"; activeLinks: number; linkName: string }
+  | { tip: "bio_page_linktree"; clicks: number; freePlan: boolean }
+  | { tip: "bio_page_social"; percent: number; source: string }
+  | { tip: "qr_pdf"; qrCodeName: string; visits: number; scans: boolean };
+
 export type WeeklySummaryEmailProps = {
   /** "16-22 Nov", the summarised Monday-Sunday week. */
   weekLabel: string;
@@ -61,6 +73,7 @@ export type WeeklySummaryEmailProps = {
   topSource: WeeklySummaryTop | null;
   upgrade: (WeeklySummaryUpgrade & { upgradeUrl: string }) | null;
   attention: WeeklySummaryAttention | null;
+  tryThis: (WeeklySummaryTryThis & { url: string }) | null;
   analyticsUrl: string;
   unsubscribeUrl: string | null;
   notificationSettingsUrl: string;
@@ -161,6 +174,39 @@ export function pausedCopy(count: number) {
   };
 }
 
+/** The "Try this" sentence and button label. */
+export function tryThisCopy(tryThis: WeeklySummaryTryThis) {
+  switch (tryThis.tip) {
+    case "scheduled_report":
+      return {
+        body: `${fmt(tryThis.activeLinks)} of your links got clicks last week. iShortn can email the report for ${tryThis.linkName} to a client or your team every week or month, so you don't have to export it.`,
+        button: "Schedule a report",
+      };
+    case "bio_page_linktree": {
+      const body = `${fmt(tryThis.clicks)} of last week's clicks came through your Linktree. Paste that page's URL into a new iShortn bio page and its links come over in one step.`;
+      const limit = PLAN_CAPS.free.bioLinkBlocksPerPageLimit ?? 0;
+      return {
+        body: tryThis.freePlan ? `${body} On Free, a bio page holds ${fmt(limit)} links.` : body,
+        button: "Import from Linktree",
+      };
+    }
+    case "bio_page_social":
+      return {
+        body: `${fmt(tryThis.percent)}% of last week's clicks came from ${tryThis.source}. A bio page gives your profile one link that leads to all your others, and you see the clicks on each one here.`,
+        button: "Create a bio page",
+      };
+    case "qr_pdf": {
+      const count = tryThis.scans
+        ? `got ${fmt(tryThis.visits)} ${tryThis.visits === 1 ? "scan" : "scans"} last week.`
+        : `was opened ${fmt(tryThis.visits)} ${tryThis.visits === 1 ? "time" : "times"} last week.`;
+      return {
+        body: `Your QR code ${tryThis.qrCodeName} ${count} Download it as a PDF for print, in any size from ${PDF_MIN_SIZE_CM} to ${PDF_MAX_SIZE_CM} cm, with a "Scan me" frame.`,
+        button: "Download print PDF",
+      };
+    }
+  }
+}
+
 export const WeeklySummaryEmail = (props: WeeklySummaryEmailProps) => {
   const {
     weekLabel,
@@ -171,6 +217,7 @@ export const WeeklySummaryEmail = (props: WeeklySummaryEmailProps) => {
     topSource,
     upgrade,
     attention,
+    tryThis,
     analyticsUrl,
     unsubscribeUrl,
     notificationSettingsUrl,
@@ -179,6 +226,7 @@ export const WeeklySummaryEmail = (props: WeeklySummaryEmailProps) => {
   const inlineUpgrade = upgrade && upgrade.reason !== "paused" ? upgrade : null;
   const pausedText = paused && pausedCopy(paused.count);
   const upgradeText = inlineUpgrade && upgradeCopy(inlineUpgrade);
+  const tryThisText = tryThis && tryThisCopy(tryThis);
 
   return (
     <EmailLayout
@@ -230,6 +278,14 @@ export const WeeklySummaryEmail = (props: WeeklySummaryEmailProps) => {
           )}
           .
         </Text>
+      )}
+
+      {tryThis && tryThisText && (
+        <Section style={tryThisSection}>
+          <Text style={{ ...wellHeading, margin: "0 0 4px" }}>Try this</Text>
+          <Text style={{ ...text, margin: "0 0 12px" }}>{tryThisText.body}</Text>
+          <EmailSecondaryButton href={tryThis.url}>{tryThisText.button}</EmailSecondaryButton>
+        </Section>
       )}
 
       {attention && attention.links.length > 0 && (
@@ -336,6 +392,10 @@ const attentionRow: CSSProperties = {
   padding: "10px 0",
 };
 
+const tryThisSection: CSSProperties = {
+  margin: "0 0 24px",
+};
+
 export const wellHeading: CSSProperties = {
   ...panelItem,
   color: "#171717",
@@ -384,9 +444,63 @@ WeeklySummaryEmail.PreviewProps = {
     moreUrl: emailLinkUrl(EMAIL_LINKS.weeklySummary.fixLink),
     proAlertsUrl: emailLinkUrl(EMAIL_LINKS.weeklySummary.proAlerts),
   },
+  tryThis: null,
   analyticsUrl: emailLinkUrl(EMAIL_LINKS.weeklySummary.analytics),
   unsubscribeUrl: "https://ishortn.ink/api/email/unsubscribe?token=user_1.sig&list=weekly-summary",
   notificationSettingsUrl: "https://ishortn.ink/dashboard/settings#notifications",
 } satisfies WeeklySummaryEmailProps;
+
+const tryThisLinks = EMAIL_LINKS.weeklySummary.tryThis;
+// A paid account's week without the upgrade or attention blocks, which the "Try this" line sits
+// beside in most sends.
+const tryThisBase = { ...WeeklySummaryEmail.PreviewProps, upgrade: null, attention: null };
+
+/** One preview per "Try this" variant, plus the email without the line. */
+export const WEEKLY_SUMMARY_PREVIEWS = {
+  default: WeeklySummaryEmail.PreviewProps,
+  no_tip: tryThisBase,
+  scheduled_report: {
+    ...tryThisBase,
+    tryThis: {
+      tip: "scheduled_report",
+      activeLinks: 3,
+      linkName: "Spring launch newsletter",
+      url: `${emailLinkUrl(tryThisLinks.scheduledReport)}${reportHash(1042)}`,
+    },
+  },
+  bio_page_linktree: {
+    ...tryThisBase,
+    upgrade: {
+      reason: "history",
+      count: 214,
+      upgradeUrl: emailLinkUrl(EMAIL_LINKS.weeklySummary.upgrade.history),
+    },
+    tryThis: {
+      tip: "bio_page_linktree",
+      clicks: 186,
+      freePlan: true,
+      url: `${emailLinkUrl(tryThisLinks.linktreeImport)}${createBioPageHash(true)}`,
+    },
+  },
+  bio_page_social: {
+    ...tryThisBase,
+    tryThis: {
+      tip: "bio_page_social",
+      percent: 64,
+      source: "Instagram",
+      url: `${emailLinkUrl(tryThisLinks.bioPage)}${createBioPageHash(false)}`,
+    },
+  },
+  qr_pdf: {
+    ...tryThisBase,
+    tryThis: {
+      tip: "qr_pdf",
+      qrCodeName: "Table menu QR",
+      visits: 318,
+      scans: true,
+      url: `${emailLinkUrl(tryThisLinks.qrPdf)}${qrPdfHash(77)}`,
+    },
+  },
+} satisfies Record<string, WeeklySummaryEmailProps>;
 
 export default WeeklySummaryEmail;
