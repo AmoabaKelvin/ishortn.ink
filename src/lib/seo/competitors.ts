@@ -547,6 +547,7 @@ export const competitors = {
     pricing:
       "Free, Starter $9/mo ($7/mo billed annually), Pro $17/mo ($14/mo billed annually), Premium $35/mo ($30/mo billed annually)",
     whySwitch: [
+      "Moving takes one step: paste your linktr.ee address when you create an iShortn bio page, and your title, photo, social icons and links come across in order",
       "Every link on an iShortn bio page is a tracked short link with click, geo, device and referrer data, on every plan including Free",
       "iShortn shows clicks for each bio link on the free plan; Linktree's individual link insights start on Starter ($9/mo, or $7/mo billed annually)",
       "iShortn Pro ($8/mo) keeps a year of detailed click data and daily click totals for good; on Linktree a year of history needs Pro ($17/mo, or $14/mo billed annually) and all-time history needs Premium",
@@ -555,11 +556,23 @@ export const competitors = {
       "iShortn Pro ($8/mo) includes password-protected links; Linktree's password and code lock needs its Pro plan ($17/mo, or $14/mo billed annually)",
       "iShortn Pro includes a REST API for links and analytics; Linktree has no public REST API",
     ],
+    migrationSteps: [
+      "Create a free iShortn account, open Bio Pages and click New page.",
+      "Paste your Linktree address, such as linktr.ee/yourname, into Import from Linktree and click Import. Your title, bio, profile photo, social icons and links come across in the same order.",
+      "Check the list, pick a handle and click Create page. A free page takes the first 3 links and Pro takes all of them. Headers, embeds, shop items and locked links are skipped, so add those by hand if you need them.",
+      "Publish the page and replace the linktr.ee address in your Instagram, TikTok and YouTube bios.",
+      "Keep your Linktree live for a while and edit it down to one link to your new page, because old posts and printed QR codes still point at it.",
+    ],
     faqs: [
       {
         question: "Can I use my own domain with Linktree?",
         answer:
           "No. Linktree's help center says it doesn't support custom domains: every page uses linktr.ee/yourname, and it doesn't provide domain forwarding. iShortn Pro ($8 a month) puts your bio page and your short links on your own domain, with up to 3 domains.",
+      },
+      {
+        question: "Can I import my Linktree into iShortn?",
+        answer:
+          "Yes. When you create a bio page, paste your public Linktree address (linktr.ee/yourname) and iShortn copies your title, bio, profile photo, social icons and links in one step. Every imported link becomes a tracked short link. A free page takes the first 3 links and Pro takes all of them. Headers, embeds, shop items and locked links aren't copied, and your Linktree page isn't changed.",
       },
       {
         question: "Does Linktree's free plan show clicks on each link?",

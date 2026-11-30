@@ -3,6 +3,7 @@ title: "Linktree Custom Domain: Can You Use Your Own Domain? (And What to Use In
 seoTitle: "Linktree Custom Domain: Can You Use Your Own?"
 description: "Linktree doesn't support custom domains on any plan. Why that matters, the workarounds people try, and how to put a tracked bio page on your own domain."
 date: "2026-11-23"
+updated: "2026-11-30"
 author: "Kelvin Amoaba"
 tags: ["link in bio", "linktree", "custom domain", "branding", "guide"]
 published: true
@@ -72,9 +73,9 @@ If you've set up a custom short link domain before, this is the same process. Ou
 
 ### 3. Build the bio page
 
-1. Open **Bio Pages** and create a page.
-2. Add a heading and a line about who you are and what you do.
-3. Add your link buttons. Put the one you most want people to tap first, because people on a phone tend to tap what's at the top.
+1. Open **Bio Pages** and click **New page**.
+2. If you're coming from Linktree, paste your linktr.ee address into **Import from Linktree** and click **Import**. Your title, bio, profile photo, social icons and links come across in the same order. A free page takes the first 3 links and Pro takes all of them.
+3. Otherwise, add a heading and a line about who you are and what you do, then your link buttons. Put the one you most want people to tap first, because people on a phone tend to tap what's at the top.
 4. Add social icons and an email button if they're useful to your visitors.
 5. Set your theme and remove the badge.
 
@@ -113,6 +114,8 @@ If the custom domain is the thing you're after, Linktree can't do it, and iShort
 **Can I use a subdomain like links.mybrand.com?** Not on Linktree. On iShortn Pro, yes, and it's the recommended setup if your main domain already has a website.
 
 **Do I need to buy a new domain?** No. A subdomain of the domain you already own works.
+
+**Can I bring my Linktree links with me?** Yes. Paste your linktr.ee address when you create an iShortn bio page, and the import copies your title, bio, photo, social icons and links. Your Linktree page isn't changed, so you can keep it live while you switch.
 
 **Can I keep my short links and bio page on the same domain?** Yes. The bio page sits at the root (`links.mybrand.com`), and short links sit at paths underneath (`links.mybrand.com/offer`).
 
