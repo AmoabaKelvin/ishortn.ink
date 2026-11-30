@@ -46,6 +46,8 @@ import {
   RESCAN_REASON_PREFIX,
   type RescanSource,
   type SafeBrowsingWindow,
+  safeBrowsingMatches,
+  safeBrowsingUrlsOf,
   selectSafeBrowsingUrls,
   shortLinkMatches,
   withoutResolvedLinks,
@@ -101,14 +103,13 @@ export type RescanSummary = {
   decisions?: RescanDecision[];
 };
 
-const isHttpUrl = (url: string) => /^https?:\/\//i.test(url);
-
 /**
  * Re-checks every live link (not blocked, not past its expiry date, on any domain, including the
  * hidden links behind bio-page blocks) and its geo rule destinations against the public phishing
- * feeds and Safe Browsing, then blocks or flags the matches. See `decideMatch` for which evidence
- * blocks and which only flags. The backlog of blocks held back by the per-run cap goes first;
- * `backlogOnly` processes just that, plus the content re-checks of new links that are due.
+ * feeds and Safe Browsing (which also checks the link's own short URL), then blocks or flags the
+ * matches. See `decideMatch` for which evidence blocks and which only flags. The backlog of blocks
+ * held back by the per-run cap goes first; `backlogOnly` processes just that, plus the content
+ * re-checks of new links that are due.
  */
 export async function runPhishingRescan({
   dryRun,
@@ -258,8 +259,8 @@ async function scanLinks(
         if (url) matches.push(...campaignPatternMatches(row.id, url, blockedPaths, index.ownHosts));
       }
       if (safeBrowsingEnabled) {
-        for (const url of [row.url, ...destinations]) {
-          if (url && isHttpUrl(url)) addSafeBrowsingCandidate(safeBrowsingWindow, row.id, url);
+        for (const url of safeBrowsingUrlsOf(row, destinations)) {
+          addSafeBrowsingCandidate(safeBrowsingWindow, row.id, url);
         }
       }
     }
@@ -479,19 +480,7 @@ async function scanSafeBrowsing(
         failed++;
         continue;
       }
-      for (const [url, threats] of result.threatsByUrl) {
-        for (const linkId of urls.get(url) ?? []) {
-          matches.push({
-            linkId,
-            source: "safe-browsing",
-            kind: "threat",
-            // The URL is part of the evidence, so a changed destination isn't covered by an
-            // earlier dismissal.
-            entry: `${url} (${threats.join(", ")})`,
-            host: "",
-          });
-        }
-      }
+      matches.push(...safeBrowsingMatches(urls, result.threatsByUrl));
     }
   }
 

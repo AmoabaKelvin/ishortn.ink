@@ -30,6 +30,8 @@ import {
   type RescanSource,
   type ExistingFlag,
   type ScanLink,
+  safeBrowsingMatches,
+  safeBrowsingUrlsOf,
   selectSafeBrowsingUrls,
   shortLinkMatches,
   withoutResolvedLinks,
@@ -478,6 +480,69 @@ describe("selectSafeBrowsingUrls", () => {
     const { urls, nextCursor } = select(4, 3);
     expect([...urls.keys()]).toEqual(["https://d.com", "https://a.com", "https://b.com"]);
     expect(nextCursor).toBe(2);
+  });
+});
+
+describe("Safe Browsing short URLs", () => {
+  const ownHosts = new Set([...PLATFORM, "go.acme.example"]);
+  const links = [
+    link(1, "https://f005.backblazeb2.com/file/randommms/index.html", "aSOVd6rjg"),
+    link(2, "https://example.com/menu", "menu", "go.acme.example"),
+    link(3, "mailto:hi@example.com", "mail"),
+    { id: 4, url: "https://example.com/page", alias: null, domain: "isht.ink" },
+  ];
+  const window = createSafeBrowsingWindow(0, 100);
+  for (const l of links) {
+    const destinations = l.id === 2 ? ["https://example.org/menu-uk"] : [];
+    for (const url of safeBrowsingUrlsOf(l, destinations))
+      addSafeBrowsingCandidate(window, l.id, url);
+  }
+  const { urls } = selectSafeBrowsingUrls(window);
+
+  /** Decisions for the links behind a listed short URL, with `paying` links on paid accounts. */
+  const decide = (listed: string, paying: ReadonlySet<number>) =>
+    flagPayingAccounts(
+      safeBrowsingMatches(urls, new Map([[listed, ["SOCIAL_ENGINEERING"]]])).flatMap(
+        (m) => decideMatch(m, ownHosts) ?? [],
+      ),
+      paying,
+    );
+
+  test("each link's short URL is a candidate next to its destinations, on every domain", () => {
+    expect([...urls]).toEqual([
+      ["https://f005.backblazeb2.com/file/randommms/index.html", [1]],
+      ["https://isht.ink/aSOVd6rjg", [1]],
+      ["https://example.com/menu", [2]],
+      ["https://example.org/menu-uk", [2]],
+      ["https://go.acme.example/menu", [2]],
+      ["https://isht.ink/mail", [3]],
+      ["https://example.com/page", [4]],
+    ]);
+  });
+
+  test("a listed short URL blocks a free account's link and names the short URL", () => {
+    expect(decide("https://isht.ink/aSOVd6rjg", new Set())).toEqual([
+      {
+        linkId: 1,
+        action: "block",
+        source: "safe-browsing",
+        reason: "phishing-rescan: safe-browsing",
+        details: "Safe Browsing threat: https://isht.ink/aSOVd6rjg (SOCIAL_ENGINEERING)",
+      },
+    ]);
+  });
+
+  test("a listed short URL only flags a paying account's link", () => {
+    expect(decide("https://go.acme.example/menu", new Set([2]))).toEqual([
+      {
+        linkId: 2,
+        action: "flag",
+        source: "safe-browsing",
+        reason: "phishing-rescan: safe-browsing",
+        details:
+          "Safe Browsing threat: https://go.acme.example/menu (SOCIAL_ENGINEERING) (paying account, review before blocking)",
+      },
+    ]);
   });
 });
 
