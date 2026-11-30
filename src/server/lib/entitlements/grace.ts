@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, gte, inArray, isNotNull, isNull, lt, lte, ne, or } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lt, lte, ne, or } from "drizzle-orm";
 
 import { planGraceSubject } from "@/emails/_components/plan-grace-subject";
 import {
@@ -71,10 +71,10 @@ const EMAIL_BATCH_SIZE = 100; // Resend's batch limit
 const LOOKUP_CHUNK = 1000;
 // Rows per relinkEndedSubscriptions call: about two minutes at its pace.
 export const RELINK_BATCH_SIZE = 200;
-// The daily reconcile re-links rows that ended within this window, in at most this many batches
-// (about six minutes), so it stays cheap and inside the scheduled run's 15-minute limit. Rows past
-// the last batch are checked again from the start the next day; older rows need the manual repair.
-const DAILY_RELINK_WINDOW_MS = 120 * DAY_MS;
+// The daily reconcile re-links ended rows in at most this many batches (about six minutes), so it
+// stays inside the scheduled run's 15-minute limit. It has no age window: rows downgraded by a past
+// bug kept their old subscription's months-old end date. Rows past the last batch are checked
+// again from the start the next day.
 export const DAILY_RELINK_MAX_BATCHES = 3;
 // Local statuses the daily reconcile checks with the provider: still paid, or retrying a renewal.
 const PROVIDER_CHECKED_STATUSES = ["active", "on_trial", ...FAILED_PAYMENT_STATUSES];
@@ -627,8 +627,7 @@ export async function relinkEndedSubscriptions(
     afterId = 0,
     limit = RELINK_BATCH_SIZE,
     now = new Date(),
-    endedAfter,
-  }: { afterId?: number; limit?: number; now?: Date; endedAfter?: Date } = {},
+  }: { afterId?: number; limit?: number; now?: Date } = {},
   lookupCustomer: CustomerSubscriptionsLookup = lookupCustomerSubscriptions,
   paceMs = 500,
   alertDuplicate: typeof sendDuplicateSubscriptionAlert = sendDuplicateSubscriptionAlert,
@@ -645,13 +644,6 @@ export async function relinkEndedSubscriptions(
           eq(subscription.status, "expired"),
           and(eq(subscription.status, "cancelled"), lte(subscription.endsAt, now)),
         ),
-        // A row expired without an end date falls back to the provider's last update.
-        endedAfter
-          ? or(
-              gte(subscription.endsAt, endedAfter),
-              and(isNull(subscription.endsAt), gte(subscription.providerUpdatedAt, endedAfter)),
-            )
-          : undefined,
       ),
     )
     .orderBy(asc(subscription.id))
@@ -676,26 +668,21 @@ export async function relinkEndedSubscriptions(
 }
 
 /**
- * The daily reconcile's re-link pass: relinkEndedSubscriptions over rows that ended within the
- * last 120 days, batch after batch until done or DAILY_RELINK_MAX_BATCHES have run. Idempotent,
- * so a run cut short simply starts over the next day. Returns the re-linked user ids.
+ * The daily reconcile's re-link pass: relinkEndedSubscriptions over every ended row, batch after
+ * batch until done or DAILY_RELINK_MAX_BATCHES have run. Idempotent, so a run cut short simply
+ * starts over the next day. Returns the re-linked user ids.
  */
-export async function relinkRecentlyEndedSubscriptions(
+export async function relinkEndedSubscriptionsDaily(
   now = new Date(),
   lookupCustomer: CustomerSubscriptionsLookup = lookupCustomerSubscriptions,
   { limit = RELINK_BATCH_SIZE, maxBatches = DAILY_RELINK_MAX_BATCHES, paceMs = 500 } = {},
 ): Promise<string[]> {
-  const endedAfter = new Date(now.getTime() - DAILY_RELINK_WINDOW_MS);
   const relinkedUserIds: string[] = [];
   let checked = 0;
   let batches = 0;
   let afterId: number | null = 0;
   while (afterId !== null && batches < maxBatches) {
-    const batch = await relinkEndedSubscriptions(
-      { afterId, limit, now, endedAfter },
-      lookupCustomer,
-      paceMs,
-    );
+    const batch = await relinkEndedSubscriptions({ afterId, limit, now }, lookupCustomer, paceMs);
     batches++;
     checked += batch.checked;
     relinkedUserIds.push(...batch.relinkedUserIds);
@@ -703,7 +690,7 @@ export async function relinkRecentlyEndedSubscriptions(
   }
   log.info(
     { batches, checked, relinked: relinkedUserIds.length, relinkedUserIds, complete: !afterId },
-    "daily re-link of recently ended subscriptions complete",
+    "daily re-link of ended subscriptions complete",
   );
   return relinkedUserIds;
 }
@@ -805,7 +792,7 @@ export async function reconcileEntitlements(
   );
   //    Rows downgraded earlier while the customer kept paying on a newer Lemon
   //    Squeezy subscription are moved onto it.
-  result.relinkedUserIds = await relinkRecentlyEndedSubscriptions(now, lookupCustomer, {
+  result.relinkedUserIds = await relinkEndedSubscriptionsDaily(now, lookupCustomer, {
     paceMs: relinkPaceMs,
   });
 
