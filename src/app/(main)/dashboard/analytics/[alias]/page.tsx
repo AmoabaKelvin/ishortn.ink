@@ -1,4 +1,10 @@
-import { IconClick, IconShieldCheck, IconShieldHalf, IconUsers } from "@tabler/icons-react";
+import {
+  IconClick,
+  IconShieldCheck,
+  IconShieldHalf,
+  IconUserCheck,
+  IconUsers,
+} from "@tabler/icons-react";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 
@@ -8,6 +14,7 @@ import {
   mergeArchivedClicks,
   parseCustomRange,
 } from "@/lib/core/analytics";
+import { HUMAN_CLICKS_DESCRIPTION } from "@/lib/core/analytics/automation";
 import { cn } from "@/lib/utils";
 import { analyticsRangeEnum } from "@/server/api/routers/link/link.input";
 import { isNotFoundError } from "@/trpc/errors";
@@ -94,6 +101,7 @@ export default async function LinkAnalyticsPage(props: LinksAnalyticsPageProps) 
     geoRules,
     previous,
     archived,
+    automatedClicks,
     hiddenClicks,
     destinationDown,
     domain,
@@ -105,10 +113,13 @@ export default async function LinkAnalyticsPage(props: LinksAnalyticsPageProps) 
   const aggregatedVisits = aggregateVisits(totalVisits, uniqueVisits, window.granularity);
   const series = fillClickSeries(mergeArchivedClicks(aggregatedVisits, archived), window);
   const totalClicks = totalVisits.length + archived.clicks;
+  // Archived days have no automated split, so they count as human, as in the total.
+  const humanClicks = totalClicks - automatedClicks;
   const uniqueClicks = uniqueVisits.length + archived.uniqueClicks;
   const countryData = aggregatedVisits.clicksPerCountry;
   const verifiedVisits = aggregatedVisits.verifiedClicks;
 
+  const humanGrowth = percentGrowth(humanClicks, previous?.human);
   const totalGrowth = percentGrowth(totalClicks, previous?.total);
   const uniqueGrowth = percentGrowth(uniqueClicks, previous?.unique);
   const verifiedGrowth = percentGrowth(verifiedVisits, previous?.verified);
@@ -150,15 +161,23 @@ export default async function LinkAnalyticsPage(props: LinksAnalyticsPageProps) 
       </div>
 
       <RangePendingContent>
-        {/* quick info cards */}
+        {/* quick info cards: Human clicks leads, full width on phones */}
         <div
           className={cn(
             "mt-6 grid grid-cols-2 gap-3 md:mt-8 md:gap-4",
-            verifiedVisits > 0 ? "md:grid-cols-4" : "md:grid-cols-2",
+            verifiedVisits > 0 ? "lg:grid-cols-5" : "md:grid-cols-3",
           )}
         >
           <QuickInfoCard
-            title="Total Visits"
+            title="Human Clicks"
+            value={humanClicks.toLocaleString()}
+            icon={<IconUserCheck size={14} stroke={1.5} />}
+            growth={humanGrowth}
+            description={HUMAN_CLICKS_DESCRIPTION}
+            className={cn("col-span-2", verifiedVisits > 0 ? "lg:col-span-1" : "md:col-span-1")}
+          />
+          <QuickInfoCard
+            title="All Clicks"
             value={totalClicks.toLocaleString()}
             icon={<IconClick size={14} stroke={1.5} />}
             growth={totalGrowth}

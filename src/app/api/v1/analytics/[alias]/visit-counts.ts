@@ -4,6 +4,7 @@ import { z } from "zod";
 import { formatReferrerLabel } from "@/lib/core/analytics/referrer";
 import { db } from "@/server/db";
 import { linkVisit, uniqueLinkVisit } from "@/server/db/schema";
+import { automatedVisitSql } from "@/server/lib/automated-visits";
 
 import type { SQL } from "drizzle-orm";
 import type { AnyMySqlColumn } from "drizzle-orm/mysql-core";
@@ -28,6 +29,7 @@ const visitCountRow = z.object({
   k: z.string(),
   n: z.coerce.number(),
   v: z.coerce.number(),
+  a: z.coerce.number(),
 });
 
 export type VisitCountRow = z.infer<typeof visitCountRow>;
@@ -50,11 +52,11 @@ export async function countVisits(linkId: number, from: Date | null): Promise<Vi
   const day = (column: AnyMySqlColumn) => sql`DATE_FORMAT(${column}, '%Y-%m-%d')`;
 
   const parts: SQL[] = [
-    sql`SELECT 'date' AS dim, ${day(linkVisit.createdAt)} AS k, COUNT(*) AS n, SUM(${linkVisit.verifiedAt} IS NOT NULL) AS v FROM ${linkVisit} WHERE ${visits} GROUP BY k`,
-    sql`SELECT 'unique' AS dim, ${day(uniqueLinkVisit.createdAt)} AS k, COUNT(*) AS n, 0 AS v FROM ${uniqueLinkVisit} WHERE ${uniqueVisits} GROUP BY k`,
+    sql`SELECT 'date' AS dim, ${day(linkVisit.createdAt)} AS k, COUNT(*) AS n, SUM(${linkVisit.verifiedAt} IS NOT NULL) AS v, COALESCE(SUM(${automatedVisitSql}), 0) AS a FROM ${linkVisit} WHERE ${visits} GROUP BY k`,
+    sql`SELECT 'unique' AS dim, ${day(uniqueLinkVisit.createdAt)} AS k, COUNT(*) AS n, 0 AS v, 0 AS a FROM ${uniqueLinkVisit} WHERE ${uniqueVisits} GROUP BY k`,
     ...Object.entries(BREAKDOWNS).map(
       ([dim, column]) =>
-        sql`SELECT ${dim} AS dim, ${column} AS k, COUNT(*) AS n, 0 AS v FROM ${linkVisit} WHERE ${visits} AND ${column} <> '' GROUP BY ${column}`,
+        sql`SELECT ${dim} AS dim, ${column} AS k, COUNT(*) AS n, 0 AS v, 0 AS a FROM ${linkVisit} WHERE ${visits} AND ${column} <> '' GROUP BY ${column}`,
     ),
   ];
 
@@ -69,7 +71,10 @@ export function foldVisitCounts(rows: VisitCountRow[]) {
   const result = {
     totalClicks: 0,
     verifiedClicks: 0,
+    // Clicks not labelled automated (automatedVisitSql).
+    humanClicks: 0,
     clicksPerDate: counts(),
+    humanClicksPerDate: counts(),
     uniqueClicksPerDate: counts(),
     verifiedClicksPerDate: counts(),
     clicksPerCountry: counts(),
@@ -86,6 +91,8 @@ export function foldVisitCounts(rows: VisitCountRow[]) {
     if (row.dim === "date") {
       result.totalClicks += row.n;
       result.clicksPerDate[row.k] = row.n;
+      result.humanClicks += row.n - row.a;
+      result.humanClicksPerDate[row.k] = row.n - row.a;
       if (row.v > 0) {
         result.verifiedClicks += row.v;
         result.verifiedClicksPerDate[row.k] = row.v;

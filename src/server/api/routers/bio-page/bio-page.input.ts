@@ -125,12 +125,12 @@ export const listSubscribersSchema = z.object({
 
 export const subscriberIdSchema = z.object({ id: z.number() });
 
-// Public signup form. `website` is a honeypot: hidden from people, filled by bots.
+// Public signup form. `company_url_hp` is a honeypot: hidden from people, filled by bots.
 export const subscribeSchema = z.object({
   blockId: z.number().int().positive(),
   email: z.string().max(1000),
   consent: z.boolean().optional(),
-  website: z.string().max(1000).optional(),
+  company_url_hp: z.string().max(1000).optional(),
 });
 
 export type BioEditorBlockType = z.infer<typeof bioBlockTypeSchema>;
@@ -142,3 +142,19 @@ export type ReorderBlocksInput = z.infer<typeof reorderBlocksSchema>;
 export type ListSubscribersInput = z.infer<typeof listSubscribersSchema>;
 export type SubscribeInput = z.infer<typeof subscribeSchema>;
 export type BioThemeInput = z.infer<typeof bioThemeSchema>;
+
+export const importLinktreeSchema = z.object({ url: z.string().trim().min(1).max(2048) });
+export type ImportLinktreeInput = z.infer<typeof importLinktreeSchema>;
+
+// Every link is safety-scanned before the page is saved, so one import takes a bounded number.
+export const MAX_IMPORTED_LINKS = 100;
+
+export const createBioPageFromImportSchema = createBioPageSchema.extend({
+  avatar: z.string().startsWith("data:image/").nullish(), // the data URL importLinktree returns
+  socials: z.array(bioSocialLinkSchema).max(20),
+  socialsFirst: z.boolean(),
+  links: z
+    .array(z.object({ label: z.string().max(255), url: z.string().trim().min(1).max(2048) }))
+    .max(MAX_IMPORTED_LINKS),
+});
+export type CreateBioPageFromImportInput = z.infer<typeof createBioPageFromImportSchema>;

@@ -106,11 +106,15 @@ describe("solution copy", () => {
   });
 
   // A mistyped blog slug would hide the link forever instead of failing.
-  it("links only to existing docs pages, blog posts, comparison pages, the QR code generator and customer stories", () => {
+  it("links only to existing docs pages, blog posts, comparison pages, the QR code generators and customer stories", () => {
     const docs = new Set([
       ...DOCS_PAGES.map((page) => docsHref(page.slug)),
       ...Object.values(competitors).map((competitor) => `/compare/${competitor.slug}`),
       "/qr-code-generator",
+      "/qr-code-generator/vcard",
+      "/qr-code-generator/wifi",
+      "/qr-code-generator/multiple-links",
+      "/qr-code-generator/bulk",
       "/whatsapp-link-generator",
       "/customers/airo",
     ]);

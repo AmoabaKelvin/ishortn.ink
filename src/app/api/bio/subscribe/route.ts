@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { env } from "@/env.mjs";
 import { getClientIp } from "@/lib/platform";
 import { hashIp } from "@/lib/utils/ip-hash";
 import { subscribeSchema } from "@/server/api/routers/bio-page/bio-page.input";
@@ -16,7 +17,7 @@ export async function POST(request: Request) {
   if (!input.success) return respond({ ok: false, error: "Enter a valid email address." }, 400);
 
   const result = await subscribeToBioPage(db, input.data, {
-    ipHash: hashIp(getClientIp(request.headers) ?? "unknown"),
+    ipHash: hashIp(getClientIp(request.headers) ?? "unknown", env.IP_HASH_SECRET),
   });
   if (result.ok) return respond({ ok: true }, 200);
   return respond(

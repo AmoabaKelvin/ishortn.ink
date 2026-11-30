@@ -3,6 +3,7 @@ import {
   createCheckout,
   getCustomer,
   getSubscription,
+  listSubscriptionInvoices,
   updateSubscription,
 } from "@lemonsqueezy/lemonsqueezy.js";
 import { TRPCError } from "@trpc/server";
@@ -10,7 +11,7 @@ import { and, eq, isNull, lt, or } from "drizzle-orm";
 
 import { env } from "@/env.mjs";
 import { checkoutCustomData, checkoutEventProperties } from "@/lib/billing/attribution";
-import { billingPlanMode } from "@/lib/billing/entitlements";
+import { billingPlanMode, unpaidRecoveryPlan, updatePaymentPath } from "@/lib/billing/entitlements";
 import { planChangeDiscount, promoFirstPaymentAt } from "@/lib/billing/first-year-discount";
 import { STALE_BILLING_MESSAGE } from "@/lib/billing/plan-change-copy";
 import {
@@ -43,10 +44,12 @@ import {
   downgradeWithFeedbackInput,
   pauseSubscriptionInput,
   previewPlanChangeInput,
+  subscriptionInvoicesInput,
 } from "./lemonsqueezy.input";
 import { createPaddleCheckout } from "./paddle-checkout";
 import {
   createCheckoutWithPromoFallback,
+  INVOICES_PAGE_SIZE,
   lemonSqueezyPromoRejected,
   paddleErrorToClient,
   paddlePreviewCharge,
@@ -54,6 +57,7 @@ import {
   pauseUpdate,
   providerErrorToClient,
   resumeUpdate,
+  toInvoicePage,
 } from "./utils";
 
 import type { ProtectedTRPCContext } from "../../trpc";
@@ -646,6 +650,25 @@ export const createLemonsqueezyRouter = (deps: BillingDeps = defaultBillingDeps)
           });
         }
 
+        // An unpaid subscription is restored by updating its card; the customer can still ask
+        // for a new subscription explicitly when the card can't be fixed.
+        const recoveryPlan = unpaidRecoveryPlan(userSubscription);
+        if (recoveryPlan && !input.newSubscription) {
+          void runBackgroundTask(
+            recordCheckoutStart(
+              {
+                userId,
+                plan: recoveryPlan,
+                interval: subscriptionInterval(userSubscription),
+                source: "unpaid_recovery",
+                provider: "lemonsqueezy",
+              },
+              ctx.db,
+            ),
+          );
+          return { status: "redirect" as const, url: updatePaymentPath("pricing_unpaid") };
+        }
+
         if (mode === "update" && isPaddleRow(userSubscription)) {
           const { client, config } = requirePaddle(deps, userId);
           const providerSubscriptionId = userSubscription.providerSubscriptionId;
@@ -915,10 +938,33 @@ export const createLemonsqueezyRouter = (deps: BillingDeps = defaultBillingDeps)
       async ({ ctx }) => (await findLatestCheckoutStart(ctx)) ?? null,
     ),
 
+    // The subscription's invoices, newest first, for Settings → Billing. Listed in-app so the
+    // Lemon Squeezy customer portal (which has its own cancel button) isn't needed for them.
+    subscriptionInvoices: protectedProcedure
+      .input(subscriptionInvoicesInput)
+      .query(async ({ ctx, input }) => {
+        const userSubscription = await getUserSubscription(ctx);
+        const subscriptionId = isPaddleRow(userSubscription)
+          ? null
+          : userSubscription?.subscriptionId;
+        if (!subscriptionId || subscriptionId <= 0) return { invoices: [], nextCursor: null };
+
+        configureLemonSqueezy();
+        const result = await listSubscriptionInvoices({
+          filter: { subscriptionId },
+          page: { number: input.cursor ?? 1, size: INVOICES_PAGE_SIZE },
+        });
+        if (result.error) {
+          throw providerError("list invoices", result, { userId: ctx.auth.userId, subscriptionId });
+        }
+        return toInvoicePage(result.data, subscriptionId);
+      }),
+
     // The subscription's update-payment-method page. Lemon Squeezy signs this URL
     // and it expires, so it is fetched fresh on every visit instead of stored.
-    // Falls back to the customer portal like subscriptionDetails (Settings →
-    // Billing); null when neither is available.
+    // Only a row without a subscription id falls back to the customer portal: the
+    // portal has its own cancel button, which skips the in-app cancel flow.
+    // Null when neither is available.
     updatePaymentMethodUrl: protectedProcedure.query(async ({ ctx }) => {
       const userSubscription = await getUserSubscription(ctx);
 
@@ -948,14 +994,8 @@ export const createLemonsqueezyRouter = (deps: BillingDeps = defaultBillingDeps)
         configureLemonSqueezy();
         if (subscriptionId && subscriptionId > 0) {
           const providerSub = await getSubscription(subscriptionId);
-          const url = providerSub.data?.data.attributes.urls.update_payment_method;
-          if (url) return url;
-          if (providerSub.error) {
-            log.warn(
-              { err: providerSub.error, userId: ctx.auth.userId, subscriptionId },
-              "failed to fetch update-payment-method url; trying customer portal",
-            );
-          }
+          if (providerSub.error) throw providerSub.error;
+          return providerSub.data.data.attributes.urls.update_payment_method ?? null;
         }
         if (customerId && customerId > 0) {
           const customer = await getCustomer(customerId);

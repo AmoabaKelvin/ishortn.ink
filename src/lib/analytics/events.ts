@@ -38,7 +38,13 @@ export const POSTHOG_EVENTS = {
 
   // QR Code events
   QR_CODE_CREATED: "qr_code_created",
+  // `format`: png, svg, pdf or zip; PDF downloads also send `frame` (the "Scan me" frame was on).
   QR_CODE_DOWNLOADED: "qr_code_downloaded",
+
+  // Bio page import (create-bio-page-dialog.tsx); `source` names the service (linktree)
+  BIO_IMPORT_STARTED: "bio_import_started",
+  BIO_IMPORT_COMPLETED: "bio_import_completed",
+  BIO_IMPORT_FAILED: "bio_import_failed",
 
   // Folder events
   FOLDER_CREATED: "folder_created",
@@ -70,6 +76,10 @@ export const POSTHOG_EVENTS = {
   EXTENSION_PROMPT_SHOWN: "extension_prompt_shown",
   EXTENSION_PROMPT_CLICKED: "extension_prompt_clicked",
   EXTENSION_PROMPT_DISMISSED: "extension_prompt_dismissed",
+
+  // Free tools on the marketing site; `tool` names the tool, no user input in properties
+  FREE_TOOL_USED: "free_tool_used",
+  FREE_TOOL_SIGNUP_CLICKED: "free_tool_signup_clicked",
 
   // Clerk replaced the sign-up/sign-in placeholder (auth-form-ready.tsx)
   AUTH_FORM_READY: "auth_form_ready",

@@ -1,5 +1,6 @@
 import { IconBrandWhatsapp } from "@tabler/icons-react";
 
+import { ViewfinderMark } from "@/components/viewfinder-mark";
 import { getBioReferralUrl } from "@/lib/attribution/referral";
 import { cn } from "@/lib/utils";
 
@@ -188,10 +189,22 @@ export function BioRenderer({
             target="_blank"
             // No noreferrer: the referrer host is part of the visit's attribution.
             rel="noopener"
-            className="mt-10 text-xs underline-offset-4 hover:underline"
-            style={{ color: t.mutedColor }}
+            className="group relative mt-10 inline-flex min-h-11 items-center justify-center gap-2 overflow-hidden border px-4 text-xs font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+            style={{
+              color: t.textColor,
+              // Text keeps the full theme colour for contrast; only the outline is faded, so the
+              // credit stays quieter than the page's own link blocks.
+              borderColor: `color-mix(in srgb, ${t.textColor} 25%, transparent)`,
+              borderRadius: t.buttonRadius,
+              outlineColor: t.textColor,
+            }}
           >
-            Made with iShortn · Create your own
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 bg-current opacity-5 group-hover:opacity-10 motion-safe:transition-opacity"
+            />
+            <ViewfinderMark className="relative h-4 w-4 shrink-0" />
+            <span className="relative">Create your free bio page</span>
           </a>
         )}
       </div>

@@ -44,6 +44,7 @@ import { requiredPlanForLimit } from "@/lib/billing/required-plan";
 import { nextPlanFor } from "@/lib/billing/upgrade";
 import { DEFAULT_PLATFORM_DOMAIN, PLATFORM_DOMAINS } from "@/lib/constants/domains";
 import { generateQRCode, defaultGeneratorState } from "@/lib/qr-generator";
+import { qrCodeFileName } from "@/lib/qr-generator/file-names";
 import {
   encodeStaticQrPayload,
   STATIC_PAYLOAD_LABELS,
@@ -63,7 +64,6 @@ import {
   checkIfUserCanCreateMoreQRCodes,
   emptyStaticFormValues,
   emptyVCardFormValues,
-  qrCodeFileName,
   qrCodeStyleFrom,
   saveBlob,
   saveSvg,
@@ -73,6 +73,7 @@ import {
   validateVCardForm,
 } from "../utils";
 import QRAdvancedCustomization from "./_components/qr-advanced-customization";
+import { destinationFromSearch } from "./utils";
 
 import type { StaticFormValues, VCardFormValues } from "../utils";
 import type { QRCodeGeneratorState } from "@/lib/qr-generator";
@@ -126,7 +127,10 @@ function QRCodeCreationPage() {
   const qrCodeDeleteMutation = api.qrCode.delete.useMutation();
 
   const [qrCodeTitle, setQRCodeTitle] = useState<string>("");
-  const [destinationUrl, setDestinationUrl] = useState<string>("");
+  // `?url=` prefills the link destination (the bio page QR dialog links here with the page URL).
+  const [destinationUrl, setDestinationUrl] = useState<string>(
+    () => destinationFromSearch(searchParams.get("url")) ?? "",
+  );
   const [selectedDomain, setSelectedDomain] = useState<string>(DEFAULT_PLATFORM_DOMAIN);
   const [downloadFormat, setDownloadFormat] = useState<"png" | "svg">("png");
   // `?type=vcard` (or any other type) opens the form on that type, for links from elsewhere.

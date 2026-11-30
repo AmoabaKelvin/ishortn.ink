@@ -62,9 +62,11 @@ print(f"{stats['totalClicks']} clicks")
 | Field | Type | Description |
 | --- | --- | --- |
 | `totalClicks` | number | All clicks in `window`, including clicks older than raw-data retention. |
+| `humanClicks` | number | Clicks from browsers and apps: `totalClicks` without requests from scripts, HTTP clients and headless browsers. |
 | `verifiedClicks` | number | Clicks confirmed to come from a real browser. Counted only while [verified clicks](/docs/short-links#verified-clicks) are on. |
 | `clicksPerDate` | object | Clicks per UTC day, keyed `YYYY-MM-DD`, oldest first. |
 | `uniqueClicksPerDate` | object | New unique visitors per UTC day, keyed `YYYY-MM-DD`, oldest first. |
+| `humanClicksPerDate` | object | Human clicks per UTC day, keyed `YYYY-MM-DD`, oldest first. |
 | `verifiedClicksPerDate` | object | Verified clicks per UTC day. |
 | `clicksPerCountry` | object | Clicks per country name, such as `Ghana`. |
 | `clicksPerCity` | object | Clicks per city name. |
@@ -76,11 +78,12 @@ print(f"{stats['totalClicks']} clicks")
 | `clicksPerReferrer` | object | Clicks per source, such as `Direct`, `Twitter` or `instagram.com`. Visits without a referrer count as `Direct`. |
 | `window` | object | The date range the numbers cover. `days` is the plan's range in days, or `null` for all time. `from` is the start (ISO 8601), or `null` for all time. `to` is the time of the request. |
 
-Every number covers only clicks inside `window`. Raw click data is kept for a limited time on Free and Pro (see [Analytics](/docs/analytics#how-long-data-is-kept)). After that, each day is kept as a daily total. `totalClicks`, `clicksPerDate` and `uniqueClicksPerDate` include those daily totals. The breakdowns and the verified counts cover only the clicks whose raw data is still kept.
+Every number covers only clicks inside `window`. Raw click data is kept for a limited time on Free and Pro (see [Analytics](/docs/analytics#how-long-data-is-kept)). After that, each day is kept as a daily total. `totalClicks`, `humanClicks`, `clicksPerDate`, `humanClicksPerDate` and `uniqueClicksPerDate` include those daily totals; daily totals have no human/automated split, so their clicks count toward both. The breakdowns and the verified counts cover only the clicks whose raw data is still kept.
 
 ```json
 {
   "totalClicks": 1284,
+  "humanClicks": 1201,
   "verifiedClicks": 1102,
   "clicksPerDate": {
     "2026-11-18": 402,

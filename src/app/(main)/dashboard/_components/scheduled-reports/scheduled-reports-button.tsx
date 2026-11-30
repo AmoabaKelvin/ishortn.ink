@@ -4,11 +4,15 @@ import { IconMail } from "@tabler/icons-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { EMAIL_REPORT_HASH } from "@/lib/try-this";
 import { cn } from "@/lib/utils";
 
+import { useHashRequest } from "../links/link-card/use-hash-request";
 import { ScheduledReportsDialog } from "./scheduled-reports-dialog";
 
 import type { ScheduledReportTarget } from "./scheduled-reports-dialog";
+
+const isEmailReportHash = (hash: string) => (hash === EMAIL_REPORT_HASH ? true : null);
 
 /** "Email report" on a link's analytics, a folder or a campaign; opens the schedules dialog. */
 export function ScheduledReportsButton({
@@ -16,6 +20,9 @@ export function ScheduledReportsButton({
   ...target
 }: ScheduledReportTarget & { className?: string }) {
   const [open, setOpen] = useState(false);
+
+  // The weekly summary's "Schedule a report" button arrives here with this fragment.
+  useHashRequest(isEmailReportHash, setOpen);
 
   return (
     <>

@@ -3,6 +3,7 @@ title: "How to Add Multiple Links to Your Instagram Bio (2026)"
 seoTitle: "How to Add Multiple Links to Your Instagram Bio"
 description: "Instagram lets you add up to 5 links to your bio for free, or 20 with a paid Meta One plan. How to add them, and what to use when you need more links or want to see which ones get tapped."
 date: "2026-11-28"
+updated: "2026-11-29"
 author: "Kelvin Amoaba"
 tags: ["instagram", "link in bio", "creators", "small business", "guide"]
 published: true
@@ -74,7 +75,7 @@ If you want a page and click tracking in the same place, iShortn has bio pages o
 - Up to 3 link buttons
 - Headings, text, dividers, an email button and a block of social icons for Instagram, TikTok, YouTube and other platforms. None of these count toward the 3 link buttons.
 - A view count, unique visitors, clicks for each button and click-through rate for the page
-- A QR code for the page that you can download and print on packaging, flyers or a counter sign
+- A QR code for the page that you can download and print on packaging, flyers or a counter sign (see [one QR code for multiple links](/qr-code-generator/multiple-links))
 - A "Made with iShortn" badge and the preset themes
 
 Link buttons on a free bio page don't use up your 30 links a month.

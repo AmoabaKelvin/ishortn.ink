@@ -639,6 +639,40 @@ export function capBlocks(decisions: RescanDecision[], maxBlocks: number): Resca
   });
 }
 
+const isHttpUrl = (url: string) => /^https?:\/\//i.test(url);
+
+/**
+ * The URLs of a link that Safe Browsing checks: its destination, its geo rule destinations and its
+ * own short URL. Safe Browsing can list a short URL without the page behind it (a destination that
+ * has since gone 404 or was never crawled), and listed short URLs hurt the whole short domain.
+ */
+export function safeBrowsingUrlsOf(link: ScanLink, destinations: string[]): string[] {
+  const urls = [link.url, ...destinations].filter((url): url is string =>
+    Boolean(url && isHttpUrl(url)),
+  );
+  const host = normalizeHost(link.domain);
+  if (host && link.alias) urls.push(`https://${host}/${link.alias}`);
+  return urls;
+}
+
+/** Threat matches for every link behind a URL Safe Browsing listed. */
+export function safeBrowsingMatches(
+  urls: ReadonlyMap<string, number[]>,
+  threatsByUrl: ReadonlyMap<string, string[]>,
+): RescanMatch[] {
+  return [...threatsByUrl].flatMap(([url, threats]) =>
+    (urls.get(url) ?? []).map((linkId) => ({
+      linkId,
+      source: "safe-browsing" as const,
+      kind: "threat" as const,
+      // The URL is part of the evidence, so a changed destination isn't covered by an earlier
+      // dismissal, and a short URL match names the short URL.
+      entry: `${url} (${threats.join(", ")})`,
+      host: "",
+    })),
+  );
+}
+
 type WindowPart = { urls: Map<string, number[]>; lastId: number; full: boolean };
 
 /**

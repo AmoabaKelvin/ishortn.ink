@@ -69,4 +69,27 @@ describe("footer", () => {
     expect(anchor).toContain('hrefLang="pt-BR"');
     expect(anchor).toContain('lang="pt-BR"');
   });
+
+  it("links the tool directories with followed, lazy, sized badges when listedOn", () => {
+    const html = render(<Footer listedOn />);
+    expect(hrefs(html)).toContain("https://twelve.tools");
+    expect(hrefs(html)).toContain("https://nologin.tools");
+    for (const site of ["twelve.tools", "nologin.tools"]) {
+      const anchor = html.match(new RegExp(`<a [^>]*href="https://${site}"[^>]*>`))?.[0];
+      expect(anchor).not.toContain("nofollow");
+    }
+    const badges = html.match(/<img [^>]*>/g) ?? [];
+    expect(badges).toHaveLength(2);
+    for (const badge of badges) {
+      expect(badge).toContain('loading="lazy"');
+      expect(badge).toMatch(/width="\d+"/);
+      expect(badge).toMatch(/height="\d+"/);
+    }
+  });
+
+  it("leaves the directory row off by default", () => {
+    const html = render(<Footer />);
+    expect(html).not.toContain("twelve.tools");
+    expect(html).not.toContain("nologin.tools");
+  });
 });

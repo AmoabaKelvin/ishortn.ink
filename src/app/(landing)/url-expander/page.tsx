@@ -164,6 +164,9 @@ export default function UrlExpanderPage() {
           <ButtonLink variant="soft" href="/utm-builder">
             UTM builder
           </ButtonLink>
+          <ButtonLink variant="soft" href="/link-tracker">
+            Link tracker
+          </ButtonLink>
           <ButtonLink variant="soft" href="/abuse">
             Report a dangerous link
           </ButtonLink>
@@ -184,7 +187,7 @@ export default function UrlExpanderPage() {
         primaryHref={Paths.Signup}
         primaryLabel="Create a free account"
       />
-      <Footer />
+      <Footer listedOn />
     </main>
   );
 }

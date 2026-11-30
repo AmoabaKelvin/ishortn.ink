@@ -43,6 +43,7 @@ const promoPaused = transactional("promo_paused");
 const planGrace = transactional("plan_grace");
 const domainReminder = transactional("domain_reminder");
 const apiAccessSunset = transactional("api_access_sunset");
+const scheduledReport = transactional("scheduled_report");
 
 const pricing = (plan: UpgradePlan, source: string) =>
   `/dashboard/pricing?highlight=${plan}&source=${source}`;
@@ -65,6 +66,21 @@ export const EMAIL_LINKS = {
   },
   weeklySummary: {
     analytics: weeklySummary("analytics", "e-weekly-analytics", "/dashboard/analytics/overview"),
+    // "Fix destination" adds an editLinkHash fragment; QR-code-only links are edited on the QR page.
+    fixLink: weeklySummary("fix_destination", "e-weekly-fix", "/dashboard"),
+    fixQrCode: weeklySummary("fix_qr_destination", "e-weekly-fix-qr", "/dashboard/qrcodes"),
+    proAlerts: weeklySummary("pro_alerts", "e-weekly-alerts", "/pricing"),
+    // "Try this" buttons; the dashboard reads the fragment each one adds (`src/lib/try-this.ts`).
+    tryThis: {
+      scheduledReport: weeklySummary("try_scheduled_report", "e-weekly-try-report", "/dashboard"),
+      bioPage: weeklySummary("try_bio_page", "e-weekly-try-bio", "/dashboard/bio-pages"),
+      linktreeImport: weeklySummary(
+        "try_linktree_import",
+        "e-weekly-try-ltree",
+        "/dashboard/bio-pages",
+      ),
+      qrPdf: weeklySummary("try_qr_pdf", "e-weekly-try-qrpdf", "/dashboard/qrcodes"),
+    },
     upgrade: {
       paused: weeklySummary("upgrade_paused", "e-weekly-paused", pricing("pro", "weekly_summary")),
       cap: weeklySummary("upgrade_cap", "e-weekly-cap", pricing("pro", "weekly_summary_cap")),
@@ -109,6 +125,10 @@ export const EMAIL_LINKS = {
   apiAccessSunset: {
     pricing: apiAccessSunset("pricing", "e-api-sunset-plans", "/pricing"),
   },
+  // Report recipients are often clients without an account, so the wordmark goes to the homepage.
+  scheduledReport: {
+    wordmark: scheduledReport("wordmark", "e-report-wordmark", "/"),
+  },
 } as const;
 
 export function emailLinkUrl(link: EmailLink): string {
@@ -120,7 +140,11 @@ export const ALL_EMAIL_LINKS: readonly EmailLink[] = [
   ...Object.values(EMAIL_LINKS.welcome),
   ...Object.values(EMAIL_LINKS.firstLinkNudge),
   EMAIL_LINKS.weeklySummary.analytics,
+  EMAIL_LINKS.weeklySummary.fixLink,
+  EMAIL_LINKS.weeklySummary.fixQrCode,
+  EMAIL_LINKS.weeklySummary.proAlerts,
   ...Object.values(EMAIL_LINKS.weeklySummary.upgrade),
+  ...Object.values(EMAIL_LINKS.weeklySummary.tryThis),
   ...Object.values(EMAIL_LINKS.upgradeNudge),
   ...Object.values(EMAIL_LINKS.eventUsage.pro),
   ...Object.values(EMAIL_LINKS.eventUsage.ultra),
@@ -128,4 +152,5 @@ export const ALL_EMAIL_LINKS: readonly EmailLink[] = [
   ...Object.values(EMAIL_LINKS.planGrace),
   ...Object.values(EMAIL_LINKS.domainReminder),
   ...Object.values(EMAIL_LINKS.apiAccessSunset),
+  ...Object.values(EMAIL_LINKS.scheduledReport),
 ];

@@ -54,6 +54,7 @@ const UPGRADE_REASONS = new Map(
     folder_move: "Folders are on {plan}",
     folders: "Folders are on {plan}",
     geo_rules: "Targeting rules are on {plan}",
+    linktree_import: "Every link from your Linktree is on {plan}",
     link_create: "More links each month are on {plan}",
     link_password: "Password-protected links are on {plan}",
     link_ready: "Custom domains and full click history are on {plan}",

@@ -12,7 +12,10 @@ import {
   pauseUpdate,
   providerErrorToClient,
   resumeUpdate,
+  toInvoicePage,
 } from "./utils";
+
+import type { InvoiceListResponse } from "./utils";
 
 describe("providerErrorToClient", () => {
   test("missing subscription maps to NOT_FOUND", () => {
@@ -227,5 +230,52 @@ describe("paddlePreviewCharge", () => {
     expect(paddlePreviewCharge({ immediate_transaction: null })).toEqual({ type: "prorated" });
     expect(paddlePreviewCharge(preview("6.09"))).toEqual({ type: "prorated" });
     expect(paddlePreviewCharge(preview(""))).toEqual({ type: "prorated" });
+  });
+});
+
+describe("toInvoicePage", () => {
+  const invoice = (id: string, subscriptionId: number): InvoiceListResponse["data"][number] => ({
+    id,
+    attributes: {
+      subscription_id: subscriptionId,
+      status: "paid",
+      status_formatted: "Paid",
+      refunded: false,
+      total_formatted: "$5.00",
+      urls: { invoice_url: `https://app.lemonsqueezy.com/my-orders/${id}/subscription-invoice` },
+      created_at: "2026-11-01T10:00:00.000000Z",
+    },
+  });
+  const response = (
+    data: InvoiceListResponse["data"],
+    currentPage: number,
+    lastPage: number,
+  ): InvoiceListResponse => ({ data, meta: { page: { currentPage, lastPage } } });
+
+  test("maps date, amount, status and download link", () => {
+    expect(toInvoicePage(response([invoice("11", 7)], 1, 1), 7)).toEqual({
+      invoices: [
+        {
+          id: "11",
+          createdAt: "2026-11-01T10:00:00.000000Z",
+          total: "$5.00",
+          status: "paid",
+          statusLabel: "Paid",
+          refunded: false,
+          invoiceUrl: "https://app.lemonsqueezy.com/my-orders/11/subscription-invoice",
+        },
+      ],
+      nextCursor: null,
+    });
+  });
+
+  test("drops invoices that belong to another subscription", () => {
+    const page = toInvoicePage(response([invoice("11", 7), invoice("12", 8)], 1, 1), 7);
+    expect(page.invoices.map((row) => row.id)).toEqual(["11"]);
+  });
+
+  test("points at the next page until the last one", () => {
+    expect(toInvoicePage(response([], 1, 3), 7).nextCursor).toBe(2);
+    expect(toInvoicePage(response([], 3, 3), 7).nextCursor).toBeNull();
   });
 });

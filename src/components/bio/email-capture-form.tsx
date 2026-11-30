@@ -58,7 +58,7 @@ export function EmailCaptureForm({
       const res = await fetch("/api/bio/subscribe", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ blockId, email, consent, website: honeypot }),
+        body: JSON.stringify({ blockId, email, consent, company_url_hp: honeypot }),
       });
       const body = subscribeResponseSchema.parse(await res.json().catch(() => null));
       if (res.ok && body.ok) return setStatus("done");
@@ -113,11 +113,11 @@ export function EmailCaptureForm({
           />
           {/* Honeypot: off-screen and skipped by keyboard and screen readers; bots fill it. */}
           <div aria-hidden="true" className="sr-only">
-            <label htmlFor={`${id}-website`}>Website</label>
+            <label htmlFor={`${id}-company-url-hp`}>Leave this field empty</label>
             <input
-              id={`${id}-website`}
+              id={`${id}-company-url-hp`}
               type="text"
-              name="website"
+              name="company_url_hp"
               tabIndex={-1}
               autoComplete="off"
               value={honeypot}

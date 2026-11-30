@@ -1,7 +1,8 @@
 "use client";
 
-import { IconAlertTriangle, IconLoader2 } from "@tabler/icons-react";
+import { IconAlertTriangle, IconLoader2, IconX } from "@tabler/icons-react";
 import { Link } from "next-view-transitions";
+import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,35 @@ type GraceNotice = RouterOutputs["subscriptions"]["entitlementNotice"];
 
 const GRACE_SOURCE = "plan_grace_banner";
 
+// The failed-payment notice after the grace has no end date, so it can be hidden for the session.
+const POST_GRACE_DISMISS_KEY = "ishortn:payment-recovery:dismissed";
+const POST_GRACE_DISMISS_EVENT = "ishortn:payment-recovery:dismiss";
+
+function subscribeDismissed(onChange: () => void) {
+  window.addEventListener(POST_GRACE_DISMISS_EVENT, onChange);
+  return () => window.removeEventListener(POST_GRACE_DISMISS_EVENT, onChange);
+}
+
+function readDismissed() {
+  try {
+    return window.sessionStorage.getItem(POST_GRACE_DISMISS_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+// Shown in the server render, so the notice doesn't shift the page in after hydration.
+const readDismissedOnServer = () => false;
+
+function dismissPostGrace() {
+  try {
+    window.sessionStorage.setItem(POST_GRACE_DISMISS_KEY, "1");
+  } catch {
+    // Storage can be unavailable (private mode); the notice then just stays.
+  }
+  window.dispatchEvent(new Event(POST_GRACE_DISMISS_EVENT));
+}
+
 // Grace periods end at an instant stored in UTC; render the day in UTC so server
 // and client output match.
 const formatDay = (date: Date) =>
@@ -25,8 +55,8 @@ const formatDay = (date: Date) =>
 
 /**
  * Plan grace-period and read-only-team notice shown above every dashboard page. With a `promo`
- * (`graceOfferPromo`: a lapsed account that would start a new checkout) it adds the offer and a
- * resubscribe button that opens the checkout with the promo code applied.
+ * (`graceOfferPromo`: a lapsed or over-plan account that would start a new checkout) it adds the
+ * offer, its code and a button that opens the checkout with the code applied.
  */
 export function PlanGraceBanner({
   initialNotice,
@@ -52,21 +82,22 @@ export function PlanGraceBanner({
   });
   // Re-checked against the live notice: a refetch can turn the lapse into a failed payment.
   const offerPlan =
-    promo &&
-    notice?.type === "account" &&
-    notice.reason === "lapsed" &&
-    notice.action === "upgrade" &&
-    notice.plan !== "free"
+    promo && notice?.type === "account" && notice.action === "upgrade" && notice.plan !== "free"
       ? notice.plan
       : null;
+  // A lapsed account had this plan; an over-plan one may never have paid for it.
+  const offerVerb =
+    notice?.type === "account" && notice.reason === "lapsed" ? "Resubscribe" : "Upgrade";
   useTrackUpgradeShown(GRACE_SOURCE, !!offerPlan, promo ? { promo: promo.code } : undefined);
   // Mirrors the branches below: the Upgrade link shows unless the notice asks for a payment
   // update, and on team notices only to the owner.
   const upgradeShown =
     !!notice && notice.action !== "update_payment" && (notice.type !== "team" || notice.isOwner);
   useTrackUpgradeShown(GRACE_SOURCE, upgradeShown && !offerPlan);
+  const dismissed = useSyncExternalStore(subscribeDismissed, readDismissed, readDismissedOnServer);
+  const graceEnded = notice?.type === "account" && notice.graceEnded;
 
-  if (!notice) return null;
+  if (!notice || (graceEnded && dismissed)) return null;
 
   let message: string;
   let showUpgrade = true;
@@ -87,14 +118,16 @@ export function PlanGraceBanner({
   } else {
     const plan = PLAN_NAMES[notice.plan];
     updatePayment = notice.action === "update_payment";
-    message = updatePayment
-      ? `Your last ${plan} payment didn't go through. Your ${plan} access ends on ${formatDay(notice.endsAt)} unless the payment method is updated.`
-      : notice.reason === "lapsed"
-        ? `Your ${plan} access ends on ${formatDay(notice.endsAt)}. After that, Free limits apply to new links and paid link settings.`
-        : `Some features you use need ${plan}. From ${formatDay(notice.endsAt)} they can't be added or changed.`;
+    message = notice.graceEnded
+      ? `Your ${plan} payment didn't go through, so your account is on Free. Update your card to restore ${plan}.`
+      : updatePayment
+        ? `Your last ${plan} payment didn't go through. Your ${plan} access ends on ${formatDay(notice.endsAt)} unless the payment method is updated.`
+        : notice.reason === "lapsed"
+          ? `Your ${plan} access ends on ${formatDay(notice.endsAt)}. After that, Free limits apply to new links and paid link settings.`
+          : `Some features you use need ${plan}. From ${formatDay(notice.endsAt)} they can't be added or changed.`;
   }
 
-  // The resubscribe button replaces the Upgrade link: pricing shows the grace plan as current.
+  // The checkout button replaces the Upgrade link: pricing shows a lapsed grace plan as current.
   if (offerPlan) showUpgrade = false;
   // Stays busy after success until the checkout page loads.
   const isOpening = resubscribe.isLoading || resubscribe.isSuccess;
@@ -110,20 +143,27 @@ export function PlanGraceBanner({
               {" "}
               &middot;{" "}
               <Link
-                href={updatePayment ? updatePaymentPath("banner") : "/dashboard/pricing"}
+                href={
+                  updatePayment
+                    ? updatePaymentPath(graceEnded ? "banner_post_grace" : "banner")
+                    : "/dashboard/pricing"
+                }
                 // The payment page fetches a signed Lemon Squeezy URL; don't run it on prefetch.
                 prefetch={updatePayment ? false : undefined}
                 onClick={updatePayment ? undefined : () => trackUpgradeClick(GRACE_SOURCE)}
                 className="font-medium underline underline-offset-2 hover:text-amber-800 dark:hover:text-amber-300"
               >
-                {updatePayment ? "Update payment method" : "Upgrade"}
+                {graceEnded ? "Update card" : updatePayment ? "Update payment method" : "Upgrade"}
               </Link>
             </>
           )}
         </p>
         {offerPlan && promo && (
           <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-            <p className="min-w-0 font-medium">{promoOfferLine(promo, PLAN_NAMES[offerPlan])}</p>
+            <p className="min-w-0">
+              <span className="font-medium">{promoOfferLine(promo, PLAN_NAMES[offerPlan])}</span>{" "}
+              Code <span className="font-semibold">{promo.code}</span>, applied at checkout.
+            </p>
             <Button
               size="sm"
               className="h-8 shrink-0 bg-blue-600 text-[12px] text-white hover:bg-blue-700"
@@ -139,11 +179,21 @@ export function PlanGraceBanner({
               }}
             >
               {isOpening && <IconLoader2 size={14} stroke={2} className="mr-1.5 animate-spin" />}
-              {isOpening ? "Opening checkout..." : `Resubscribe to ${PLAN_NAMES[offerPlan]}`}
+              {isOpening ? "Opening checkout..." : `${offerVerb} to ${PLAN_NAMES[offerPlan]}`}
             </Button>
           </div>
         )}
       </div>
+      {graceEnded && (
+        <button
+          type="button"
+          onClick={dismissPostGrace}
+          aria-label="Dismiss the failed payment notice"
+          className="-mr-1 shrink-0 rounded-md p-1 transition-colors hover:text-amber-800 dark:hover:text-amber-300"
+        >
+          <IconX size={14} stroke={1.5} />
+        </button>
+      )}
     </div>
   );
 }

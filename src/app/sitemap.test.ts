@@ -42,6 +42,28 @@ describe("sitemap", () => {
     expect(urls).toContain("https://ishortn.ink/url-expander");
   });
 
+  it("lists the bulk QR code generator", async () => {
+    const entry = (await entries()).find(
+      (e) => e.url === "https://ishortn.ink/qr-code-generator/bulk",
+    );
+    expect(entry?.priority).toBe(0.8);
+    expect(entry?.changeFrequency).toBe("monthly");
+  });
+
+  it("lists the QR code for multiple links page", async () => {
+    const entry = (await entries()).find(
+      (e) => e.url === "https://ishortn.ink/qr-code-generator/multiple-links",
+    );
+    expect(entry?.priority).toBe(0.8);
+    expect(entry?.changeFrequency).toBe("monthly");
+    expect(entry?.lastModified).toBe("2026-11-29");
+  });
+
+  it("lists the link tracker", async () => {
+    const urls = (await entries()).map((entry) => entry.url);
+    expect(urls).toContain("https://ishortn.ink/link-tracker");
+  });
+
   it("lists the open-source URL shortener page", async () => {
     const urls = (await entries()).map((entry) => entry.url);
     expect(urls).toContain("https://ishortn.ink/open-source-url-shortener");

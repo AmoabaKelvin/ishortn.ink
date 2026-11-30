@@ -11,8 +11,13 @@ const columns: { title: string; links: { label: string; href: string; lang?: str
     links: [
       { label: "Features", href: "/features" },
       { label: "QR code generator", href: "/qr-code-generator" },
+      { label: "QR code for multiple links", href: "/qr-code-generator/multiple-links" },
+      { label: "vCard QR code generator", href: "/qr-code-generator/vcard" },
+      { label: "Wi-Fi QR code generator", href: "/qr-code-generator/wifi" },
+      { label: "Bulk QR code generator", href: "/qr-code-generator/bulk" },
       { label: "UTM builder", href: "/utm-builder" },
       { label: "URL expander", href: "/url-expander" },
+      { label: "Link tracker", href: "/link-tracker" },
       { label: "Chrome extension", href: "/extension" },
       { label: "WhatsApp link generator", href: "/whatsapp-link-generator" },
       {
@@ -80,9 +85,29 @@ const socials: { label: string; href: string; icon: SiteIconName }[] = [
   { label: "Email support", href: "mailto:support@ishortn.ink", icon: "mail" },
 ];
 
+// Directories that list the free tools in exchange for a followed link back; both check for it.
+const listings = [
+  {
+    href: "https://twelve.tools",
+    src: "https://twelve.tools/badge0-white.svg",
+    alt: "Featured on Twelve Tools",
+    width: 119,
+    height: 32,
+  },
+  {
+    href: "https://nologin.tools",
+    src: "https://nologin.tools/badges/flat.svg",
+    alt: "NoLogin Verified",
+    title: "Verified by NoLoginTools.org",
+    width: 118,
+    height: 20,
+  },
+];
+
 const isExternal = (href: string) => href.startsWith("http") || href.startsWith("mailto:");
 
-export const Footer = () => {
+/** `listedOn` adds the directory badges; only the free no-signup tool pages pass it. */
+export const Footer = ({ listedOn = false }: { listedOn?: boolean }) => {
   return (
     <footer>
       <Section className="py-16 sm:py-20">
@@ -125,6 +150,36 @@ export const Footer = () => {
               </a>
               .
             </p>
+
+            {listedOn && (
+              <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2">
+                <p className="text-base text-neutral-600 sm:text-sm">Listed on</p>
+                <ul className="flex flex-wrap items-center gap-3">
+                  {listings.map((listing) => (
+                    <li key={listing.href}>
+                      <a
+                        href={listing.href}
+                        target="_blank"
+                        rel="noopener"
+                        title={listing.title}
+                        className="block rounded-lg"
+                      >
+                        {/* oxlint-disable-next-line nextjs/no-img-element -- third-party badge the directory checks for; the Worker has no image optimizer */}
+                        <img
+                          src={listing.src}
+                          alt={listing.alt}
+                          width={listing.width}
+                          height={listing.height}
+                          loading="lazy"
+                          decoding="async"
+                          className="block"
+                        />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
 
           <nav

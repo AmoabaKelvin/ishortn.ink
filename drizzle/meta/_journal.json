@@ -782,8 +782,22 @@
     {
       "idx": 111,
       "version": "5",
-      "when": 1795821136409,
-      "tag": "0111_first_justin_hammer",
+      "when": 1796034654179,
+      "tag": "0111_nasty_mephisto",
+      "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "5",
+      "when": 1796048686901,
+      "tag": "0112_natural_hellfire_club",
+      "breakpoints": true
+    },
+    {
+      "idx": 113,
+      "version": "5",
+      "when": 1796069956825,
+      "tag": "0113_melodic_thundra",
       "breakpoints": true
     }
   ]

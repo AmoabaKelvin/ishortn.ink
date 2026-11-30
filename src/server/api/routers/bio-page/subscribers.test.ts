@@ -131,7 +131,7 @@ describe.skipIf(!testDatabaseUrl)("bio page subscribers (MySQL)", () => {
     });
 
     test("a filled honeypot looks like success but stores nothing", async () => {
-      expect(await subscribe({ website: "https://spam.example" })).toEqual({ ok: true });
+      expect(await subscribe({ company_url_hp: "https://spam.example" })).toEqual({ ok: true });
       expect(await subscriberRows()).toHaveLength(0);
     });
 

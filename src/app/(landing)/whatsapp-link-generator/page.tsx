@@ -289,7 +289,7 @@ export default function WhatsAppLinkGeneratorPage() {
       <RelatedReading links={livePostLinks(["whatsapp-link-with-message"])} />
 
       <CTA />
-      <Footer />
+      <Footer listedOn />
     </main>
   );
 }

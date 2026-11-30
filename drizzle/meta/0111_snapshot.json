@@ -1,7 +1,7 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "96456b44-6989-469b-a8d1-bcc76bb588cb",
+  "id": "d88df7f6-8dfa-4986-8a14-89d257d4fd3f",
   "prevId": "91e60c9f-7ae3-4b60-83d3-5c84e38e2033",
   "tables": {
     "AccountDeletion": {
@@ -536,7 +536,7 @@
         },
         "blockType": {
           "name": "blockType",
-          "type": "enum('link','heading','text','social','divider','email','embed','image','email_capture')",
+          "type": "enum('link','heading','text','social','divider','email','embed','image')",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -1032,69 +1032,6 @@
           "columns": [
             "bioPageId",
             "date"
-          ]
-        }
-      },
-      "checkConstraint": {}
-    },
-    "BioSubscriber": {
-      "name": "BioSubscriber",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": true
-        },
-        "bioPageId": {
-          "name": "bioPageId",
-          "type": "int",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "email": {
-          "name": "email",
-          "type": "varchar(254)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "createdAt": {
-          "name": "createdAt",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(now())"
-        }
-      },
-      "indexes": {
-        "bioPageId_createdAt_idx": {
-          "name": "bioPageId_createdAt_idx",
-          "columns": [
-            "bioPageId",
-            "createdAt"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "BioSubscriber_id": {
-          "name": "BioSubscriber_id",
-          "columns": [
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {
-        "bio_subscriber_page_email_unique": {
-          "name": "bio_subscriber_page_email_unique",
-          "columns": [
-            "bioPageId",
-            "email"
           ]
         }
       },
@@ -5730,6 +5667,13 @@
           "type": "int",
           "primaryKey": false,
           "notNull": true,
+          "autoincrement": false
+        },
+        "tip": {
+          "name": "tip",
+          "type": "varchar(32)",
+          "primaryKey": false,
+          "notNull": false,
           "autoincrement": false
         },
         "sentAt": {

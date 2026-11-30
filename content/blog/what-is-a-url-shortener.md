@@ -2,7 +2,7 @@
 title: "What Is a URL Shortener and How Does It Work?"
 description: "A URL shortener maps a short code to a long URL and redirects visitors to it. How redirects work, 301 vs 302 vs 307, what gets tracked, custom domains, and the risks."
 date: "2026-03-08"
-updated: "2026-11-22"
+updated: "2026-11-28"
 tags: ["url shortener", "link management", "guide", "redirects"]
 published: true
 ---
@@ -85,7 +85,7 @@ A good shortener also filters out known bots and link-preview crawlers, so the p
 
 It can't see who the person is, and it can't see what they do after they land: whether they bought anything, read the page or bounced. For that, add UTM parameters to the destination so your own analytics such as GA4 or Plausible can attribute the visit. The free [UTM builder](/utm-builder) builds the tagged URL, and [how to track link clicks](/blog/how-to-track-link-clicks) explains which numbers are worth watching.
 
-On iShortn, the Free plan shows a 7-day analytics window. Pro and Ultra show a link's whole history. See [Analytics](/docs/analytics) for what each chart counts.
+On iShortn, the Free plan shows a 7-day analytics window. Pro and Ultra show a link's whole history. See [Analytics](/docs/analytics) for what each chart counts. To try it on one link, use the [link tracker](/link-tracker).
 
 ## Custom domains: short links on your own brand
 
@@ -126,7 +126,7 @@ The thing that makes short links tidy also makes them useful to scammers: you ca
 
 As a reader, before you click a short link from someone you don't know:
 
-- Preview it. Many shorteners show the destination if you change the URL slightly. On iShortn, add `!` to the end of the link (`isht.app/winter26!`) to see where it goes without being redirected or counted as a click. Unshortening sites such as [unshorten.it](https://unshorten.it) work across services.
+- Preview it. Many shorteners show the destination if you change the URL slightly. On iShortn, add `!` to the end of the link (`isht.app/winter26!`) to see where it goes without being redirected or counted as a click. For links from any other shortener, paste them into our free [URL expander](/url-expander), which lists every redirect and the final page and runs a Google Safe Browsing check.
 - Prefer links on a domain you recognise, which is another argument for branded links.
 
 As a shortener user, pick a service that scans destinations. iShortn checks every destination when a link is created or edited, including Google Safe Browsing and its own blocklists, and re-checks live links against threat feeds several times a day ([details](/docs/abuse#link-safety-checks)). No scanner catches everything. A brand-new phishing page can get through until a threat list picks it up.

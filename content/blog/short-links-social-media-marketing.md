@@ -125,7 +125,7 @@ Your audience sees a clean link. Your analytics platform receives the full UTM d
 
 Short links make it straightforward to run A/B tests on social media. Create two short links pointing to different landing pages (or the same page with different UTM content tags) and use each one in a separate post with different copy, creatives, or posting times.
 
-Compare the click data from each short link to determine which variation performs better. Because each link tracks independently, you get a clear, unambiguous signal without needing complex analytics setups.
+Compare the click data from each short link to determine which variation performs better. Because each link tracks independently, you get a clear, unambiguous signal without needing complex analytics setups. Give each test at least a week before you call it: in [our study of 368 short links](/blog/short-link-click-lifespan-study), the median link took four days to collect half of its first 60 days of clicks.
 
 ## Best Practices for Social Media Marketers
 

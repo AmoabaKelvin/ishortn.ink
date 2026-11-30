@@ -59,6 +59,12 @@ export const GET = withApiKey(
       ...aggregatedVisits,
       ...mergeArchivedClicks(aggregatedVisits, archived),
       totalClicks: aggregatedVisits.totalClicks + archived.clicks,
+      // Archived days have no automated split, so their clicks count as human, as in the dashboard.
+      humanClicks: aggregatedVisits.humanClicks + archived.clicks,
+      humanClicksPerDate: mergeArchivedClicks(
+        { clicksPerDate: aggregatedVisits.humanClicksPerDate },
+        archived,
+      ).clicksPerDate,
       window: {
         days: window.days,
         from: from?.toISOString() ?? null,

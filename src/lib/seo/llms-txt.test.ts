@@ -38,6 +38,24 @@ describe("buildLlmsTxt", () => {
     expect(body).not.toContain(`Pro at $${PLAN_PRICES_USD.pro} a month`);
   });
 
+  it("lists the free bulk QR code generator", () => {
+    expect(buildLlmsTxt()).toContain(
+      "- [Free bulk QR code generator: a CSV or list to a ZIP of PNG and SVG codes](https://ishortn.ink/qr-code-generator/bulk)",
+    );
+  });
+
+  it("lists the Integrately setup docs", () => {
+    expect(buildLlmsTxt()).toContain(
+      "- [Integrately (no-code automation) setup](https://ishortn.ink/docs/integrations/integrately)",
+    );
+  });
+
+  it("lists the QR code for multiple links page", () => {
+    expect(buildLlmsTxt()).toContain(
+      "- [QR code for multiple links: one code that opens a free page of your links](https://ishortn.ink/qr-code-generator/multiple-links)",
+    );
+  });
+
   it("lists only live blog posts under Guides", () => {
     const some = buildLlmsTxt({ isLive: (slug) => slug === "bitly-alternatives" });
     expect(some).toContain("- [Bitly alternatives](https://ishortn.ink/blog/bitly-alternatives)");

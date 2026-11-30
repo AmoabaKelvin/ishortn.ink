@@ -18,7 +18,11 @@ async function PricingPage() {
   // A paused subscriber resumes on the plan they hold instead of starting a new checkout.
   const isPaused = subscriptions.subscriptionMode === "resume" && subscription?.status === "paused";
   // The discount code only rides on new checkouts; plan changes for subscribers are not discounted.
-  const promo = subscriptions.subscriptionMode === "checkout" ? getActivePromo() : null;
+  // An unpaid subscriber is sent to restore their subscription at its own price instead.
+  const promo =
+    subscriptions.subscriptionMode === "checkout" && !subscriptions.unpaidRecoveryPlan
+      ? getActivePromo()
+      : null;
 
   return (
     <PricingCards
@@ -29,6 +33,7 @@ async function PricingPage() {
       promo={promo}
       subscription={subscription}
       planMode={subscriptions.planMode}
+      unpaidRecoveryPlan={subscriptions.unpaidRecoveryPlan}
     />
   );
 }

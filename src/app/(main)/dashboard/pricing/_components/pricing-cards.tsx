@@ -1,7 +1,8 @@
 "use client";
 
-import { IconTag } from "@tabler/icons-react";
+import { IconAlertTriangle, IconTag } from "@tabler/icons-react";
 import { Check, Loader2, Sparkles } from "lucide-react";
+import { Link } from "next-view-transitions";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -10,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { POSTHOG_EVENTS, trackEvent } from "@/lib/analytics/events";
 import { checkoutSource, readAttribution, utmTags } from "@/lib/billing/attribution";
+import { PLAN_NAMES } from "@/lib/billing/entitlements";
 import { STALE_BILLING_MESSAGE } from "@/lib/billing/plan-change-copy";
 import { PLAN_FEATURES } from "@/lib/billing/plan-features";
 import { getPlanCaps } from "@/lib/billing/plans";
@@ -43,6 +45,8 @@ type PricingCardsProps = {
   subscription: ComponentProps<typeof DowngradeFeedbackModal>["subscription"];
   /** `planMode` from subscriptions.get, sent with every change so a stale screen is refused. */
   planMode: Plan;
+  /** The plan of an `unpaid` subscription that a card update restores (subscriptions.get). */
+  unpaidRecoveryPlan: Plan | null;
 };
 
 type PricingPlanSpec = {
@@ -111,6 +115,7 @@ export function PricingCards({
   promo,
   subscription,
   planMode,
+  unpaidRecoveryPlan,
 }: PricingCardsProps) {
   const router = useRouter();
   const [isRefreshing, startRefresh] = useTransition();
@@ -178,31 +183,19 @@ export function PricingCards({
     },
   });
 
-  const getSubscriptionDetails = api.lemonsqueezy.subscriptionDetails.useMutation({
-    onSuccess: (urls) => {
-      if (urls.customer_portal) {
-        window.location.href = urls.customer_portal;
-      } else if (urls.update_payment_method) {
-        window.location.href = urls.update_payment_method;
-      }
-      setLoadingPlan(null);
-    },
-    onError: (error) => {
-      toast.error(error.message);
-      setLoadingPlan(null);
-    },
-  });
-
-  const runUpgrade = (plan: PaidPricingPlan) => {
+  // With an unpaid subscription the server sends this to the card update unless `newSubscription`.
+  const runUpgrade = (plan: PaidPricingPlan, newSubscription?: boolean) => {
     setLoadingPlan(plan.id);
     createCheckoutOrUpdateMutation.mutate({
       plan: plan.id,
       interval,
       displayedPlanMode: planMode,
+      newSubscription,
       source: checkoutSource(attribution),
       utm,
     });
   };
+  const openingNewSubscription = createCheckoutOrUpdateMutation.variables?.newSubscription === true;
 
   const requestUpgrade = (plan: PricingPlan, kind: "switch" | "upgrade") => {
     if (plan.id === "free") return;
@@ -215,11 +208,6 @@ export function PricingCards({
     }
     setPendingChange({ plan, kind });
     setConfirmOpen(true);
-  };
-
-  const handleManageSubscription = (planId: Plan) => {
-    setLoadingPlan(planId);
-    getSubscriptionDetails.mutate();
   };
 
   const handleDowngrade = (targetPlan: Plan) => {
@@ -291,6 +279,21 @@ export function PricingCards({
         <p className="mx-auto max-w-2xl rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-center text-[13px] text-amber-700 dark:border-amber-800 dark:bg-amber-500/10 dark:text-amber-400">
           Pro includes {PRO_EVENTS_LIMIT.toLocaleString()} tracked clicks a month; Ultra has no
           limit. Clicks from before the upgrade are not recovered.
+        </p>
+      )}
+
+      {unpaidRecoveryPlan && (
+        <p className="mx-auto flex max-w-2xl items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] text-amber-700 dark:border-amber-800 dark:bg-amber-500/10 dark:text-amber-400 sm:items-center sm:justify-center">
+          <IconAlertTriangle
+            size={16}
+            stroke={1.5}
+            aria-hidden="true"
+            className="mt-0.5 shrink-0 sm:mt-0"
+          />
+          <span className="min-w-0">
+            You already have a {PLAN_NAMES[unpaidRecoveryPlan]} subscription. Update your card to
+            restore it.
+          </span>
         </p>
       )}
 
@@ -405,15 +408,15 @@ export function PricingCards({
                     {loadingPlan === plan.id && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                     Switch to {interval === "annual" ? "annual" : "monthly"} billing
                   </Button>
+                ) : isCurrentPlan && currentPlan === "free" ? (
+                  <Button variant="outline" className="w-full" disabled>
+                    Current Plan
+                  </Button>
                 ) : isCurrentPlan ? (
-                  <Button
-                    variant="outline"
-                    className="w-full"
-                    onClick={() => handleManageSubscription(plan.id)}
-                    disabled={loadingPlan !== null || currentPlan === "free"}
-                  >
-                    {loadingPlan === plan.id && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                    {currentPlan === "free" ? "Current Plan" : "Manage Subscription"}
+                  // Settings → Billing, not the provider's portal: cancelling there would skip
+                  // the in-app cancel flow.
+                  <Button asChild variant="outline" className="w-full">
+                    <Link href="/dashboard/settings#billing">Manage Subscription</Link>
                   </Button>
                 ) : canUpgrade ? (
                   <Button
@@ -426,8 +429,10 @@ export function PricingCards({
                     onClick={() => requestUpgrade(plan, "upgrade")}
                     disabled={loadingPlan !== null}
                   >
-                    {loadingPlan === plan.id && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                    Upgrade to {plan.name}
+                    {loadingPlan === plan.id && !openingNewSubscription && (
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    )}
+                    {unpaidRecoveryPlan ? "Update card" : `Upgrade to ${plan.name}`}
                   </Button>
                 ) : canDowngrade ? (
                   <Button
@@ -439,6 +444,19 @@ export function PricingCards({
                     Downgrade
                   </Button>
                 ) : null}
+                {unpaidRecoveryPlan && canUpgrade && plan.id !== "free" && (
+                  <button
+                    type="button"
+                    onClick={() => runUpgrade(plan, true)}
+                    disabled={loadingPlan !== null}
+                    className="mt-2 inline-flex w-full items-center justify-center text-xs font-medium text-gray-500 hover:text-gray-900 disabled:opacity-50 dark:text-neutral-400 dark:hover:text-foreground"
+                  >
+                    {loadingPlan === plan.id && openingNewSubscription && (
+                      <Loader2 className="mr-1.5 h-3 w-3 animate-spin" />
+                    )}
+                    Start a new subscription instead
+                  </button>
+                )}
                 {fromEventsCap && canUpgrade && isEmphasized && (
                   <p className="mt-2 text-center text-xs tabular-nums text-gray-500 dark:text-neutral-400">
                     ${plan.monthlyPrice}/month or ${plan.annualPrice}/year

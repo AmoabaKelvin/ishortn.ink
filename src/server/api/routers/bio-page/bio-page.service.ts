@@ -33,11 +33,13 @@ import {
   canUseBioCustomDomain,
   canUseBioCustomThemes,
   canUseBioImageBlocks,
+  getBioLinkBlockLimit,
   getPlanCaps,
 } from "@/lib/billing/plans";
 import { getAppBaseDomain, isPlatformDomain } from "@/lib/constants/domains";
 import { fillClickSeries } from "@/lib/core/analytics";
 import { baseDomain } from "@/lib/core/analytics/referrer";
+import { logger } from "@/lib/logger";
 import {
   bioBlock,
   bioPage,
@@ -54,6 +56,7 @@ import { checkCampaignPatternsAfterResponse } from "@/server/lib/phishing/rescan
 import { recordPlanLimitHit } from "@/server/lib/plan-limit-hits";
 import { deleteImage, isOwnedR2Url, uploadImage } from "@/server/lib/storage";
 import {
+  checkTrackingLinkQuota,
   deleteHiddenTrackingLink,
   insertHiddenTrackingLink,
   prepareHiddenTrackingLink,
@@ -63,8 +66,17 @@ import {
 } from "@/server/lib/tracking-link";
 import { requirePermission, workspaceFilter, workspaceOwnership } from "@/server/lib/workspace";
 
-import { assertDomainAllowed } from "../link/utils";
+import { assertDomainAllowed, settleWithConcurrency } from "../link/utils";
 import {
+  fetchLinktreeAvatar,
+  fetchLinktreePage,
+  LINKTREE_ERRORS,
+  LinktreeImportError,
+  parseLinktreeUsername,
+  splitByLinkLimit,
+} from "./linktree";
+import {
+  assertNewBioPageBlocksFit,
   assertSlugAllowed,
   buildBreakdown,
   checkBioPageLimit,
@@ -83,7 +95,9 @@ import {
 import type { PublicTRPCContext, WorkspaceTRPCContext } from "../../trpc";
 import type {
   AddBioBlockInput,
+  CreateBioPageFromImportInput,
   CreateBioPageInput,
+  ImportLinktreeInput,
   ListSubscribersInput,
   SubscribeInput,
   ReorderBlocksInput,
@@ -351,6 +365,146 @@ export async function createBioPage(ctx: WorkspaceTRPCContext, input: CreateBioP
     if (error instanceof Error) rethrowBioDuplicate(error);
     throw error;
   }
+}
+
+// The safety scan (seconds per URL) dominates an import's time; a typical page of up to 20 links
+// is prepared in one round.
+const IMPORT_PREPARE_CONCURRENCY = 20;
+
+/**
+ * Creates a page from an import (Linktree) with its avatar, social block and link blocks in one
+ * transaction, so a failure leaves no half-imported page behind. Links get the same plan limits
+ * and checks as addBlock; a link the URL checks refuse is left out and counted in `skipped`.
+ */
+export async function createBioPageFromImport(
+  ctx: WorkspaceTRPCContext,
+  input: CreateBioPageFromImportInput,
+) {
+  requirePermission(ctx.workspace, "bio.create", "create bio pages");
+  requirePermission(ctx.workspace, "bio.edit", "edit bio pages");
+  assertSlugAllowed(input.slug);
+  await checkBioPageLimit(ctx);
+  await assertNewBioPageBlocksFit(ctx.workspace.plan, ctx.auth.userId, "link", input.links.length);
+  const socials = normalizeSocials(input.socials);
+
+  // A taken handle fails before the slow link checks; the unique index still decides.
+  const taken = await ctx.db.query.bioPage.findFirst({
+    columns: { id: true },
+    where: eq(bioPage.slug, input.slug),
+  });
+  if (taken) {
+    throw new TRPCError({
+      code: "CONFLICT",
+      message: "That handle is already taken. Please choose another.",
+    });
+  }
+
+  // One quota check for the whole batch; the count is bumped once inside the transaction.
+  const quota =
+    input.links.length > 0 ? await checkTrackingLinkQuota(ctx, "bio", input.links.length) : null;
+  const preparedResults = await settleWithConcurrency(
+    input.links,
+    IMPORT_PREPARE_CONCURRENCY,
+    (item) =>
+      prepareHiddenTrackingLink(ctx, {
+        url: item.url,
+        name: item.label || input.title || "Bio link",
+        kind: "bio",
+        quota: { currentCount: 0, shouldIncrementCount: false },
+      }),
+  );
+  const links: { title: string; url: string; prepared: PreparedTrackingLink }[] = [];
+  let skipped = 0;
+  preparedResults.forEach((result, index) => {
+    const item = input.links[index]!;
+    if (result.status === "fulfilled") {
+      links.push({ title: item.label, url: item.url, prepared: result.value });
+    } else if (result.reason instanceof TRPCError && result.reason.code === "BAD_REQUEST") {
+      skipped += 1;
+    } else {
+      throw result.reason;
+    }
+  });
+
+  // Keyed by upload time like block images: the page id doesn't exist yet. An avatar that can't
+  // be read only costs the avatar.
+  const avatarUrl = input.avatar
+    ? ((await uploadImage(ctx, {
+        image: input.avatar,
+        resourceId: Date.now(),
+        imageType: "bio-avatar",
+      }).catch(() => undefined)) ?? null)
+    : null;
+
+  const ownership = workspaceOwnership(ctx.workspace);
+  let created: { id: number; linkIds: number[] };
+  try {
+    created = await ctx.db.transaction(async (tx) => {
+      const [res] = await tx.insert(bioPage).values({
+        slug: input.slug,
+        title: input.title ?? null,
+        description: input.description ?? null,
+        avatarUrl,
+        userId: ownership.userId,
+        teamId: ownership.teamId,
+        createdByUserId: ctx.auth.userId,
+      });
+      const pageId = Number(res.insertId);
+
+      // One at a time: the block rows need each link's id.
+      const linkIds: number[] = [];
+      for (const item of links)
+        linkIds.push(await insertHiddenTrackingLink(tx, ctx, item.prepared));
+      if (quota?.shouldIncrementCount && links.length > 0) {
+        await tx
+          .update(user)
+          .set({ monthlyLinkCount: quota.currentCount + links.length })
+          .where(eq(user.id, ctx.auth.userId));
+      }
+
+      const linkBlocks = links.map((item, index) => ({
+        type: "link" as const,
+        title: item.title,
+        url: item.url,
+        linkId: linkIds[index]!,
+        content: null,
+      }));
+      const socialBlocks = socials.length
+        ? [
+            {
+              type: "social" as const,
+              title: null,
+              url: null,
+              linkId: null,
+              content: JSON.stringify(socials),
+            },
+          ]
+        : [];
+      const blocks = input.socialsFirst
+        ? [...socialBlocks, ...linkBlocks]
+        : [...linkBlocks, ...socialBlocks];
+      if (blocks.length > 0) {
+        await tx
+          .insert(bioBlock)
+          .values(blocks.map((block, position) => ({ ...block, bioPageId: pageId, position })));
+      }
+      return { id: pageId, linkIds };
+    });
+  } catch (error) {
+    if (avatarUrl) await deleteImage(ctx.workspace, avatarUrl).catch(() => {});
+    if (error instanceof Error) rethrowBioDuplicate(error);
+    throw error;
+  }
+
+  links.forEach((item, index) =>
+    recordSafetyFollowUp(created.linkIds[index]!, item.prepared.safety),
+  );
+  if (links.length > 0) {
+    checkCampaignPatternsAfterResponse(
+      links.map((item, index) => ({ linkId: created.linkIds[index]!, url: item.url })),
+    );
+  }
+  return { id: created.id, slug: input.slug, skipped };
 }
 
 export async function updateBioPage(ctx: WorkspaceTRPCContext, input: UpdateBioPageInput) {
@@ -1097,7 +1251,7 @@ export async function subscribeToBioPage(
     nowMs?: number;
   },
 ): Promise<SubscribeResult> {
-  if (input.website) return { ok: true };
+  if (input.company_url_hp) return { ok: true };
 
   const email = subscriberEmailSchema.safeParse(input.email);
   if (!email.success) {
@@ -1323,5 +1477,62 @@ export async function getBioPageAnalytics(
     viewsSeries,
     rangeDays,
     isProPlan: ctx.workspace.plan !== "free",
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Import
+// ---------------------------------------------------------------------------
+
+const importLog = logger.child({ component: "bio-page.linktree-import" });
+
+export const LINKTREE_IMPORT_RATE_LIMIT = { limit: 10, windowSeconds: 60 * 60 };
+
+/**
+ * Reads a public Linktree page for the create dialog, which adds the links to the new page. Links
+ * past the plan's per-page limit come back separately so the dialog can list them; addBlock still
+ * enforces the limit.
+ */
+export async function importLinktree(ctx: WorkspaceTRPCContext, input: ImportLinktreeInput) {
+  requirePermission(ctx.workspace, "bio.create", "create bio pages");
+  const username = parseLinktreeUsername(input.url);
+  if (!username) throw new TRPCError({ code: "BAD_REQUEST", message: LINKTREE_ERRORS.invalidUrl });
+
+  const decision = await consumeRateLimit(`linktree-import:${ctx.auth.userId}`, [
+    LINKTREE_IMPORT_RATE_LIMIT,
+  ]);
+  if (!decision.allowed) {
+    const minutes = Math.max(1, Math.ceil(decision.retryAfter / 60));
+    throw new TRPCError({
+      code: "TOO_MANY_REQUESTS",
+      message: `You've imported ${LINKTREE_IMPORT_RATE_LIMIT.limit} pages in the last hour. Try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`,
+    });
+  }
+
+  let page;
+  try {
+    page = await fetchLinktreePage(username);
+  } catch (error) {
+    if (!(error instanceof LinktreeImportError)) throw error;
+    // Unreadable pages usually mean Linktree changed its page format.
+    if (error.message === LINKTREE_ERRORS.unreadable) importLog.warn({ username }, "unreadable");
+    throw new TRPCError({ code: "BAD_REQUEST", message: error.message });
+  }
+
+  const avatar = await fetchLinktreeAvatar(page.avatarUrl);
+  const { links, overLimit } = splitByLinkLimit(
+    page.links,
+    getBioLinkBlockLimit(ctx.workspace.plan),
+  );
+  return {
+    username: page.username,
+    title: page.title,
+    description: page.description,
+    avatar,
+    socials: page.socials,
+    socialsFirst: page.socialsFirst,
+    links,
+    overLimit,
+    skipped: page.skipped,
   };
 }

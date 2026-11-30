@@ -12,7 +12,7 @@ import {
   IconTrash,
   IconVector,
 } from "@tabler/icons-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { ShareStatsDialog } from "@/app/(main)/dashboard/analytics/_components/share-stats-dialog";
@@ -36,19 +36,16 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { POSTHOG_EVENTS, trackEvent } from "@/lib/analytics/events";
 import { clientLogger } from "@/lib/logger/client";
+import { renderQrPng } from "@/lib/qr-generator/export";
+import { qrCodeFileName } from "@/lib/qr-generator/file-names";
 import { generateQRCodeSvg, toDataUri } from "@/lib/qr-generator/svg";
+import { parseQrPdfHash } from "@/lib/try-this";
 import { api } from "@/trpc/react";
 
+import { useEditFromHash } from "../../_components/links/link-card/use-edit-from-hash";
+import { useHashRequest } from "../../_components/links/link-card/use-hash-request";
 import { revalidateRoute } from "../../revalidate-homepage";
-import { renderQrPng } from "../qr-export";
-import {
-  qrCodeFileName,
-  savedQrCodeSvgState,
-  saveBlob,
-  saveSvg,
-  staticTypeOf,
-  svgNoteFor,
-} from "../utils";
+import { savedQrCodeSvgState, saveBlob, saveSvg, staticTypeOf, svgNoteFor } from "../utils";
 import { DownloadPdfDialog } from "./download-pdf-dialog";
 import { EditQRCodeDrawer } from "./edit-qrcode-drawer";
 
@@ -102,6 +99,24 @@ export function QRCodeActions({ qr }: QRCodeActionsProps) {
     setHasOpenedDrawer(true);
     setOpenEditDrawer(true);
   };
+  useEditFromHash(qr.link?.id, handleOpenEditDrawer);
+
+  // The weekly summary's "Download print PDF" button names this code in the fragment: open the
+  // PDF dialog with the frame on, or for a code that can't be redrawn, bring its row into view.
+  const [pdfFromEmail, setPdfFromEmail] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  useHashRequest(
+    (hash) => (parseQrPdfHash(hash) === qr.id ? true : null),
+    () => {
+      if (canRedraw) {
+        setPdfFromEmail(true);
+        setPdfDialog(true);
+        return;
+      }
+      triggerRef.current?.scrollIntoView({ block: "center" });
+      triggerRef.current?.focus({ preventScroll: true });
+    },
+  );
 
   const handleDownload = async () => {
     const image = qr.qrCode;
@@ -181,6 +196,7 @@ export function QRCodeActions({ qr }: QRCodeActionsProps) {
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
           <button
+            ref={triggerRef}
             type="button"
             aria-label={`Actions for ${qr.title || "QR code"}`}
             className="flex h-7 w-7 items-center justify-center rounded-md text-neutral-400 dark:text-muted-foreground transition-colors hover:bg-neutral-100 dark:hover:bg-accent hover:text-neutral-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/20"
@@ -327,7 +343,16 @@ export function QRCodeActions({ qr }: QRCodeActionsProps) {
         <EditQRCodeDrawer qr={qr} open={openEditDrawer} onClose={() => setOpenEditDrawer(false)} />
       )}
 
-      {canRedraw && <DownloadPdfDialog qr={qr} open={pdfDialog} onOpenChange={setPdfDialog} />}
+      {canRedraw && (
+        // Remounted when the email opens it, so the frame starts on.
+        <DownloadPdfDialog
+          key={pdfFromEmail ? "email" : "menu"}
+          qr={qr}
+          open={pdfDialog}
+          onOpenChange={setPdfDialog}
+          initialFrame={pdfFromEmail}
+        />
+      )}
 
       {qr.link && (
         <ShareStatsDialog

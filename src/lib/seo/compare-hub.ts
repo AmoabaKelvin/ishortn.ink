@@ -68,7 +68,11 @@ export function ishortnRows({ caps, prices, freeQrCodes }: BillingFacts = liveBi
     freeLinks: `${amount(caps.free.bioPageLimit)} on Free (${amount(caps.free.bioLinkBlocksPerPageLimit)} link blocks), ${amount(caps.pro.bioPageLimit)} on Pro, ${amount(caps.ultra.bioPageLimit)} on Ultra`,
     customDomains: `Bio pages on your own domain from Pro (${pro})`,
   };
-  return { shortener, linkInBio };
+  const qrCodeGenerator: CompareRow = {
+    ...shortener,
+    freeLinks: `${freeQrCodes} in total on Free, unlimited on Pro`,
+  };
+  return { shortener, linkInBio, qrCodeGenerator };
 }
 
 const competitorRow = (competitor: Competitor): CompareRow => ({
@@ -106,6 +110,14 @@ export function compareTables(billing: BillingFacts = liveBilling): CompareTable
       freeLinksLabel: "Bio pages",
       customDomainsLabel: "Custom domain",
       rows: [ishortn.linkInBio, ...competitorRows("link in bio")],
+    },
+    {
+      category: "QR code generator",
+      title: "QR code generators",
+      caption: "Free-plan limits and paid prices of QR code generators",
+      freeLinksLabel: "Free dynamic QR codes",
+      customDomainsLabel: "Custom domains",
+      rows: [ishortn.qrCodeGenerator, ...competitorRows("QR code generator")],
     },
   ];
 }

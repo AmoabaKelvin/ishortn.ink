@@ -3,7 +3,7 @@ title: "How to Track Link Clicks: The Complete Guide to Link Analytics"
 seoTitle: "How to Track Link Clicks: Link Analytics Guide"
 description: "Learn how to track link clicks, measure campaign performance, and understand your audience with link analytics. Step-by-step guide with practical examples."
 date: "2026-03-05"
-updated: "2026-11-20"
+updated: "2026-11-29"
 author: "Kelvin Amoaba"
 tags: ["link analytics", "click tracking", "marketing", "guide"]
 published: true
@@ -141,7 +141,7 @@ Never use the same short link across multiple channels if you want to compare ch
 
 ### Track Links Over Time, Not Just at Launch
 
-Link performance is not static. A link shared on social media might spike on day one and fade. A link in an evergreen blog post might accumulate steady clicks for months. Check your analytics periodically to understand long-term trends, not just initial bursts.
+Link performance is not static. A link shared on social media might spike on day one and fade. A link in an evergreen blog post might accumulate steady clicks for months. Check your analytics periodically to understand long-term trends, not just initial bursts. In [our study of how short links collect clicks](/blog/short-link-click-lifespan-study), a quarter of a link's first six months of clicks arrived after day 60.
 
 ### Respect Privacy
 
@@ -159,4 +159,4 @@ You can create custom-branded links that build trust with your audience, generat
 
 For developers and teams with automated workflows, the iShortn API (on Pro and Ultra) lets you create tracked links programmatically, making it easy to embed link analytics into your existing tools and processes. The [URL shortener API guide](/blog/url-shortener-api-guide) walks through an example integration, and the [pricing page](/pricing) shows the analytics history on each plan.
 
-Getting started takes less than a minute. Sign up at [ishortn.ink](https://ishortn.ink/?utm_source=blog&utm_medium=content&utm_campaign=how-to-track-link-clicks), create your first short link, share it, and watch the data flow in. Every click tells you something about your audience. The question is whether you are listening.
+Getting started takes less than a minute. Paste the address into the [free link tracker](/link-tracker), share the short link it gives you, and the clicks start showing up in your dashboard. Every click tells you something about your audience. The question is whether you are listening.

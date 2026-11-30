@@ -211,6 +211,8 @@ export const solutions = {
         label: "QR code for a restaurant menu, static vs dynamic",
       },
       { href: "/whatsapp-link-generator", label: "Free WhatsApp link and QR code generator" },
+      { href: "/qr-code-generator/wifi", label: "Free Wi-Fi QR code generator" },
+      { href: "/qr-code-generator/multiple-links", label: "One QR code for multiple links" },
       {
         href: "/blog/whatsapp-link-with-message",
         label: "How to create a WhatsApp link with a pre-filled message",
@@ -367,6 +369,8 @@ export const solutions = {
       },
       { href: "/qr-code-generator", label: "Free QR code generator" },
       { href: "/whatsapp-link-generator", label: "Free WhatsApp link and QR code generator" },
+      { href: "/qr-code-generator/wifi", label: "Free Wi-Fi QR code generator" },
+      { href: "/qr-code-generator/multiple-links", label: "One QR code for multiple links" },
       {
         href: "/blog/whatsapp-link-with-message",
         label: "How to create a WhatsApp link with a pre-filled message",
@@ -804,6 +808,8 @@ export const solutions = {
         label: "What marketers need from a link shortener",
       },
       { href: "/blog/how-to-track-qr-code-scans", label: "How to track QR code scans" },
+      { href: "/qr-code-generator/vcard", label: "Free vCard QR code generator" },
+      { href: "/qr-code-generator/bulk", label: "Free bulk QR code generator" },
     ],
     ctaTitle: "Set up your first client",
     ctaBody:
@@ -943,6 +949,8 @@ export const solutions = {
       { href: "/customers/airo", label: "Customer story: how AIRO cut its rack card spend" },
       { href: "/blog/qr-code-for-flyers", label: "Put a QR code on a flyer" },
       { href: "/qr-code-generator", label: "Free QR code generator" },
+      { href: "/qr-code-generator/wifi", label: "Free Wi-Fi QR code generator" },
+      { href: "/qr-code-generator/bulk", label: "Free bulk QR code generator" },
       { href: "/blog/how-to-track-qr-code-scans", label: "How to track QR code scans" },
       { href: "/blog/qr-code-stopped-working", label: "Why QR codes stop working" },
       { href: "/docs/short-links", label: "Expiry and scheduling in the docs" },
@@ -1086,6 +1094,7 @@ export const solutions = {
       { href: "/blog/how-to-track-qr-code-scans", label: "How to track QR code scans" },
       { href: "/docs/custom-domains", label: "Custom domains" },
       { href: "/qr-code-generator", label: "Free QR code generator" },
+      { href: "/qr-code-generator/vcard", label: "Free vCard QR code generator" },
     ],
     ctaTitle: "Make your first sign code",
     ctaBody: `The free plan has ${freeQrCodes} dynamic QR codes with no ads and no expiry date. No credit card needed.`,

@@ -47,7 +47,7 @@ export function TeamApiKeys({ teamTokens }: { teamTokens: TeamTokens }) {
         </p>
         <p className="mx-auto mt-1 max-w-sm text-[12px] text-neutral-400 dark:text-muted-foreground">
           {canManage
-            ? "Team keys create and manage this workspace's links through the API, Zapier, n8n and MCP."
+            ? "Team keys create and manage this workspace's links through the API, Zapier, n8n, Integrately and MCP."
             : "Owners and admins can create keys that act in this workspace."}
         </p>
         {createButton}

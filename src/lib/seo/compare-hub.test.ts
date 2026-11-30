@@ -17,7 +17,7 @@ const billing = { caps: PLAN_CAPS, prices: PLAN_PRICES_USD, freeQrCodes: FREE_QR
 
 describe("compare hub", () => {
   it("builds iShortn's cells from the billing constants", () => {
-    const { shortener, linkInBio } = ishortnRows(billing);
+    const { shortener, linkInBio, qrCodeGenerator } = ishortnRows(billing);
     expect(shortener.freeLinks).toBe("30/month");
     expect(shortener.pricing).toBe("Pro $8/mo, Ultra $15/mo");
     expect(shortener.customDomains).toBe("3 on Pro ($8/mo), unlimited on Ultra");
@@ -25,6 +25,8 @@ describe("compare hub", () => {
     expect(shortener.freeAnalytics).toBe("7 days on Free, 1 year on Pro");
     expect(linkInBio.freeLinks).toBe("1 on Free (3 link blocks), 3 on Pro, unlimited on Ultra");
     expect(linkInBio.customDomains).toBe("Bio pages on your own domain from Pro ($8/mo)");
+    expect(qrCodeGenerator.freeLinks).toBe("5 in total on Free, unlimited on Pro");
+    expect(qrCodeGenerator.customDomains).toBe(shortener.customDomains);
     expect(compareIntro(billing)).toContain("5 dynamic QR codes");
     expect(compareIntro(billing)).toContain("Pro is $8 a month");
   });
@@ -41,7 +43,11 @@ describe("compare hub", () => {
 
   it("puts iShortn first and every competitor in exactly one table", () => {
     const tables = compareTables(billing);
-    expect(tables).toHaveLength(2);
+    expect(tables.map((table) => table.title)).toEqual([
+      "URL shorteners",
+      "Link-in-bio tools",
+      "QR code generators",
+    ]);
     for (const table of tables) expect(table.rows[0]?.name).toBe("iShortn");
     const competitorRows = tables.flatMap((table) => table.rows.slice(1));
     const list = Object.values(competitors);
@@ -51,6 +57,8 @@ describe("compare hub", () => {
     const bitly = competitorRows.find((row) => row.name === competitors.bitly.name);
     expect(bitly?.pricing).toBe(competitors.bitly.pricing);
     expect(bitly?.checkedOn).toBe(competitors.bitly.pricesCheckedOn);
+    const qrTable = tables.find((table) => table.category === "QR code generator");
+    expect(qrTable?.rows.map((row) => row.href)).toEqual(["/pricing", "/compare/hovercode"]);
   });
 
   // The FAQ quotes competitor figures in prose. Each claim pairs the FAQ wording with the

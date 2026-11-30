@@ -4,9 +4,9 @@ import { bodyClass, cardClass, h3Class, IconPlate } from "../_components/site-pr
 
 import type { ReactNode } from "react";
 
-export type IconCard = { title: string; body: string; icon: ReactNode };
+export type IconCard = { title: string; body: ReactNode; icon: ReactNode };
 
-/** The ideas and short-link feature cards on the WhatsApp link generator pages. */
+/** Icon cards for ideas and features on the free tool pages (WhatsApp, Wi-Fi QR code). */
 export const IconCardGrid = ({ items }: { items: IconCard[] }) => (
   <dl className="mx-auto mt-14 grid max-w-4xl gap-4 sm:grid-cols-2">
     {items.map((item) => (

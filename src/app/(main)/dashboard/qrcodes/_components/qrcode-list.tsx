@@ -8,9 +8,10 @@ import { toast } from "sonner";
 import { UpgradeCta } from "@/components/upgrade-cta";
 import { POSTHOG_EVENTS, trackEvent } from "@/lib/analytics/events";
 import { nextPlanFor } from "@/lib/billing/upgrade";
+import { buildQrZip } from "@/lib/qr-generator/export";
+import { qrZipBaseNames } from "@/lib/qr-generator/file-names";
 
-import { buildQrZip } from "../qr-export";
-import { qrZipBaseNames, savedQrCodeSvgState, saveBlob } from "../utils";
+import { savedQrCodeSvgState, saveBlob } from "../utils";
 import { QRCodeCard } from "./qrcode-card-new";
 
 import type { Plan } from "@/lib/billing/plans";

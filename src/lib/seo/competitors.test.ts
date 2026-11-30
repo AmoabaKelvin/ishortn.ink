@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { existsSync } from "node:fs";
 
 import { isPostLive } from "@/lib/blog";
 import { DOCS_PAGES, docsHref } from "@/lib/docs/navigation";
@@ -22,12 +23,15 @@ describe("competitor guides", () => {
     for (const competitor of Object.values(competitors)) {
       if (!("relatedGuides" in competitor)) continue;
       for (const { href } of competitor.relatedGuides) {
+        expect(href).not.toContain("?");
         if (href.startsWith("/blog/")) {
           expect(isPostLive(href.slice("/blog/".length), farFuture)).toBe(true);
         } else if (href.startsWith("/compare/")) {
           expect(compareHrefs).toContain(href);
-        } else {
+        } else if (href.startsWith("/docs")) {
           expect(docsHrefs).toContain(href);
+        } else {
+          expect(existsSync(`src/app/(landing)${href}/page.tsx`)).toBe(true);
         }
       }
     }

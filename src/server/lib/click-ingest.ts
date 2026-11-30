@@ -1,5 +1,6 @@
 import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 
+import { classifyAutomation } from "@/lib/core/analytics/automation";
 import { canonicalReferrer } from "@/lib/core/analytics/referrer";
 import { logger } from "@/lib/logger";
 import { runBackgroundTask } from "@/lib/utils/background";
@@ -117,6 +118,8 @@ async function insertLinkVisits(tx: DbClient, events: LinkClickEvent[]): Promise
         continent: e.continent,
         matchedGeoRuleId: e.matchedGeoRuleId,
         visitId: e.id,
+        automated:
+          classifyAutomation({ userAgent: e.userAgent, browser: e.browser, os: e.os }) !== null,
         createdAt: new Date(e.occurredAt),
       })),
     )

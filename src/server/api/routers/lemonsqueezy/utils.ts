@@ -2,6 +2,7 @@ import { PaddleApiError } from "@/lib/paddle/client";
 
 import type { PlanChangeCharge } from "@/lib/billing/plan-change-copy";
 import type { PaddleSubscriptionPreview } from "@/lib/paddle/client";
+import type { ListSubscriptionInvoices } from "@lemonsqueezy/lemonsqueezy.js";
 import type { TRPC_ERROR_CODE_KEY } from "@trpc/server/rpc";
 
 export type ClientBillingError = {
@@ -25,7 +26,7 @@ export function providerErrorToClient(statusCode: number | null): ClientBillingE
     return {
       code: "BAD_REQUEST",
       message:
-        "Our payment provider couldn't apply this change. Check your payment method under Invoices & payment method in Settings → Billing and try again.",
+        "Our payment provider couldn't apply this change. Check your payment method under Update card in Settings → Billing and try again.",
     };
   }
   if (statusCode === 429) {
@@ -139,4 +140,57 @@ export function paddlePreviewCharge(preview: PaddleSubscriptionPreview): PlanCha
     amount: Number(totals.grand_total),
     currencyCode: totals.currency_code,
   };
+}
+
+/** Invoices per page in Settings → Billing; Lemon Squeezy returns them newest first. */
+export const INVOICES_PAGE_SIZE = 24;
+
+type InvoiceAttributes = ListSubscriptionInvoices["data"][number]["attributes"];
+
+/** The parts of a `GET /v1/subscription-invoices` response the billing screen reads. */
+export type InvoiceListResponse = {
+  data: {
+    id: string;
+    attributes: Pick<
+      InvoiceAttributes,
+      | "subscription_id"
+      | "status"
+      | "status_formatted"
+      | "refunded"
+      | "total_formatted"
+      | "urls"
+      | "created_at"
+    >;
+  }[];
+  meta: { page: Pick<ListSubscriptionInvoices["meta"]["page"], "currentPage" | "lastPage"> };
+};
+
+export type SubscriptionInvoiceRow = {
+  id: string;
+  createdAt: string;
+  total: string;
+  status: InvoiceAttributes["status"];
+  statusLabel: string;
+  refunded: boolean;
+  invoiceUrl: string | null;
+};
+
+/**
+ * One page of a subscription's invoices for the billing screen. Rows for any other subscription
+ * are dropped, so a filter the API ignored can never show another customer's invoices.
+ */
+export function toInvoicePage(response: InvoiceListResponse, subscriptionId: number) {
+  const invoices: SubscriptionInvoiceRow[] = response.data
+    .filter((invoice) => invoice.attributes.subscription_id === subscriptionId)
+    .map(({ id, attributes }) => ({
+      id,
+      createdAt: attributes.created_at,
+      total: attributes.total_formatted,
+      status: attributes.status,
+      statusLabel: attributes.status_formatted,
+      refunded: attributes.refunded,
+      invoiceUrl: attributes.urls.invoice_url,
+    }));
+  const { currentPage, lastPage } = response.meta.page;
+  return { invoices, nextCursor: currentPage < lastPage ? currentPage + 1 : null };
 }
