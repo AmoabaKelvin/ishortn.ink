@@ -30,6 +30,7 @@ export type FirstYearPromo = { code: string; percentOff: number; kind: "first_ye
 export const FIRST_YEAR_PROMOS: readonly FirstYearPromo[] = [
   { code: "BFCM20", percentOff: 20, kind: "first_year" },
   { code: "PRODUCTHUNT20", percentOff: 20, kind: "first_year" },
+  { code: "NONPROFIT20", percentOff: 20, kind: "first_year" },
 ];
 
 export function findFirstYearPromo(code: string | null | undefined): FirstYearPromo | null {
