@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 
-import { inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 
 import { env } from "@/env.mjs";
 import { db } from "@/server/db";
@@ -173,7 +173,8 @@ describe("buildWeeklySummaryContent", () => {
     const content = buildWeeklySummaryContent({
       week: WEEK,
       clicks: 19,
-      previousClicks: 7,
+      humanClicks: 17,
+      previousHumanClicks: 7,
       links,
       countries: [],
       referrers: [],
@@ -189,7 +190,8 @@ describe("buildWeeklySummaryContent", () => {
     expect(content).toMatchObject({
       weekLabel: "16-22 Nov",
       clicks: 19,
-      previousClicks: 7,
+      humanClicks: 17,
+      previousHumanClicks: 7,
       topCountry: null,
       topSource: null,
       upgrade: null,
@@ -201,7 +203,8 @@ describe("buildWeeklySummaryContent", () => {
     const content = buildWeeklySummaryContent({
       week: WEEK,
       clicks: 10,
-      previousClicks: 0,
+      humanClicks: 10,
+      previousHumanClicks: 0,
       links,
       countries: [
         { country: "Unknown", clicks: 6 },
@@ -222,7 +225,8 @@ describe("buildWeeklySummaryContent", () => {
     const content = buildWeeklySummaryContent({
       week: WEEK,
       clicks: 10,
-      previousClicks: 0,
+      humanClicks: 10,
+      previousHumanClicks: 0,
       links,
       countries: [],
       referrers: [
@@ -762,7 +766,8 @@ describe.skipIf(!testDatabaseUrl)("weekly summary job (MySQL)", () => {
     expect(active?.content).toEqual({
       weekLabel: "16-22 Nov",
       clicks: 9,
-      previousClicks: 3,
+      humanClicks: 9,
+      previousHumanClicks: 3,
       topLinks: [
         { shortUrl: `ishortn.ink/${PREFIX}a1`, name: "Launch post", clicks: 5 },
         { shortUrl: `ishortn.ink/${PREFIX}a2`, name: null, clicks: 4 },
@@ -803,6 +808,45 @@ describe.skipIf(!testDatabaseUrl)("weekly summary job (MySQL)", () => {
         .delete(schema.linkVisitDailySummary)
         .where(inArray(schema.linkVisitDailySummary.linkId, [proLink]));
     }
+  });
+
+  test("leads with human clicks; recipients and the logged clicks stay on all clicks", async () => {
+    const [{ id: a1 }] = await db
+      .select({ id: schema.link.id })
+      .from(schema.link)
+      .where(eq(schema.link.alias, `${PREFIX}a1`));
+    const [{ id: f1 }] = await db
+      .select({ id: schema.link.id })
+      .from(schema.link)
+      .where(eq(schema.link.alias, `${PREFIX}f1`));
+    await db.insert(schema.linkVisit).values([
+      { linkId: a1, createdAt: inWeek, automated: true },
+      { linkId: a1, createdAt: inWeek, automated: true },
+      // Recorded before classification: the parsed fields decide.
+      { linkId: a1, createdAt: previousWeek, browser: "Unknown", os: "Unknown" },
+      { linkId: a1, createdAt: previousWeek, browser: "Chrome", os: "Windows" },
+      // FEW reaches the 5-click threshold only with an automated click.
+      { linkId: f1, createdAt: inWeek, automated: true },
+    ]);
+    await run();
+    const content = (id: string) => sent.find((item) => item.userId === id)?.content;
+
+    expect(sent.map((item) => item.userId).sort()).toEqual([ACTIVE, FEW, PRO].sort());
+    expect(content(ACTIVE)).toMatchObject({ clicks: 11, humanClicks: 9, previousHumanClicks: 4 });
+    expect(content(FEW)).toMatchObject({ clicks: 5, humanClicks: 4 });
+    const rows = await db
+      .select({
+        userId: schema.weeklySummaryEmail.userId,
+        clicks: schema.weeklySummaryEmail.clicks,
+      })
+      .from(schema.weeklySummaryEmail)
+      .where(inArray(schema.weeklySummaryEmail.userId, [ACTIVE, FEW]));
+    expect(rows.sort((a, b) => a.userId.localeCompare(b.userId))).toEqual(
+      [
+        { userId: ACTIVE, clicks: 11 },
+        { userId: FEW, clicks: 5 },
+      ].sort((a, b) => a.userId.localeCompare(b.userId)),
+    );
   });
 
   test("a dry run lists the recipients without claiming or sending", async () => {

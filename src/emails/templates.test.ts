@@ -265,8 +265,9 @@ describe("promo paused notice", () => {
 describe("weekly summary", () => {
   const content = {
     weekLabel: "16-22 Nov",
-    clicks: 1_284,
-    previousClicks: 1_043,
+    clicks: 1_310,
+    humanClicks: 1_284,
+    previousHumanClicks: 1_043,
     topLinks: [
       { shortUrl: "ishortn.ink/spring-launch", name: "Spring launch", clicks: 742 },
       { shortUrl: "go.acme.com/menu", name: null, clicks: 318 },
@@ -301,19 +302,38 @@ describe("weekly summary", () => {
       ),
     );
 
-  test("the subject carries the week's change", () => {
-    expect(weeklySummarySubject(1_284, 1_043)).toBe(
-      "Your links got 1,284 clicks last week, up 23%",
+  // Human and all clicks are the same unless a test is about the difference.
+  const counts = (humanClicks: number, previousHumanClicks: number) => ({
+    clicks: humanClicks,
+    humanClicks,
+    previousHumanClicks,
+  });
+
+  test("the subject carries the week's change in human clicks", () => {
+    expect(weeklySummarySubject(counts(1_284, 1_043))).toBe(
+      "Your links got 1,284 human clicks last week, up 23%",
     );
-    expect(weeklySummarySubject(50, 100)).toBe("Your links got 50 clicks last week, down 50%");
-    expect(weeklySummarySubject(30, 1)).toBe("Your links got 30 clicks last week, up 2,900%");
+    expect(weeklySummarySubject(counts(50, 100))).toBe(
+      "Your links got 50 human clicks last week, down 50%",
+    );
+    expect(weeklySummarySubject(counts(30, 1))).toBe(
+      "Your links got 30 human clicks last week, up 2,900%",
+    );
   });
 
   test("the subject leaves out the change when it is 0% or there is no prior week", () => {
-    expect(weeklySummarySubject(10, 10)).toBe("Your links got 10 clicks last week");
-    expect(weeklySummarySubject(1_001, 1_000)).toBe("Your links got 1,001 clicks last week");
-    expect(weeklySummarySubject(10, 0)).toBe("Your links got 10 clicks last week");
-    expect(weeklySummarySubject(1, 0)).toBe("Your links got 1 click last week");
+    expect(weeklySummarySubject(counts(10, 10))).toBe("Your links got 10 human clicks last week");
+    expect(weeklySummarySubject(counts(1_001, 1_000))).toBe(
+      "Your links got 1,001 human clicks last week",
+    );
+    expect(weeklySummarySubject(counts(10, 0))).toBe("Your links got 10 human clicks last week");
+    expect(weeklySummarySubject(counts(1, 0))).toBe("Your links got 1 human click last week");
+  });
+
+  test("the subject compares human clicks, not all clicks", () => {
+    expect(
+      weeklySummarySubject({ clicks: 1_500, humanClicks: 1_200, previousHumanClicks: 1_200 }),
+    ).toBe("Your links got 1,200 human clicks last week");
   });
 
   test("the preheader names the top link and country", () => {
@@ -334,7 +354,9 @@ describe("weekly summary", () => {
 
     expect(page).toContain("Weekly summary · 16-22 Nov");
     expect(page).toContain("Top link: Spring launch with 742 clicks.");
-    expect(page).toContain("1,284 clicks");
+    expect(page).toContain("1,284 human clicks");
+    expect(page).toContain("1,310 all clicks");
+    expect(page.indexOf("1,284 human clicks")).toBeLessThan(page.indexOf("1,310 all clicks"));
     expect(page).toContain("Up 23% from 1,043 the week before.");
     expect(page).toContain("Spring launch");
     expect(page).toContain("ishortn.ink/spring-launch");
@@ -442,13 +464,13 @@ describe("weekly summary", () => {
 
   test("a week without clicks leads with the broken QR codes", async () => {
     const attention = { links: [brokenLink(42, "table-menu", true)], moreCount: 0 };
-    expect(weeklySummarySubject(0, 3, 1)).toBe("1 QR code points to a page that's down");
-    expect(weeklySummarySubject(0, 0, 5)).toBe("5 QR codes point to pages that are down");
-    expect(weeklySummarySubject(2, 0, 1)).toBe("Your links got 2 clicks last week");
+    expect(weeklySummarySubject(counts(0, 3), 1)).toBe("1 QR code points to a page that's down");
+    expect(weeklySummarySubject(counts(0, 0), 5)).toBe("5 QR codes point to pages that are down");
+    expect(weeklySummarySubject(counts(2, 0), 1)).toBe("Your links got 2 human clicks last week");
     expect(
       weeklySummaryPreview({
         ...content,
-        clicks: 0,
+        ...counts(0, 0),
         topLinks: [],
         topCountry: null,
         attention: {
@@ -461,7 +483,14 @@ describe("weekly summary", () => {
 
     const page = await withAttention(
       { ...attention, showProAlerts: true },
-      { clicks: 0, previousClicks: 0, topLinks: [], topCountry: null, topSource: null },
+      {
+        clicks: 0,
+        humanClicks: 0,
+        previousHumanClicks: 0,
+        topLinks: [],
+        topCountry: null,
+        topSource: null,
+      },
     );
     expect(page).toContain("a QR code on your account points to a page that&#x27;s down");
     expect(page).not.toContain("because your links got clicks");
@@ -590,7 +619,7 @@ describe("weekly summary", () => {
   });
 
   test("compares the week with the one before", () => {
-    expect(compareWeeks(10, 0)).toBe("Your links had no clicks the week before.");
+    expect(compareWeeks(10, 0)).toBe("Your links had no human clicks the week before.");
     expect(compareWeeks(10, 10)).toBe("The same as the week before.");
     expect(compareWeeks(5, 10)).toBe("Down 50% from 10 the week before.");
     expect(compareWeeks(1_001, 1_000)).toBe("Up less than 1% from 1,000 the week before.");

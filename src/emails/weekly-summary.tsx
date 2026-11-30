@@ -66,8 +66,11 @@ export type WeeklySummaryTryThis =
 export type WeeklySummaryEmailProps = {
   /** "16-22 Nov", the summarised Monday-Sunday week. */
   weekLabel: string;
+  /** All clicks in the week; who gets the email is decided on this. */
   clicks: number;
-  previousClicks: number;
+  /** Clicks not labelled automated (automatedVisitSql); the email leads with these. */
+  humanClicks: number;
+  previousHumanClicks: number;
   topLinks: WeeklySummaryTopLink[];
   topCountry: WeeklySummaryTop | null;
   topSource: WeeklySummaryTop | null;
@@ -83,6 +86,9 @@ const fmt = (count: number) => count.toLocaleString("en-US");
 
 export const formatClicks = (count: number) => `${fmt(count)} ${count === 1 ? "click" : "clicks"}`;
 
+const formatHumanClicks = (count: number) =>
+  `${fmt(count)} human ${count === 1 ? "click" : "clicks"}`;
+
 /** The week-on-week change as a whole percentage, or null with no prior week or no change. */
 export function weekChange(clicks: number, previousClicks: number) {
   if (previousClicks === 0) return null;
@@ -90,6 +96,11 @@ export function weekChange(clicks: number, previousClicks: number) {
   if (percent === 0) return null;
   return { direction: clicks > previousClicks ? "up" : "down", percent } as const;
 }
+
+type SummaryCounts = Pick<
+  WeeklySummaryEmailProps,
+  "clicks" | "humanClicks" | "previousHumanClicks"
+>;
 
 const attentionTotal = (attention: Pick<WeeklySummaryAttention, "links" | "moreCount"> | null) =>
   attention ? attention.links.length + attention.moreCount : 0;
@@ -102,43 +113,38 @@ export function brokenQrCodesLine(count: number): string {
 }
 
 /**
- * "Your links got 1,284 clicks last week, up 23%"; the change is left out when there is none. A
- * week without clicks, sent only for its broken QR codes, leads with those.
+ * "Your links got 1,284 human clicks last week, up 23%"; the change is left out when there is
+ * none. A week without clicks, sent only for its broken QR codes, leads with those.
  */
 export function weeklySummarySubject(
-  clicks: number,
-  previousClicks: number,
+  { clicks, humanClicks, previousHumanClicks }: SummaryCounts,
   brokenQrCodes = 0,
 ): string {
   if (clicks === 0 && brokenQrCodes > 0) return brokenQrCodesLine(brokenQrCodes);
-  const change = weekChange(clicks, previousClicks);
-  const subject = `Your links got ${formatClicks(clicks)} last week`;
+  const change = weekChange(humanClicks, previousHumanClicks);
+  const subject = `Your links got ${formatHumanClicks(humanClicks)} last week`;
   return change ? `${subject}, ${change.direction} ${fmt(change.percent)}%` : subject;
 }
 
 /** "Top link: Spring launch with 742 clicks. Most clicks came from Ghana." */
 export function weeklySummaryPreview({
-  clicks,
-  previousClicks,
   topLinks: [topLink],
   topCountry,
   attention,
-}: Pick<
-  WeeklySummaryEmailProps,
-  "clicks" | "previousClicks" | "topLinks" | "topCountry" | "attention"
->) {
+  ...counts
+}: SummaryCounts & Pick<WeeklySummaryEmailProps, "topLinks" | "topCountry" | "attention">) {
   const parts = [
     topLink
       ? `Top link: ${topLink.name ?? topLink.shortUrl} with ${formatClicks(topLink.clicks)}.`
-      : weeklySummarySubject(clicks, previousClicks, attentionTotal(attention)) + ".",
+      : weeklySummarySubject(counts, attentionTotal(attention)) + ".",
   ];
   if (topCountry) parts.push(`Most clicks came from ${topCountry.name}.`);
   return parts.join(" ");
 }
 
-/** "Up 23% from 1,043 the week before", or the equivalent for no change or no clicks. */
+/** "Up 23% from 1,043 the week before", or the equivalent for no change or no clicks; human clicks. */
 export function compareWeeks(clicks: number, previousClicks: number): string {
-  if (previousClicks === 0) return "Your links had no clicks the week before.";
+  if (previousClicks === 0) return "Your links had no human clicks the week before.";
   if (clicks === previousClicks) return "The same as the week before.";
   // Under 1% rounds to 0; say "less than 1%" rather than "Up 0%".
   const change = weekChange(clicks, previousClicks);
@@ -211,7 +217,8 @@ export const WeeklySummaryEmail = (props: WeeklySummaryEmailProps) => {
   const {
     weekLabel,
     clicks,
-    previousClicks,
+    humanClicks,
+    previousHumanClicks,
     topLinks,
     topCountry,
     topSource,
@@ -241,9 +248,12 @@ export const WeeklySummaryEmail = (props: WeeklySummaryEmailProps) => {
       unsubscribeUrl={unsubscribeUrl}
     >
       <Well>
-        <Text style={bigNumber}>{formatClicks(clicks)}</Text>
+        <Text style={bigNumber}>{formatHumanClicks(humanClicks)}</Text>
+        <Text style={{ ...panelItem, color: "#737373", margin: "0" }}>
+          {`${fmt(clicks)} all ${clicks === 1 ? "click" : "clicks"}`}
+        </Text>
         <Text style={{ ...panelItem, color: "#737373" }}>
-          {compareWeeks(clicks, previousClicks)}
+          {compareWeeks(humanClicks, previousHumanClicks)}
         </Text>
 
         {topLinks.length > 0 && (
@@ -416,8 +426,9 @@ export const rowValue: CSSProperties = {
 
 WeeklySummaryEmail.PreviewProps = {
   weekLabel: "16-22 Nov",
-  clicks: 1_284,
-  previousClicks: 1_043,
+  clicks: 1_310,
+  humanClicks: 1_284,
+  previousHumanClicks: 1_043,
   topLinks: [
     { shortUrl: "ishortn.ink/spring-launch", name: "Spring launch newsletter", clicks: 742 },
     { shortUrl: "go.acmestudio.com/menu", name: null, clicks: 318 },

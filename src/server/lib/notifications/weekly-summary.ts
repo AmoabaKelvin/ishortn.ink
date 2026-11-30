@@ -30,7 +30,13 @@ export type WeeklySummaryTryThisContent =
 
 export type WeeklySummaryContent = Pick<
   WeeklySummaryEmailProps,
-  "weekLabel" | "clicks" | "previousClicks" | "topLinks" | "topCountry" | "topSource"
+  | "weekLabel"
+  | "clicks"
+  | "humanClicks"
+  | "previousHumanClicks"
+  | "topLinks"
+  | "topCountry"
+  | "topSource"
 > & {
   /** The Free upgrade prompt, or null for paid accounts and Free accounts with nothing to say. */
   upgrade: WeeklySummaryUpgrade | null;
@@ -117,8 +123,7 @@ export function sendWeeklySummaryEmail({
     essential: false,
     from: env.EMAIL_FROM_LIFECYCLE && withSenderName(env.EMAIL_FROM_LIFECYCLE, EMAIL_FROM_SYSTEM),
     subject: weeklySummarySubject(
-      content.clicks,
-      content.previousClicks,
+      content,
       content.attention ? content.attention.links.length + content.attention.moreCount : 0,
     ),
     react: WeeklySummaryEmail(weeklySummaryEmailProps(userId, content)),

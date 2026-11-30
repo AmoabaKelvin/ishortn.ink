@@ -54,7 +54,7 @@ describe.skipIf(!testDatabaseUrl)("GET /api/v1/analytics/[alias] (MySQL)", () =>
     await db.delete(schema.user).where(inArray(schema.user.id, [FREE_USER, PRO_USER]));
   }
 
-  // One visit 2 days ago, one 20 days ago, and an archived day 60 days ago.
+  // One visit 2 days ago, an automated one 20 days ago, and an archived day 60 days ago.
   async function seedUser(userId: string) {
     const now = new Date();
     await db.insert(schema.user).values({ id: userId });
@@ -71,7 +71,7 @@ describe.skipIf(!testDatabaseUrl)("GET /api/v1/analytics/[alias] (MySQL)", () =>
     const linkId = inserted[0].insertId;
     await db.insert(schema.linkVisit).values([
       { linkId, referer: "twitter", createdAt: subDays(now, 2) },
-      { linkId, referer: "null", createdAt: subDays(now, 20) },
+      { linkId, referer: "null", automated: true, createdAt: subDays(now, 20) },
     ]);
     await db.insert(schema.uniqueLinkVisit).values([
       { linkId, ipHash: "a".repeat(64), createdAt: subDays(now, 2) },
@@ -117,6 +117,7 @@ describe.skipIf(!testDatabaseUrl)("GET /api/v1/analytics/[alias] (MySQL)", () =>
 
     const body = await response.json();
     expect(body.totalClicks).toBe(1);
+    expect(body.humanClicks).toBe(1);
     expect(Object.values(body.uniqueClicksPerDate)).toEqual([1]);
     expect(body.window.days).toBe(7);
     const windowMs = Date.parse(body.window.to) - Date.parse(body.window.from);
@@ -129,6 +130,9 @@ describe.skipIf(!testDatabaseUrl)("GET /api/v1/analytics/[alias] (MySQL)", () =>
 
     const body = await response.json();
     expect(body.totalClicks).toBe(7);
+    // Archived days have no split and count as human.
+    expect(body.humanClicks).toBe(6);
+    expect(Object.values(body.humanClicksPerDate)).toEqual([5, 0, 1]);
     expect(body.clicksPerReferrer).toEqual({ X: 1, Direct: 1 });
     expect(body.window).toMatchObject({ days: null, from: null });
   });

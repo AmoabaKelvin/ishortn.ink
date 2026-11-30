@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 export default function AnalyticsLoading() {
   return (
@@ -16,11 +17,14 @@ export default function AnalyticsLoading() {
       </div>
 
       {/* Quick Info Cards */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
+      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-5">
+        {Array.from({ length: 5 }).map((_, i) => (
           <div
             key={i}
-            className="rounded-xl border border-neutral-200 dark:border-border p-5 shadow-none"
+            className={cn(
+              "rounded-xl border border-neutral-200 dark:border-border p-5 shadow-none",
+              i === 0 && "col-span-2 lg:col-span-1",
+            )}
           >
             <div className="flex items-center justify-between pb-2">
               <Skeleton className="h-3 w-20" />
