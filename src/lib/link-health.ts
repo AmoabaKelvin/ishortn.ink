@@ -33,3 +33,25 @@ export function describeLinkHealth(status: number | null, error: string | null):
   const label = STATUS_LABELS.get(status) ?? (status >= 500 ? "Server error" : null);
   return label ? `${status} ${label}` : `HTTP ${status}`;
 }
+
+/**
+ * The fragment on an email's "Fix destination" button, read by the dashboard to open that link's
+ * edit view. A fragment because the button is a fixed tracked short link: browsers carry a
+ * fragment across a redirect whose Location has none, and the redirect drops query strings.
+ * `search` is the alias, so the links list shows the row even when it isn't on the first page.
+ */
+export function editLinkHash(linkId: number, search?: string | null): string {
+  const params = new URLSearchParams({ edit: String(linkId) });
+  if (search) params.set("search", search);
+  return `#${params.toString()}`;
+}
+
+/** The link id and search from an `editLinkHash` fragment, or null for any other hash. */
+export function parseEditLinkHash(hash: string): { linkId: number; search: string | null } | null {
+  const params = new URLSearchParams(hash.replace(/^#/, ""));
+  const edit = params.get("edit");
+  if (!edit || !/^\d+$/.test(edit)) return null;
+  const linkId = Number(edit);
+  if (!Number.isSafeInteger(linkId) || linkId <= 0) return null;
+  return { linkId, search: params.get("search") || null };
+}

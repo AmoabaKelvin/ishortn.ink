@@ -66,7 +66,8 @@ const isTrue = (value: number | string) => Number(value) === 1;
 
 const hasQrCode = () =>
   exists(db.select({ id: qrcode.id }).from(qrcode).where(eq(qrcode.linkId, link.id)));
-const onQrCode = () => or(eq(link.isQrCode, true), hasQrCode());
+/** The link is a QR code's own, or a QR code encodes it. */
+export const onQrCode = () => or(eq(link.isQrCode, true), hasQrCode());
 
 type PaidAccounts = {
   userIds: string[];

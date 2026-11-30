@@ -1,4 +1,5 @@
 import WeeklySummaryEmail, {
+  type WeeklySummaryBrokenLink,
   weeklySummarySubject,
   type WeeklySummaryEmailProps,
   type WeeklySummaryUpgrade,
@@ -6,9 +7,18 @@ import WeeklySummaryEmail, {
 import { env } from "@/env.mjs";
 import { getAppUrl } from "@/lib/constants/domains";
 import { EMAIL_LINKS, emailLinkUrl } from "@/lib/email/links";
+import { editLinkHash } from "@/lib/link-health";
 
 import { EMAIL_FROM_SYSTEM, sendEmail, withSenderName } from "./send-email";
 import { buildUnsubscribeHeaders, NOTIFICATION_SETTINGS_PATH, unsubscribeUrl } from "./unsubscribe";
+
+/** A broken QR-code link before its button URL is built. */
+export type WeeklySummaryAttentionLink = Omit<WeeklySummaryBrokenLink, "fixUrl"> & {
+  linkId: number;
+  alias: string | null;
+  /** The QR code's own hidden link, edited on the QR codes page rather than the links list. */
+  qrCodeOnly: boolean;
+};
 
 export type WeeklySummaryContent = Pick<
   WeeklySummaryEmailProps,
@@ -16,6 +26,13 @@ export type WeeklySummaryContent = Pick<
 > & {
   /** The Free upgrade prompt, or null for paid accounts and Free accounts with nothing to say. */
   upgrade: WeeklySummaryUpgrade | null;
+  /** Broken QR-code links, or null when there are none. */
+  attention: {
+    links: WeeklySummaryAttentionLink[];
+    moreCount: number;
+    /** Free accounts get no same-day alert, so the block says Pro has it. */
+    showProAlerts: boolean;
+  } | null;
 };
 
 export type SendWeeklySummaryInput = {
@@ -26,15 +43,27 @@ export type SendWeeklySummaryInput = {
 
 export function weeklySummaryEmailProps(
   userId: string,
-  { upgrade, ...content }: WeeklySummaryContent,
+  { upgrade, attention, ...content }: WeeklySummaryContent,
 ): WeeklySummaryEmailProps {
+  const links = EMAIL_LINKS.weeklySummary;
   return {
     ...content,
+    attention: attention && {
+      links: attention.links.map(({ linkId, alias, qrCodeOnly, ...item }) => ({
+        ...item,
+        fixUrl: qrCodeOnly
+          ? `${emailLinkUrl(links.fixQrCode)}${editLinkHash(linkId)}`
+          : `${emailLinkUrl(links.fixLink)}${editLinkHash(linkId, alias)}`,
+      })),
+      moreCount: attention.moreCount,
+      moreUrl: emailLinkUrl(links.fixLink),
+      proAlertsUrl: attention.showProAlerts ? emailLinkUrl(links.proAlerts) : null,
+    },
     upgrade: upgrade && {
       ...upgrade,
-      upgradeUrl: emailLinkUrl(EMAIL_LINKS.weeklySummary.upgrade[upgrade.reason]),
+      upgradeUrl: emailLinkUrl(links.upgrade[upgrade.reason]),
     },
-    analyticsUrl: emailLinkUrl(EMAIL_LINKS.weeklySummary.analytics),
+    analyticsUrl: emailLinkUrl(links.analytics),
     unsubscribeUrl: unsubscribeUrl(userId, env.EMAIL_UNSUBSCRIBE_SECRET, "weekly-summary"),
     notificationSettingsUrl: getAppUrl(NOTIFICATION_SETTINGS_PATH),
   };
@@ -55,7 +84,11 @@ export function sendWeeklySummaryEmail({
     to: email,
     essential: false,
     from: env.EMAIL_FROM_LIFECYCLE && withSenderName(env.EMAIL_FROM_LIFECYCLE, EMAIL_FROM_SYSTEM),
-    subject: weeklySummarySubject(content.clicks, content.previousClicks),
+    subject: weeklySummarySubject(
+      content.clicks,
+      content.previousClicks,
+      content.attention ? content.attention.links.length + content.attention.moreCount : 0,
+    ),
     react: WeeklySummaryEmail(weeklySummaryEmailProps(userId, content)),
     headers: buildUnsubscribeHeaders(userId, env.EMAIL_UNSUBSCRIBE_SECRET, "weekly-summary"),
   });

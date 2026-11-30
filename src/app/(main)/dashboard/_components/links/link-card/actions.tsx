@@ -49,6 +49,7 @@ import { AddToCampaignModal } from "./add-to-campaign-modal";
 import { EditLinkDrawer } from "./edit-link-drawer";
 import { ChangeLinkPasswordModal } from "./password-change-modal";
 import { QRCodeModal } from "./qrcode-modal";
+import { useEditFromHash } from "./use-edit-from-hash";
 
 import type { LinkCardLink } from "./types";
 
@@ -66,6 +67,7 @@ export const LinkActions = ({ link }: LinkActionsProps) => {
   const [resetStatsDialog, setResetStatsDialog] = useState(false);
   const [shareStatsDialog, setShareStatsDialog] = useState(false);
   const [deleteLinkDialog, setDeleteLinkDialog] = useState(false);
+  useEditFromHash(link.id, () => setOpenEditModal(true));
   const isLinkActive = !link.disabled!;
   const router = useTransitionRouter();
 

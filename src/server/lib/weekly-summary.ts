@@ -1,13 +1,29 @@
-import { and, asc, count, eq, gte, inArray, isNull, lt, sum } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  or,
+  sql,
+  sum,
+} from "drizzle-orm";
 
 import { effectivePlan } from "@/lib/billing/entitlements";
 import { PLAN_CAPS } from "@/lib/billing/plans";
 import { bucketKey, freeAnalyticsWindowStart } from "@/lib/core/analytics";
 import { groupReferrers } from "@/lib/core/analytics/referrer";
+import { describeLinkHealth } from "@/lib/link-health";
 import { logger } from "@/lib/logger";
 import { db } from "@/server/db";
 import {
   link,
+  linkHealth,
   linkVisit,
   linkVisitDailySummary,
   subscription,
@@ -15,10 +31,13 @@ import {
   weeklySummaryEmail,
 } from "@/server/db/schema";
 
+import { onQrCode } from "./link-health";
+import { liveLink } from "./link-health/status";
 import { isSuppressedSql } from "./notifications/suppression";
 import {
   sendWeeklySummaryEmail,
   type SendWeeklySummaryInput,
+  type WeeklySummaryAttentionLink,
   type WeeklySummaryContent,
 } from "./notifications/weekly-summary";
 
@@ -30,6 +49,7 @@ const log = logger.child({ component: "weekly-summary" });
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const WEEKLY_SUMMARY_MIN_CLICKS = 5;
 const TOP_LINKS = 3;
+const ATTENTION_LINKS = 3;
 /** Share of the Free monthly event cap at which the summary starts showing usage. */
 export const WEEKLY_SUMMARY_CAP_WARNING = 0.6;
 const WEEKLY_SUMMARY_MAX_SENDS = 300;
@@ -99,13 +119,18 @@ export type WeeklySummaryCandidate = {
   emailSuppressed: boolean;
   /** Clicks on the account's personal links in the summarised week. */
   clicks: number;
+  /** A personal link behind one of the account's QR codes has a destination that's down. */
+  hasBrokenQrLink: boolean;
 };
 
-/** Whether an account gets the summary: enough clicks, both email settings on, reachable. */
+/**
+ * Whether an account gets the summary: enough clicks or a broken QR-code link, both email
+ * settings on, reachable.
+ */
 export function isWeeklySummaryDue(candidate: WeeklySummaryCandidate): boolean {
   return (
     !!candidate.email &&
-    candidate.clicks >= WEEKLY_SUMMARY_MIN_CLICKS &&
+    (candidate.clicks >= WEEKLY_SUMMARY_MIN_CLICKS || candidate.hasBrokenQrLink) &&
     candidate.productEmailsEnabled &&
     candidate.weeklySummaryEnabled &&
     !candidate.emailSuppressed &&
@@ -158,6 +183,47 @@ export const UNKNOWN_COUNTRIES = new Set(["", "Unknown", "undefined", "N/A"]);
 
 const byClicks = <T extends { clicks: number }>(a: T, b: T) => b.clicks - a.clicks;
 
+export type BrokenQrLinkRow = {
+  linkId: number;
+  domain: string;
+  alias: string | null;
+  name: string | null;
+  isQrCode: boolean | null;
+  lastStatus: number | null;
+  lastError: string | null;
+  brokenSince: Date | null;
+  /** The account's broken QR-code links in all, of which `rows` holds the first few. */
+  total: number;
+};
+
+/** The "Needs attention" block: the first 3 broken QR-code links, the rest counted. */
+export function buildAttention(
+  rows: BrokenQrLinkRow[],
+  plan: Plan,
+): WeeklySummaryContent["attention"] {
+  const links = rows.flatMap((row): WeeklySummaryAttentionLink[] =>
+    row.brokenSince
+      ? [
+          {
+            linkId: row.linkId,
+            alias: row.alias,
+            shortUrl: `${row.domain}/${row.alias ?? ""}`,
+            name: row.name && row.name !== "Untitled Link" ? row.name : null,
+            problem: describeLinkHealth(row.lastStatus, row.lastError),
+            brokenSince: row.brokenSince,
+            qrCodeOnly: !!row.isQrCode,
+          },
+        ]
+      : [],
+  );
+  const shown = links
+    .sort((a, b) => a.brokenSince.getTime() - b.brokenSince.getTime() || a.linkId - b.linkId)
+    .slice(0, ATTENTION_LINKS);
+  if (!shown.length) return null;
+  const total = Math.max(...rows.map((row) => row.total), shown.length);
+  return { links: shown, moreCount: total - shown.length, showProAlerts: plan === "free" };
+}
+
 /** Assembles the email content from one account's grouped click counts. */
 export function buildWeeklySummaryContent(input: {
   week: SummaryWeek;
@@ -167,6 +233,7 @@ export function buildWeeklySummaryContent(input: {
   countries: Array<{ country: string | null; clicks: number }>;
   referrers: Array<{ referer: string | null; clicks: number }>;
   upgrade: WeeklySummaryUpgrade | null;
+  attention: WeeklySummaryContent["attention"];
 }): WeeklySummaryContent {
   const topLinks = input.links
     .map((row) => ({
@@ -201,6 +268,7 @@ export function buildWeeklySummaryContent(input: {
     topCountry: topCountry ? { name: topCountry.country, clicks: topCountry.clicks } : null,
     topSource: topSource ? { name: topSource.name, clicks: topSource.clicks } : null,
     upgrade: input.upgrade,
+    attention: input.attention,
   };
 }
 
@@ -208,16 +276,45 @@ export function buildWeeklySummaryContent(input: {
 const personalLinks = and(isNull(link.teamId), eq(link.isQrCode, false), eq(link.isBioLink, false));
 const visitedBetween = (from: Date, to: Date) =>
   and(gte(linkVisit.createdAt, from), lt(linkVisit.createdAt, to));
+// The same health rows the dashboard's "Destination down" badge reads, on personal QR-code links.
+const brokenQrLink = () =>
+  and(isNotNull(linkHealth.brokenSince), liveLink(), isNull(link.teamId), onQrCode());
+
+/** The first few broken QR-code links of each account and each account's total, in one query. */
+function loadBrokenQrLinks(userIds: string[]) {
+  const ranked = db
+    .select({
+      userId: link.userId,
+      linkId: link.id,
+      domain: link.domain,
+      alias: link.alias,
+      name: link.name,
+      isQrCode: link.isQrCode,
+      lastStatus: linkHealth.lastStatus,
+      lastError: linkHealth.lastError,
+      brokenSince: linkHealth.brokenSince,
+      position:
+        sql<number>`row_number() over (partition by ${link.userId} order by ${linkHealth.brokenSince}, ${link.id})`
+          .mapWith(Number)
+          .as("position"),
+      total: sql<number>`count(*) over (partition by ${link.userId})`.mapWith(Number).as("total"),
+    })
+    .from(linkHealth)
+    .innerJoin(link, eq(link.id, linkHealth.linkId))
+    .where(and(brokenQrLink(), inArray(link.userId, userIds)))
+    .as("ranked");
+  return db.select().from(ranked).where(lte(ranked.position, ATTENTION_LINKS));
+}
 
 type SendSummary = (input: SendWeeklySummaryInput) => Promise<boolean>;
 
 export type WeeklySummaryPreview = { userId: string; content: WeeklySummaryContent };
 
 /**
- * Emails last week's click summary to every account whose personal links got at least 5 clicks,
- * up to 300 per run, paced under Resend's rate limit. Each send is claimed first by inserting the
- * (user, week) row, so retried or overlapping runs never send a week twice; a rejected send
- * removes its claim so the next run retries it. `dryRun` returns the recipients and contents in
+ * Emails last week's click summary to every account whose personal links got at least 5 clicks
+ * or that has a broken QR-code link, up to 300 per run, paced under Resend's rate limit. Each
+ * send is claimed first by inserting the (user, week) row, so retried or overlapping runs never
+ * send a week twice; a rejected send removes its claim so the next run retries it. `dryRun` returns the recipients and contents in
  * `previews` without claiming or sending.
  *
  * Reads raw visits: LinkVisitDailySummary is only written for visits past retention and holds
@@ -241,15 +338,37 @@ export async function sendWeeklySummaries({
   const counts = { candidates: 0, alreadySent: 0, sent: 0, skipped: 0, failed: 0 };
   const previews: WeeklySummaryPreview[] = [];
 
+  // Accounts with a broken QR-code link get the summary in a quieter week too; one row each.
+  const brokenQrUsers = new Set(
+    (
+      await db
+        .selectDistinct({ userId: link.userId })
+        .from(linkHealth)
+        .innerJoin(link, eq(link.id, linkHealth.linkId))
+        .where(brokenQrLink())
+    ).map((row) => row.userId),
+  );
+
   // One row per account with clicks, so the result is bounded by active accounts.
-  const totals = await db
+  const clickTotals = await db
     .select({ userId: link.userId, clicks: count() })
     .from(linkVisit)
     .innerJoin(link, eq(link.id, linkVisit.linkId))
     .where(and(visitedBetween(week.start, week.end), personalLinks))
     .groupBy(link.userId)
-    .having(gte(count(), WEEKLY_SUMMARY_MIN_CLICKS))
-    .orderBy(asc(link.userId));
+    .having(
+      or(
+        gte(count(), WEEKLY_SUMMARY_MIN_CLICKS),
+        brokenQrUsers.size ? inArray(link.userId, [...brokenQrUsers]) : undefined,
+      ),
+    );
+  const withClicks = new Set(clickTotals.map((row) => row.userId));
+  const totals = [
+    ...clickTotals,
+    ...[...brokenQrUsers].flatMap((userId) =>
+      withClicks.has(userId) ? [] : [{ userId, clicks: 0 }],
+    ),
+  ].sort((a, b) => (a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : 0));
   counts.candidates = totals.length;
 
   const claimed = new Set(
@@ -299,7 +418,11 @@ export async function sendWeeklySummaries({
       .orderBy(asc(user.id));
 
     const due = users.filter((row) =>
-      isWeeklySummaryDue({ ...row, clicks: clicksByUser.get(row.id) ?? 0 }),
+      isWeeklySummaryDue({
+        ...row,
+        clicks: clicksByUser.get(row.id) ?? 0,
+        hasBrokenQrLink: brokenQrUsers.has(row.id),
+      }),
     );
     counts.skipped += chunk.length - due.length;
     if (!due.length) continue;
@@ -307,8 +430,10 @@ export async function sendWeeklySummaries({
     // Hidden history is only counted for Free accounts without an event-cap line.
     const eventLines = new Map<string, WeeklySummaryUpgrade>();
     const historyIds: string[] = [];
+    const plans = new Map<string, Plan>();
     for (const row of due) {
       const plan = effectivePlan(row.subscription ?? undefined, row, now);
+      plans.set(row.id, plan);
       const line = eventUpgradeLine({ ...row, plan }, now);
       if (line) eventLines.set(row.id, line);
       else if (plan === "free") historyIds.push(row.id);
@@ -384,6 +509,8 @@ export async function sendWeeklySummaries({
             .groupBy(link.userId)
         : [],
     ]);
+    const brokenIds = dueIds.filter((id) => brokenQrUsers.has(id));
+    const broken = brokenIds.length ? await loadBrokenQrLinks(brokenIds) : [];
     const previousByUser = new Map(previous.map((row) => [row.userId, row.clicks]));
     const hiddenByUser = new Map<string, number>();
     for (const row of [...olderVisits, ...olderArchived]) {
@@ -394,6 +521,15 @@ export async function sendWeeklySummaries({
       if (done()) break;
       if (!row.email) continue;
       const clicks = clicksByUser.get(row.id) ?? 0;
+      const attention = buildAttention(
+        broken.filter((item) => item.userId === row.id),
+        plans.get(row.id) ?? "free",
+      );
+      // Its links recovered since the run started, and the week is below the threshold.
+      if (clicks < WEEKLY_SUMMARY_MIN_CLICKS && !attention) {
+        counts.skipped++;
+        continue;
+      }
       const content = buildWeeklySummaryContent({
         week,
         clicks,
@@ -405,6 +541,7 @@ export async function sendWeeklySummaries({
           eventLines.get(row.id) ?? null,
           hiddenByUser.get(row.id) ?? 0,
         ),
+        attention,
       });
 
       if (dryRun) {
