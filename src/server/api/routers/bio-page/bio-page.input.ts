@@ -124,3 +124,16 @@ export type BioThemeInput = z.infer<typeof bioThemeSchema>;
 
 export const importLinktreeSchema = z.object({ url: z.string().trim().min(1).max(2048) });
 export type ImportLinktreeInput = z.infer<typeof importLinktreeSchema>;
+
+// Every link is safety-scanned before the page is saved, so one import takes a bounded number.
+export const MAX_IMPORTED_LINKS = 100;
+
+export const createBioPageFromImportSchema = createBioPageSchema.extend({
+  avatar: z.string().startsWith("data:image/").nullish(), // the data URL importLinktree returns
+  socials: z.array(bioSocialLinkSchema).max(20),
+  socialsFirst: z.boolean(),
+  links: z
+    .array(z.object({ label: z.string().max(255), url: z.string().trim().min(1).max(2048) }))
+    .max(MAX_IMPORTED_LINKS),
+});
+export type CreateBioPageFromImportInput = z.infer<typeof createBioPageFromImportSchema>;

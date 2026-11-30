@@ -3,6 +3,8 @@ import { z } from "zod";
 import { normalizeSocialUrl } from "@/components/bio/social-links";
 import { BROWSER_USER_AGENT, readCapped } from "@/server/lib/metadata";
 
+import { MAX_IMPORTED_LINKS } from "./bio-page.input";
+
 import type { BioSocialLink } from "@/server/db/schema";
 
 // Import from a public Linktree page. Only linktr.ee is ever fetched: the user's URL is reduced to
@@ -203,7 +205,7 @@ export function parseLinktreePage(html: string): LinktreePage {
     const raw = item.type === "CLASSIC" && !isLocked(item) ? httpUrl(item.url) : null;
     const url = raw && withoutLinktreeUtm(raw);
     // 2048 is the longest destination a link block takes.
-    if (!url || url.length > 2048) {
+    if (!url || url.length > 2048 || links.length >= MAX_IMPORTED_LINKS) {
       skipped += 1;
       continue;
     }
