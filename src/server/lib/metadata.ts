@@ -101,7 +101,7 @@ export function decodeHtml(bytes: Uint8Array, contentType: string | null): strin
   return new TextDecoder(detectCharset(bytes, contentType)).decode(bytes);
 }
 
-async function readCapped(response: Response, maxBytes: number): Promise<Uint8Array> {
+export async function readCapped(response: Response, maxBytes: number): Promise<Uint8Array> {
   if (!response.body) return new Uint8Array();
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];

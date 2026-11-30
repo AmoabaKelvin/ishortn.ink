@@ -26,12 +26,21 @@ import { toastMutationError } from "@/lib/analytics/plan-limit-toast";
 import { api } from "@/trpc/react";
 
 import { useUpgradeOffer } from "../../_components/upgrade-offer";
+import { LinktreeImportField, LinktreeImportSummary } from "./linktree-import";
+
+import type { LinktreeImport } from "./linktree-import";
 
 const subscribeNever = () => () => {};
 const readStorage = () => readStoredDraft(window.localStorage);
 const readStorageOnServer = () => null;
 
 const MAX_SLUG_LENGTH = 100;
+
+const toSlug = (value: string) =>
+  value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, "-");
 
 // Without a trigger the dialog only opens for a page drafted on the multi-link QR code page.
 export function CreateBioPageDialog({ trigger }: { trigger?: React.ReactNode }) {
@@ -47,6 +56,8 @@ export function CreateBioPageDialog({ trigger }: { trigger?: React.ReactNode }) 
   const [slug, setSlug] = useState("");
   const [titleState, setTitle] = useState<string | null>(null);
   const title = titleState ?? draft?.title ?? "";
+  // An imported Linktree page takes the draft's place; the draft stays for a later page.
+  const [imported, setImported] = useState<LinktreeImport | null>(null);
 
   useEffect(() => {
     // An expired or malformed draft is removed.
@@ -55,39 +66,54 @@ export function CreateBioPageDialog({ trigger }: { trigger?: React.ReactNode }) 
 
   const upgradeOffer = useUpgradeOffer();
   const addBlock = api.bioPage.addBlock.useMutation();
+  const updatePage = api.bioPage.update.useMutation();
   const create = api.bioPage.create.useMutation({
     // Awaited by the mutation, so the button stays on "Creating…" while the links are added.
     onSuccess: async (res) => {
       let failed = false;
-      // One at a time, so the blocks keep the draft's order.
-      for (const link of draft?.links ?? []) {
+      const attempt = async (step: () => Promise<object>) => {
         try {
-          await addBlock.mutateAsync({
+          await step();
+        } catch {
+          failed = true;
+        }
+      };
+      const socials = imported?.socials ?? [];
+      const addSocials = () =>
+        attempt(() => addBlock.mutateAsync({ bioPageId: res.id, type: "social", socials }));
+
+      const avatar = imported?.avatar;
+      // The avatar goes through the regular upload, so it's stored by us, never hotlinked.
+      if (avatar) await attempt(() => updatePage.mutateAsync({ id: res.id, avatarUrl: avatar }));
+      if (socials.length > 0 && imported?.socialsFirst) await addSocials();
+      // One at a time, so the blocks keep the source's order.
+      for (const link of imported ? imported.links : (draft?.links ?? [])) {
+        await attempt(() =>
+          addBlock.mutateAsync({
             bioPageId: res.id,
             type: "link",
             title: link.label,
             url: link.url,
-          });
-        } catch {
-          failed = true;
-        }
+          }),
+        );
       }
-      if (draft) {
+      if (socials.length > 0 && !imported?.socialsFirst) await addSocials();
+
+      if (imported) {
+        setImported(null);
+      } else if (draft) {
         clearDraft(window.localStorage);
         setDraftUsed(true);
       }
       toast.success("Bio page created.");
-      if (failed) toast.error("Some links couldn't be added. Add them from the editor.");
+      if (failed) toast.error("Some items couldn't be added. Add them from the editor.");
       setOpen(false);
       router.push(`/dashboard/bio-pages/${res.id}`);
     },
     onError: (error) => toastMutationError(error, "bio_page_limit", { promo: upgradeOffer }),
   });
 
-  const normalizedSlug = slug
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9_-]/g, "-");
+  const normalizedSlug = toSlug(slug);
   // Mirror the server's slug constraint (3–100 chars) to avoid failed submissions.
   const canCreate =
     normalizedSlug.length >= 3 && normalizedSlug.length <= MAX_SLUG_LENGTH && !create.isLoading;
@@ -99,11 +125,24 @@ export function CreateBioPageDialog({ trigger }: { trigger?: React.ReactNode }) 
         <DialogHeader>
           <DialogTitle>New bio page</DialogTitle>
           <DialogDescription>
-            Pick a handle for your bio page. You can change it later.
+            Pick a handle for your bio page, or start from your Linktree. You can change it later.
           </DialogDescription>
         </DialogHeader>
 
-        <DialogBody className="space-y-4">
+        {/* min-w-0: the dialog is a grid, so long nowrap link labels would otherwise widen it. */}
+        <DialogBody className="min-w-0 space-y-4">
+          {imported ? (
+            <LinktreeImportSummary page={imported} onClear={() => setImported(null)} />
+          ) : (
+            <LinktreeImportField
+              onImported={(page) => {
+                setImported(page);
+                if (page.title && !title.trim()) setTitle(page.title);
+                if (!slug.trim()) setSlug(toSlug(page.username).slice(0, MAX_SLUG_LENGTH));
+              }}
+            />
+          )}
+
           <div className="space-y-1.5">
             <Label htmlFor="bio-slug">Handle</Label>
             <div className="flex h-9 items-center overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition-colors focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 dark:border-border dark:bg-card dark:shadow-none">
@@ -131,7 +170,7 @@ export function CreateBioPageDialog({ trigger }: { trigger?: React.ReactNode }) 
             />
           </div>
 
-          {draft && (
+          {draft && !imported && (
             <p className="rounded-lg bg-blue-50 px-3 py-2 text-[13px] text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
               We&apos;ll add your {draft.links.length.toLocaleString()}{" "}
               {draft.links.length === 1 ? "link" : "links"} to the new page.
@@ -142,7 +181,11 @@ export function CreateBioPageDialog({ trigger }: { trigger?: React.ReactNode }) 
         <DialogFooter>
           <Button
             onClick={() =>
-              create.mutate({ slug: normalizedSlug, title: title.trim() || undefined })
+              create.mutate({
+                slug: normalizedSlug,
+                title: title.trim() || undefined,
+                description: imported?.description ?? undefined,
+              })
             }
             disabled={!canCreate}
           >

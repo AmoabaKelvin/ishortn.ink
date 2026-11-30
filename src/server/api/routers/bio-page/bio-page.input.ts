@@ -121,3 +121,6 @@ export type AddBioBlockInput = z.infer<typeof addBioBlockSchema>;
 export type UpdateBioBlockInput = z.infer<typeof updateBioBlockSchema>;
 export type ReorderBlocksInput = z.infer<typeof reorderBlocksSchema>;
 export type BioThemeInput = z.infer<typeof bioThemeSchema>;
+
+export const importLinktreeSchema = z.object({ url: z.string().trim().min(1).max(2048) });
+export type ImportLinktreeInput = z.infer<typeof importLinktreeSchema>;
