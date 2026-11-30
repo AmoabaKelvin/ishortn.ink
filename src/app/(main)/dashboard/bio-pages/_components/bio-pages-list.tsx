@@ -10,6 +10,7 @@ import {
 import { motion } from "framer-motion";
 import { Link } from "next-view-transitions";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import {
@@ -26,8 +27,10 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { UpgradeCta } from "@/components/upgrade-cta";
 import { nextPlanFor } from "@/lib/billing/upgrade";
+import { parseCreateBioPageHash } from "@/lib/try-this";
 import { api } from "@/trpc/react";
 
+import { useHashRequest } from "../../_components/links/link-card/use-hash-request";
 import { CreateBioPageDialog } from "./create-bio-page-dialog";
 
 import type { Plan } from "@/lib/billing/plans";
@@ -42,6 +45,12 @@ type BioPagesListProps = {
 export function BioPagesList({ pages, plan, bioPageLimit }: BioPagesListProps) {
   const router = useRouter();
   const atLimit = bioPageLimit !== null && pages.length >= bioPageLimit;
+  // The weekly summary's bio page buttons open the new page dialog. At the limit the header's
+  // usage and "Upgrade for more" stay instead.
+  const [createRequest, setCreateRequest] = useState<{ linktree: boolean } | null>(null);
+  useHashRequest(parseCreateBioPageHash, (request) => {
+    if (!atLimit) setCreateRequest(request);
+  });
 
   const deletePage = api.bioPage.delete.useMutation({
     onSuccess: () => {
@@ -83,6 +92,7 @@ export function BioPagesList({ pages, plan, bioPageLimit }: BioPagesListProps) {
             </div>
           ) : (
             <CreateBioPageDialog
+              openRequest={createRequest}
               trigger={
                 <button className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-[13px] font-medium text-white transition-[background-color,transform] hover:bg-blue-700 active:scale-[0.97]">
                   <IconPlus size={16} stroke={2} />
@@ -94,7 +104,7 @@ export function BioPagesList({ pages, plan, bioPageLimit }: BioPagesListProps) {
       </div>
 
       {pages.length === 0 ? (
-        <EmptyState canCreate={!atLimit} />
+        <EmptyState canCreate={!atLimit} openRequest={createRequest} />
       ) : (
         <div className="divide-y divide-neutral-200/70 dark:divide-border">
           {pages.map((page, index) => (
@@ -199,7 +209,13 @@ export function BioPagesList({ pages, plan, bioPageLimit }: BioPagesListProps) {
   );
 }
 
-function EmptyState({ canCreate }: { canCreate: boolean }) {
+function EmptyState({
+  canCreate,
+  openRequest,
+}: {
+  canCreate: boolean;
+  openRequest: { linktree: boolean } | null;
+}) {
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-neutral-200 py-16 text-center dark:border-border">
       <span className="flex h-12 w-12 items-center justify-center rounded-full bg-neutral-100 text-neutral-400 dark:bg-muted">
@@ -215,6 +231,7 @@ function EmptyState({ canCreate }: { canCreate: boolean }) {
       {canCreate && (
         <div className="mt-5">
           <CreateBioPageDialog
+            openRequest={openRequest}
             trigger={
               <button className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-[13px] font-medium text-white transition-[background-color,transform] hover:bg-blue-700 active:scale-[0.97]">
                 <IconPlus size={16} stroke={2} />

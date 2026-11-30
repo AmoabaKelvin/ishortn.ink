@@ -43,7 +43,14 @@ const toSlug = (value: string) =>
     .replace(/[^a-z0-9_-]/g, "-");
 
 // Without a trigger the dialog only opens for a page drafted on the multi-link QR code page.
-export function CreateBioPageDialog({ trigger }: { trigger?: React.ReactNode }) {
+// `openRequest` opens it from the weekly summary's "Try this" button (`createBioPageHash`).
+export function CreateBioPageDialog({
+  trigger,
+  openRequest = null,
+}: {
+  trigger?: React.ReactNode;
+  openRequest?: { linktree: boolean } | null;
+}) {
   const router = useRouter();
   // A page drafted on the multi-link QR code page opens the dialog with its title filled in. The
   // draft stays until a page is created, so closing the dialog and trying again still adds the links.
@@ -52,7 +59,7 @@ export function CreateBioPageDialog({ trigger }: { trigger?: React.ReactNode }) 
   const parsedDraft = useMemo(() => parseDraft(storedDraft), [storedDraft]);
   const draft = draftUsed ? null : parsedDraft;
   const [openState, setOpen] = useState<boolean | null>(null);
-  const open = openState ?? draft !== null;
+  const open = openState ?? (draft !== null || openRequest !== null);
   const [slug, setSlug] = useState("");
   const [titleState, setTitle] = useState<string | null>(null);
   const title = titleState ?? draft?.title ?? "";
@@ -141,7 +148,14 @@ export function CreateBioPageDialog({ trigger }: { trigger?: React.ReactNode }) 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
-      <DialogContent>
+      <DialogContent
+        onOpenAutoFocus={(event) => {
+          // Only on the first open, which came from the "Import from Linktree" email button.
+          if (!openRequest?.linktree || openState !== null) return;
+          event.preventDefault();
+          document.getElementById("bio-linktree")?.focus();
+        }}
+      >
         <DialogHeader>
           <DialogTitle>New bio page</DialogTitle>
           <DialogDescription>

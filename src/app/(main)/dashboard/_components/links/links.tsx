@@ -32,6 +32,7 @@ import { api } from "@/trpc/react";
 
 import { BulkActionBar } from "./bulk-action-bar";
 import Link from "./link-card/card";
+import { useReportFromHash } from "./link-card/use-report-from-hash";
 import { LinkReadyDialog } from "./link-ready-dialog";
 import { QuickCreateLink } from "./quick-create-link";
 import { SelectionProvider, useSelection } from "./selection-context";
@@ -131,6 +132,7 @@ const LinksContent = ({ links, totalPages, currentPage, workspaceHasLinks, tags 
     router.replace(`/dashboard?${query.toString()}${window.location.hash}`);
   });
   useEffect(() => findLinkFromHash(), []);
+  useReportFromHash();
 
   const tagOptions = tagFilter && !tags.includes(tagFilter) ? [tagFilter, ...tags] : tags;
 

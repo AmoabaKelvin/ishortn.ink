@@ -1,0 +1,1 @@
+ALTER TABLE `WeeklySummaryEmail` ADD `tip` varchar(32);

@@ -44,14 +44,21 @@ type DownloadPdfDialogProps = {
   qr: RouterOutputs["qrCode"]["list"][number];
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Start with the "Scan me" frame on. */
+  initialFrame?: boolean;
 };
 
 const DEFAULT_LABEL = "Scan me";
 
-export function DownloadPdfDialog({ qr, open, onOpenChange }: DownloadPdfDialogProps) {
+export function DownloadPdfDialog({
+  qr,
+  open,
+  onOpenChange,
+  initialFrame = false,
+}: DownloadPdfDialogProps) {
   const [sizeChoice, setSizeChoice] = useState("3");
   const [customSize, setCustomSize] = useState("4");
-  const [withFrame, setWithFrame] = useState(false);
+  const [withFrame, setWithFrame] = useState(initialFrame);
   const [label, setLabel] = useState(DEFAULT_LABEL);
   const [isCreating, setIsCreating] = useState(false);
 
@@ -65,7 +72,7 @@ export function DownloadPdfDialog({ qr, open, onOpenChange }: DownloadPdfDialogP
     const state = savedQrCodeSvgState(qr);
     if (!state || "error" in size) return;
     setIsCreating(true);
-    trackEvent(POSTHOG_EVENTS.QR_CODE_DOWNLOADED, { format: "pdf" });
+    trackEvent(POSTHOG_EVENTS.QR_CODE_DOWNLOADED, { format: "pdf", frame: withFrame });
     try {
       const pdf = await buildQrPdf(state, {
         sizeMm: size.cm * 10,

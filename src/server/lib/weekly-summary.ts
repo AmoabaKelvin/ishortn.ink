@@ -17,15 +17,18 @@ import {
 import { effectivePlan } from "@/lib/billing/entitlements";
 import { PLAN_CAPS } from "@/lib/billing/plans";
 import { bucketKey, freeAnalyticsWindowStart } from "@/lib/core/analytics";
-import { groupReferrers } from "@/lib/core/analytics/referrer";
+import { groupReferrers, isSocialReferrer, normalizeReferrer } from "@/lib/core/analytics/referrer";
 import { describeLinkHealth } from "@/lib/link-health";
 import { logger } from "@/lib/logger";
 import { db } from "@/server/db";
 import {
+  bioPage,
   link,
   linkHealth,
   linkVisit,
   linkVisitDailySummary,
+  qrcode,
+  scheduledReport,
   subscription,
   user,
   weeklySummaryEmail,
@@ -39,10 +42,12 @@ import {
   type SendWeeklySummaryInput,
   type WeeklySummaryAttentionLink,
   type WeeklySummaryContent,
+  type WeeklySummaryTryThisContent,
 } from "./notifications/weekly-summary";
 
 import type { WeeklySummaryUpgrade } from "@/emails/weekly-summary";
 import type { Plan } from "@/lib/billing/plans";
+import type { WeeklySummaryTip } from "@/lib/try-this";
 
 const log = logger.child({ component: "weekly-summary" });
 
@@ -224,25 +229,43 @@ export function buildAttention(
   return { links: shown, moreCount: total - shown.length, showProAlerts: plan === "free" };
 }
 
+type WeekLinkRow = { domain: string; alias: string | null; name: string | null; clicks: number };
+
+const shortUrlOf = (row: { domain: string; alias: string | null }) =>
+  `${row.domain}/${row.alias ?? ""}`;
+
+/** The week's links by clicks, ties by short URL: the order of the email's "Top links". */
+function rankLinks<T extends WeekLinkRow>(links: T[]): Array<T & { shortUrl: string }> {
+  return links
+    .map((row) => ({ ...row, shortUrl: shortUrlOf(row) }))
+    .sort((a, b) => byClicks(a, b) || a.shortUrl.localeCompare(b.shortUrl));
+}
+
+/** Stored referrer counts summed per stored value, as `groupReferrers` takes them. */
+function refererCounts(rows: Array<{ referer: string | null; clicks: number }>) {
+  const referers: Record<string, number> = {};
+  for (const row of rows) {
+    const stored = row.referer ?? "null";
+    referers[stored] = (referers[stored] ?? 0) + row.clicks;
+  }
+  return referers;
+}
+
 /** Assembles the email content from one account's grouped click counts. */
 export function buildWeeklySummaryContent(input: {
   week: SummaryWeek;
   clicks: number;
   previousClicks: number;
-  links: Array<{ domain: string; alias: string | null; name: string | null; clicks: number }>;
+  links: WeekLinkRow[];
   countries: Array<{ country: string | null; clicks: number }>;
   referrers: Array<{ referer: string | null; clicks: number }>;
   upgrade: WeeklySummaryUpgrade | null;
   attention: WeeklySummaryContent["attention"];
+  tryThis: WeeklySummaryTryThisContent | null;
 }): WeeklySummaryContent {
-  const topLinks = input.links
-    .map((row) => ({
-      shortUrl: `${row.domain}/${row.alias ?? ""}`,
-      name: row.name,
-      clicks: row.clicks,
-    }))
-    .sort((a, b) => byClicks(a, b) || a.shortUrl.localeCompare(b.shortUrl))
-    .slice(0, TOP_LINKS);
+  const topLinks = rankLinks(input.links)
+    .slice(0, TOP_LINKS)
+    .map(({ shortUrl, name, clicks }) => ({ shortUrl, name, clicks }));
 
   const [topCountry] = input.countries
     .filter(
@@ -251,12 +274,7 @@ export function buildWeeklySummaryContent(input: {
     )
     .sort((a, b) => byClicks(a, b) || a.country.localeCompare(b.country));
 
-  const referers: Record<string, number> = {};
-  for (const row of input.referrers) {
-    const stored = row.referer ?? "null";
-    referers[stored] = (referers[stored] ?? 0) + row.clicks;
-  }
-  const [topSource] = groupReferrers(referers).sort(
+  const [topSource] = groupReferrers(refererCounts(input.referrers)).sort(
     (a, b) => byClicks(a, b) || a.source.localeCompare(b.source),
   );
 
@@ -269,7 +287,123 @@ export function buildWeeklySummaryContent(input: {
     topSource: topSource ? { name: topSource.name, clicks: topSource.clicks } : null,
     upgrade: input.upgrade,
     attention: input.attention,
+    tryThis: input.tryThis,
   };
+}
+
+// "Try this" thresholds; see `selectTryThis`.
+export const TRY_THIS_MIN_ACTIVE_LINKS = 3;
+export const TRY_THIS_MIN_LINKTREE_CLICKS = 5;
+export const TRY_THIS_MIN_SOCIAL_CLICKS = 10;
+/** Weekly sends before this one that must not have carried the same tip. */
+export const TRY_THIS_REPEAT_WEEKS = 2;
+// Where Linktree sends clicks from (its link wrapper and its pages), after `normalizeReferrer`.
+const LINKTREE_SOURCES = new Set(["lltrco.com", "linktr.ee"]);
+
+/** A name, or the short URL when it's empty or the placeholder new links get. */
+const nameOrShortUrl = (name: string | null, shortUrl: string) =>
+  name?.trim() && name !== "Untitled Link" ? name : shortUrl;
+
+/** A personal QR code whose live link got visits in the week. */
+export type TryThisQrCode = {
+  qrCodeId: number;
+  title: string | null;
+  domain: string;
+  alias: string | null;
+  /** The code encodes its own hidden link, so every visit is a scan. */
+  isQrCode: boolean | null;
+  visits: number;
+};
+
+export type TryThisInput = {
+  plan: Plan;
+  upgrade: WeeklySummaryUpgrade | null;
+  attention: WeeklySummaryContent["attention"];
+  /** Tips the account's previous weekly sends carried. */
+  recentTips: ReadonlySet<WeeklySummaryTip>;
+  /** The week's clicks on personal links. */
+  clicks: number;
+  links: Array<WeekLinkRow & { linkId: number }>;
+  referrers: Array<{ referer: string | null; clicks: number }>;
+  hasScheduledReport: boolean;
+  hasBioPage: boolean;
+  qrCodes: TryThisQrCode[];
+};
+
+/**
+ * The one feature the email suggests, from data the send already loaded: the first rule that
+ * matches and wasn't shown in the last two weeks, or null. Paused Free accounts get none (the
+ * email leads with the upgrade).
+ */
+export function selectTryThis(input: TryThisInput): WeeklySummaryTryThisContent | null {
+  if (input.upgrade?.reason === "paused") return null;
+  const allowed = (tip: WeeklySummaryTip) => !input.recentTips.has(tip);
+
+  // 1. Scheduled report: paid plans with schedule capacity, several links in use, none set up.
+  const reportLimit = PLAN_CAPS[input.plan].scheduledReportLimit;
+  const [topLink] = rankLinks(input.links);
+  if (
+    allowed("scheduled_report") &&
+    input.plan !== "free" &&
+    (reportLimit === undefined || reportLimit > 0) &&
+    !input.hasScheduledReport &&
+    input.links.length >= TRY_THIS_MIN_ACTIVE_LINKS &&
+    topLink
+  ) {
+    return {
+      tip: "scheduled_report",
+      linkId: topLink.linkId,
+      activeLinks: input.links.length,
+      linkName: nameOrShortUrl(topLink.name, topLink.shortUrl),
+    };
+  }
+
+  // 2. Bio page: clicks arrive through a Linktree, or mostly from social apps.
+  if (!input.hasBioPage) {
+    let linktree = 0;
+    const social: Record<string, number> = {};
+    let socialClicks = 0;
+    for (const [stored, clicks] of Object.entries(refererCounts(input.referrers))) {
+      if (LINKTREE_SOURCES.has(normalizeReferrer(stored))) linktree += clicks;
+      else if (isSocialReferrer(stored)) {
+        social[stored] = clicks;
+        socialClicks += clicks;
+      }
+    }
+    if (allowed("bio_page_linktree") && linktree >= TRY_THIS_MIN_LINKTREE_CLICKS) {
+      return { tip: "bio_page_linktree", clicks: linktree, freePlan: input.plan === "free" };
+    }
+    const total = Math.max(input.clicks, socialClicks);
+    if (
+      allowed("bio_page_social") &&
+      socialClicks >= TRY_THIS_MIN_SOCIAL_CLICKS &&
+      socialClicks * 2 >= total
+    ) {
+      const [top] = groupReferrers(social).sort(
+        (a, b) => byClicks(a, b) || a.source.localeCompare(b.source),
+      );
+      return {
+        tip: "bio_page_social",
+        // Floored, so a mostly-social week never reads as 100%.
+        percent: Math.floor((socialClicks / total) * 100),
+        source: top && top.clicks * 2 >= socialClicks ? top.name : "social apps",
+      };
+    }
+  }
+
+  // 3. Print PDF: a scanned QR code, unless one of the account's codes needs fixing first.
+  const [qr] = [...input.qrCodes].sort((a, b) => b.visits - a.visits || b.qrCodeId - a.qrCodeId);
+  if (allowed("qr_pdf") && input.attention === null && qr && qr.visits > 0) {
+    return {
+      tip: "qr_pdf",
+      qrCodeId: qr.qrCodeId,
+      qrCodeName: nameOrShortUrl(qr.title, shortUrlOf(qr)),
+      visits: qr.visits,
+      scans: !!qr.isQrCode,
+    };
+  }
+
+  return null;
 }
 
 // Matches the analytics overview: personal-workspace links, without QR codes and bio-page links.
@@ -306,6 +440,72 @@ function loadBrokenQrLinks(userIds: string[]) {
   return db.select().from(ranked).where(lte(ranked.position, ATTENTION_LINKS));
 }
 
+/**
+ * What the "Try this" rules read beyond the click rows, in one query each for a chunk: the tips
+ * of the previous two weekly sends, which accounts have a personal schedule or bio page, and the
+ * week's visits per personal QR code on a live link.
+ */
+async function loadTryThisData(userIds: string[], week: SummaryWeek) {
+  const previousWeeks = Array.from({ length: TRY_THIS_REPEAT_WEEKS }, (_, index) =>
+    new Date(week.start.getTime() - (index + 1) * 7 * DAY_MS).toISOString().slice(0, 10),
+  );
+  const [tips, reports, pages, qrCodes] = await Promise.all([
+    db
+      .select({ userId: weeklySummaryEmail.userId, tip: weeklySummaryEmail.tip })
+      .from(weeklySummaryEmail)
+      .where(
+        and(
+          inArray(weeklySummaryEmail.userId, userIds),
+          inArray(weeklySummaryEmail.weekStart, previousWeeks),
+          isNotNull(weeklySummaryEmail.tip),
+        ),
+      ),
+    db
+      .selectDistinct({ userId: scheduledReport.userId })
+      .from(scheduledReport)
+      .where(and(inArray(scheduledReport.userId, userIds), isNull(scheduledReport.teamId))),
+    db
+      .selectDistinct({ userId: bioPage.userId })
+      .from(bioPage)
+      .where(and(inArray(bioPage.userId, userIds), isNull(bioPage.teamId))),
+    db
+      .select({
+        userId: qrcode.userId,
+        qrCodeId: qrcode.id,
+        title: qrcode.title,
+        domain: link.domain,
+        alias: link.alias,
+        isQrCode: link.isQrCode,
+        visits: count(),
+      })
+      .from(qrcode)
+      .innerJoin(link, eq(link.id, qrcode.linkId))
+      .innerJoin(linkVisit, eq(linkVisit.linkId, qrcode.linkId))
+      .where(
+        and(
+          inArray(qrcode.userId, userIds),
+          isNull(qrcode.teamId),
+          liveLink(),
+          visitedBetween(week.start, week.end),
+        ),
+      )
+      .groupBy(qrcode.id),
+  ]);
+  const recentTips = new Map<string, Set<WeeklySummaryTip>>();
+  for (const row of tips) {
+    if (!row.tip) continue;
+    const set = recentTips.get(row.userId) ?? new Set();
+    set.add(row.tip);
+    recentTips.set(row.userId, set);
+  }
+  return {
+    recentTips,
+    withScheduledReport: new Set(reports.map((row) => row.userId)),
+    withBioPage: new Set(pages.map((row) => row.userId)),
+    qrCodes,
+  };
+}
+
 type SendSummary = (input: SendWeeklySummaryInput) => Promise<boolean>;
 
 export type WeeklySummaryPreview = { userId: string; content: WeeklySummaryContent };
@@ -314,8 +514,9 @@ export type WeeklySummaryPreview = { userId: string; content: WeeklySummaryConte
  * Emails last week's click summary to every account whose personal links got at least 5 clicks
  * or that has a broken QR-code link, up to 300 per run, paced under Resend's rate limit. Each
  * send is claimed first by inserting the (user, week) row, so retried or overlapping runs never
- * send a week twice; a rejected send removes its claim so the next run retries it. `dryRun` returns the recipients and contents in
- * `previews` without claiming or sending.
+ * send a week twice; a rejected send removes its claim so the next run retries it. The claim
+ * records the email's "Try this" tip, so the next two weeks don't repeat it. `dryRun` returns the
+ * recipients and contents in `previews` without claiming or sending.
  *
  * Reads raw visits: LinkVisitDailySummary is only written for visits past retention and holds
  * no country or source. The range is indexed (LinkVisit.createdAt) and the job runs weekly.
@@ -454,6 +655,7 @@ export async function sendWeeklySummaries({
       db
         .select({
           userId: link.userId,
+          linkId: link.id,
           domain: link.domain,
           alias: link.alias,
           name: link.name,
@@ -510,7 +712,10 @@ export async function sendWeeklySummaries({
         : [],
     ]);
     const brokenIds = dueIds.filter((id) => brokenQrUsers.has(id));
-    const broken = brokenIds.length ? await loadBrokenQrLinks(brokenIds) : [];
+    const [broken, tryThisData] = await Promise.all([
+      brokenIds.length ? loadBrokenQrLinks(brokenIds) : [],
+      loadTryThisData(dueIds, week),
+    ]);
     const previousByUser = new Map(previous.map((row) => [row.userId, row.clicks]));
     const hiddenByUser = new Map<string, number>();
     for (const row of [...olderVisits, ...olderArchived]) {
@@ -530,18 +735,33 @@ export async function sendWeeklySummaries({
         counts.skipped++;
         continue;
       }
+      const userLinks = links.filter((item) => item.userId === row.id);
+      const userReferrers = referrers.filter((item) => item.userId === row.id);
+      const upgrade = weeklySummaryUpgrade(
+        eventLines.get(row.id) ?? null,
+        hiddenByUser.get(row.id) ?? 0,
+      );
       const content = buildWeeklySummaryContent({
         week,
         clicks,
         previousClicks: previousByUser.get(row.id) ?? 0,
-        links: links.filter((item) => item.userId === row.id),
+        links: userLinks,
         countries: countries.filter((item) => item.userId === row.id),
-        referrers: referrers.filter((item) => item.userId === row.id),
-        upgrade: weeklySummaryUpgrade(
-          eventLines.get(row.id) ?? null,
-          hiddenByUser.get(row.id) ?? 0,
-        ),
+        referrers: userReferrers,
+        upgrade,
         attention,
+        tryThis: selectTryThis({
+          plan: plans.get(row.id) ?? "free",
+          upgrade,
+          attention,
+          recentTips: tryThisData.recentTips.get(row.id) ?? new Set(),
+          clicks,
+          links: userLinks,
+          referrers: userReferrers,
+          hasScheduledReport: tryThisData.withScheduledReport.has(row.id),
+          hasBioPage: tryThisData.withBioPage.has(row.id),
+          qrCodes: tryThisData.qrCodes.filter((item) => item.userId === row.id),
+        }),
       });
 
       if (dryRun) {
@@ -552,7 +772,7 @@ export async function sendWeeklySummaries({
       const [claim] = await db
         .insert(weeklySummaryEmail)
         .ignore()
-        .values({ userId: row.id, weekStart: week.key, clicks });
+        .values({ userId: row.id, weekStart: week.key, clicks, tip: content.tryThis?.tip ?? null });
       if (claim.affectedRows !== 1) {
         counts.alreadySent++;
         continue;

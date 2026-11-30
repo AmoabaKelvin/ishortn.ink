@@ -34,7 +34,9 @@ import UpgradeNudgeEmail, {
 import WeeklySummaryEmail, {
   compareWeeks,
   pausedCopy,
+  tryThisCopy,
   upgradeCopy,
+  WEEKLY_SUMMARY_PREVIEWS,
   weeklySummaryPreview,
   weeklySummarySubject,
 } from "./weekly-summary";
@@ -273,6 +275,7 @@ describe("weekly summary", () => {
     topSource: { name: "Instagram", clicks: 402 },
     upgrade: null,
     attention: null,
+    tryThis: null,
   };
   const html = (upgrade: WeeklySummaryContent["upgrade"] = null) =>
     render(
@@ -462,6 +465,90 @@ describe("weekly summary", () => {
     );
     expect(page).toContain("a QR code on your account points to a page that&#x27;s down");
     expect(page).not.toContain("because your links got clicks");
+  });
+
+  const withTryThis = (tryThis: WeeklySummaryContent["tryThis"]) =>
+    render(
+      createElement(WeeklySummaryEmail, weeklySummaryEmailProps("user_1", { ...content, tryThis })),
+    );
+
+  test("no Try this line without a tip", async () => {
+    const page = await withTryThis(null);
+    expect(page).not.toContain("Try this");
+    expect(page).not.toContain("e-weekly-try");
+  });
+
+  test("the scheduled report tip links the top link through the report short link", async () => {
+    const page = await withTryThis({
+      tip: "scheduled_report",
+      linkId: 1042,
+      activeLinks: 3,
+      linkName: "Spring launch",
+    });
+    expect(page).toContain(">Try this</p>");
+    expect(page).toContain(
+      "3 of your links got clicks last week. iShortn can email the report for Spring launch to a client or your team every week or month, so you don&#x27;t have to export it.",
+    );
+    expect(page).toContain('href="https://ishortn.ink/e-weekly-try-report#report=1042"');
+    expect(page).toContain(">Schedule a report</a>");
+    // Never replaces the main button, and sits before it.
+    expect(page).toContain(">View analytics</a>");
+    expect(page.indexOf("e-weekly-try-report")).toBeLessThan(page.indexOf("e-weekly-analytics"));
+  });
+
+  test("the Linktree tip adds the Free bio page limit on Free only", async () => {
+    const free = await withTryThis({ tip: "bio_page_linktree", clicks: 186, freePlan: true });
+    expect(free).toContain(
+      "186 of last week&#x27;s clicks came through your Linktree. Paste that page&#x27;s URL into a new iShortn bio page and its links come over in one step. On Free, a bio page holds 3 links.",
+    );
+    expect(free).toContain('href="https://ishortn.ink/e-weekly-try-ltree#create=linktree"');
+    expect(free).toContain(">Import from Linktree</a>");
+
+    const pro = await withTryThis({ tip: "bio_page_linktree", clicks: 186, freePlan: false });
+    expect(pro).toContain("its links come over in one step.");
+    expect(pro).not.toContain("On Free, a bio page holds");
+  });
+
+  test("the social tip names the source and the share of clicks", async () => {
+    const page = await withTryThis({ tip: "bio_page_social", percent: 64, source: "Instagram" });
+    expect(page).toContain(
+      "64% of last week&#x27;s clicks came from Instagram. A bio page gives your profile one link that leads to all your others, and you see the clicks on each one here.",
+    );
+    expect(page).toContain('href="https://ishortn.ink/e-weekly-try-bio#create"');
+    expect(page).toContain(">Create a bio page</a>");
+  });
+
+  test("the QR PDF tip says scans for a QR code's own link, visits for a shared one", async () => {
+    const page = await withTryThis({
+      tip: "qr_pdf",
+      qrCodeId: 77,
+      qrCodeName: "Table menu QR",
+      visits: 1_318,
+      scans: true,
+    });
+    expect(page).toContain(
+      "Your QR code Table menu QR got 1,318 scans last week. Download it as a PDF for print, in any size from 1 to 50 cm, with a &quot;Scan me&quot; frame.",
+    );
+    expect(page).toContain('href="https://ishortn.ink/e-weekly-try-qrpdf#pdf=77"');
+    expect(page).toContain(">Download print PDF</a>");
+
+    expect(
+      tryThisCopy({ tip: "qr_pdf", qrCodeName: "Flyer", visits: 1, scans: true }).body,
+    ).toStartWith("Your QR code Flyer got 1 scan last week.");
+    expect(
+      tryThisCopy({ tip: "qr_pdf", qrCodeName: "Flyer", visits: 1, scans: false }).body,
+    ).toStartWith("Your QR code Flyer was opened 1 time last week.");
+    expect(
+      tryThisCopy({ tip: "qr_pdf", qrCodeName: "Flyer", visits: 12, scans: false }).body,
+    ).toStartWith("Your QR code Flyer was opened 12 times last week.");
+  });
+
+  test("every Try this preview renders without exclamation marks or em dashes", async () => {
+    for (const props of Object.values(WEEKLY_SUMMARY_PREVIEWS)) {
+      const text = await render(createElement(WeeklySummaryEmail, props), { plainText: true });
+      expect(text).not.toMatch(/[!\u2014]/);
+      expect(text.includes("Try this")).toBe(props.tryThis !== null);
+    }
   });
 
   test("the copy handles one click", () => {
