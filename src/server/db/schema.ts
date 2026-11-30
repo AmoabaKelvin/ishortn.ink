@@ -452,6 +452,7 @@ export const linkVisit = mysqlTable(
     matchedGeoRuleId: int("matchedGeoRuleId"), // Reference to the geo rule that matched (for analytics)
     visitId: char("visitId", { length: 36 }), // queue message id; dedupes redelivered clicks and keys the verified-click beacon
     verifiedAt: timestamp("verifiedAt"), // set when the destination-page beacon POSTs back with a valid token
+    automated: boolean("automated"), // classifyAutomation at ingest; null on rows recorded before it (see automatedVisitSql)
     createdAt: timestamp("createdAt").defaultNow(),
   },
   (table) => ({

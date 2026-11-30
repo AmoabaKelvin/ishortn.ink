@@ -785,6 +785,13 @@
       "when": 1796034654179,
       "tag": "0111_nasty_mephisto",
       "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "5",
+      "when": 1796048686901,
+      "tag": "0112_natural_hellfire_club",
+      "breakpoints": true
     }
   ]
 }

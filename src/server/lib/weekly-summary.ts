@@ -34,6 +34,7 @@ import {
   weeklySummaryEmail,
 } from "@/server/db/schema";
 
+import { automatedVisitCount } from "./automated-visits";
 import { onQrCode } from "./link-health";
 import { liveLink } from "./link-health/status";
 import { isSuppressedSql } from "./notifications/suppression";
@@ -255,7 +256,8 @@ function refererCounts(rows: Array<{ referer: string | null; clicks: number }>) 
 export function buildWeeklySummaryContent(input: {
   week: SummaryWeek;
   clicks: number;
-  previousClicks: number;
+  humanClicks: number;
+  previousHumanClicks: number;
   links: WeekLinkRow[];
   countries: Array<{ country: string | null; clicks: number }>;
   referrers: Array<{ referer: string | null; clicks: number }>;
@@ -281,7 +283,8 @@ export function buildWeeklySummaryContent(input: {
   return {
     weekLabel: input.week.label,
     clicks: input.clicks,
-    previousClicks: input.previousClicks,
+    humanClicks: input.humanClicks,
+    previousHumanClicks: input.previousHumanClicks,
     topLinks,
     topCountry: topCountry ? { name: topCountry.country, clicks: topCountry.clicks } : null,
     topSource: topSource ? { name: topSource.name, clicks: topSource.clicks } : null,
@@ -552,7 +555,7 @@ export async function sendWeeklySummaries({
 
   // One row per account with clicks, so the result is bounded by active accounts.
   const clickTotals = await db
-    .select({ userId: link.userId, clicks: count() })
+    .select({ userId: link.userId, clicks: count(), automated: automatedVisitCount() })
     .from(linkVisit)
     .innerJoin(link, eq(link.id, linkVisit.linkId))
     .where(and(visitedBetween(week.start, week.end), personalLinks))
@@ -567,7 +570,7 @@ export async function sendWeeklySummaries({
   const totals = [
     ...clickTotals,
     ...[...brokenQrUsers].flatMap((userId) =>
-      withClicks.has(userId) ? [] : [{ userId, clicks: 0 }],
+      withClicks.has(userId) ? [] : [{ userId, clicks: 0, automated: 0 }],
     ),
   ].sort((a, b) => (a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : 0));
   counts.candidates = totals.length;
@@ -592,6 +595,7 @@ export async function sendWeeklySummaries({
   for (let offset = 0; offset < pending.length && !done(); offset += CHUNK_SIZE) {
     const chunk = pending.slice(offset, offset + CHUNK_SIZE);
     const clicksByUser = new Map(chunk.map((row) => [row.userId, row.clicks]));
+    const automatedByUser = new Map(chunk.map((row) => [row.userId, row.automated]));
 
     const users = await db
       .select({
@@ -647,7 +651,7 @@ export async function sendWeeklySummaries({
       and(visitedBetween(from, to), personalLinks, inArray(link.userId, dueIds));
     const [previous, links, countries, referrers, olderVisits, olderArchived] = await Promise.all([
       db
-        .select({ userId: link.userId, clicks: count() })
+        .select({ userId: link.userId, clicks: count(), automated: automatedVisitCount() })
         .from(linkVisit)
         .innerJoin(link, eq(link.id, linkVisit.linkId))
         .where(forDue(week.previousStart, week.start))
@@ -716,7 +720,9 @@ export async function sendWeeklySummaries({
       brokenIds.length ? loadBrokenQrLinks(brokenIds) : [],
       loadTryThisData(dueIds, week),
     ]);
-    const previousByUser = new Map(previous.map((row) => [row.userId, row.clicks]));
+    const previousHumanByUser = new Map(
+      previous.map((row) => [row.userId, row.clicks - row.automated]),
+    );
     const hiddenByUser = new Map<string, number>();
     for (const row of [...olderVisits, ...olderArchived]) {
       hiddenByUser.set(row.userId, (hiddenByUser.get(row.userId) ?? 0) + (row.clicks ?? 0));
@@ -744,7 +750,8 @@ export async function sendWeeklySummaries({
       const content = buildWeeklySummaryContent({
         week,
         clicks,
-        previousClicks: previousByUser.get(row.id) ?? 0,
+        humanClicks: clicks - (automatedByUser.get(row.id) ?? 0),
+        previousHumanClicks: previousHumanByUser.get(row.id) ?? 0,
         links: userLinks,
         countries: countries.filter((item) => item.userId === row.id),
         referrers: userReferrers,

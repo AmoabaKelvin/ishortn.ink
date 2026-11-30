@@ -1,4 +1,10 @@
-import { IconClick, IconTrendingUp, IconUsers, IconWorld } from "@tabler/icons-react";
+import {
+  IconClick,
+  IconTrendingUp,
+  IconUserCheck,
+  IconUsers,
+  IconWorld,
+} from "@tabler/icons-react";
 import { z } from "zod";
 
 import { QuickInfoCard } from "@/app/(main)/dashboard/analytics/[alias]/_components/quick-info-card";
@@ -8,6 +14,7 @@ import {
   mergeArchivedClicks,
   parseCustomRange,
 } from "@/lib/core/analytics";
+import { HUMAN_CLICKS_DESCRIPTION } from "@/lib/core/analytics/automation";
 import {
   allAnalyticsSchema,
   analyticsFilterTypeEnum,
@@ -77,6 +84,7 @@ export default async function AnalyticsOverviewPage(props: AnalyticsOverviewPage
     clicksByLink,
     clicksByDestination,
     archived,
+    automatedClicks,
     hiddenClicks,
     range,
     custom,
@@ -90,6 +98,8 @@ export default async function AnalyticsOverviewPage(props: AnalyticsOverviewPage
 
   const aggregatedVisits = aggregateVisits(totalVisits, uniqueVisits, window.granularity);
   const series = fillClickSeries(mergeArchivedClicks(aggregatedVisits, archived), window);
+  // Archived days have no automated split, so they count as human, as in the total.
+  const totalClicks = totalVisits.length + archived.clicks;
 
   return (
     <RangeTransitionProvider range={range} custom={custom}>
@@ -122,10 +132,19 @@ export default async function AnalyticsOverviewPage(props: AnalyticsOverviewPage
 
       <RangePendingContent>
         {/* Quick Info Cards */}
-        <div className="mt-6 grid grid-cols-1 gap-4 md:mt-8 md:grid-cols-4">
+        <div className="mt-6 grid grid-cols-2 gap-3 md:mt-8 md:gap-4 lg:grid-cols-5">
           <QuickInfoCard
-            title="Total Clicks"
-            value={(totalVisits.length + archived.clicks).toLocaleString()}
+            title="Human Clicks"
+            value={(totalClicks - automatedClicks).toLocaleString()}
+            icon={
+              <IconUserCheck size={16} stroke={1.5} className="text-blue-600 dark:text-blue-400" />
+            }
+            description={HUMAN_CLICKS_DESCRIPTION}
+            className="col-span-2 lg:col-span-1"
+          />
+          <QuickInfoCard
+            title="All Clicks"
+            value={totalClicks.toLocaleString()}
             icon={<IconClick size={16} stroke={1.5} className="text-blue-600 dark:text-blue-400" />}
           />
           <QuickInfoCard
