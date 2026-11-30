@@ -30,6 +30,8 @@ const copyOf = (s: Solution): string[] => [
   ...s.howTo.flatMap((step) => [step.title, step.body]),
   ...s.plans.flatMap((plan) => [plan.title, plan.body]),
   s.plansNote ?? "",
+  s.discount?.title ?? "",
+  s.discount?.body ?? "",
   ...s.faqs.flatMap((faq) => [faq.question, faq.answer]),
   ...s.related.map((link) => link.label),
   s.ctaTitle,
@@ -90,6 +92,20 @@ describe("solution copy", () => {
 
     for (const n of matches(/last (\d+) days/g)) {
       expect(Number(n)).toBe(PLAN_CAPS.free.analyticsRangeLimitDays);
+    }
+  });
+
+  it("offers the nonprofit code only on the churches and nonprofits page", () => {
+    const churches = solutions["churches-and-nonprofits"];
+    expect(churches.discount?.code).toBe("NONPROFIT20");
+    expect(churches.discount?.title).toContain("NONPROFIT20");
+    expect(churches.discount?.body).toContain("NONPROFIT20");
+    expect(churches.faqs[0]?.answer).toContain("NONPROFIT20");
+    expect(churches.faqs[1]?.question).toBe("How do we get the nonprofit discount?");
+    for (const solution of solutionList) {
+      if (solution === churches) continue;
+      expect(solution.discount).toBeUndefined();
+      expect(copyOf(solution).join("\n")).not.toContain("NONPROFIT20");
     }
   });
 
