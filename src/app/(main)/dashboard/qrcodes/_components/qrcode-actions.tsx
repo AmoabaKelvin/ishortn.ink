@@ -41,6 +41,7 @@ import { qrCodeFileName } from "@/lib/qr-generator/file-names";
 import { generateQRCodeSvg, toDataUri } from "@/lib/qr-generator/svg";
 import { api } from "@/trpc/react";
 
+import { useEditFromHash } from "../../_components/links/link-card/use-edit-from-hash";
 import { revalidateRoute } from "../../revalidate-homepage";
 import { savedQrCodeSvgState, saveBlob, saveSvg, staticTypeOf, svgNoteFor } from "../utils";
 import { DownloadPdfDialog } from "./download-pdf-dialog";
@@ -96,6 +97,7 @@ export function QRCodeActions({ qr }: QRCodeActionsProps) {
     setHasOpenedDrawer(true);
     setOpenEditDrawer(true);
   };
+  useEditFromHash(qr.link?.id, handleOpenEditDrawer);
 
   const handleDownload = async () => {
     const image = qr.qrCode;

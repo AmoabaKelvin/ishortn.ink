@@ -66,6 +66,10 @@ export const EMAIL_LINKS = {
   },
   weeklySummary: {
     analytics: weeklySummary("analytics", "e-weekly-analytics", "/dashboard/analytics/overview"),
+    // "Fix destination" adds an editLinkHash fragment; QR-code-only links are edited on the QR page.
+    fixLink: weeklySummary("fix_destination", "e-weekly-fix", "/dashboard"),
+    fixQrCode: weeklySummary("fix_qr_destination", "e-weekly-fix-qr", "/dashboard/qrcodes"),
+    proAlerts: weeklySummary("pro_alerts", "e-weekly-alerts", "/pricing"),
     upgrade: {
       paused: weeklySummary("upgrade_paused", "e-weekly-paused", pricing("pro", "weekly_summary")),
       cap: weeklySummary("upgrade_cap", "e-weekly-cap", pricing("pro", "weekly_summary_cap")),
@@ -125,6 +129,9 @@ export const ALL_EMAIL_LINKS: readonly EmailLink[] = [
   ...Object.values(EMAIL_LINKS.welcome),
   ...Object.values(EMAIL_LINKS.firstLinkNudge),
   EMAIL_LINKS.weeklySummary.analytics,
+  EMAIL_LINKS.weeklySummary.fixLink,
+  EMAIL_LINKS.weeklySummary.fixQrCode,
+  EMAIL_LINKS.weeklySummary.proAlerts,
   ...Object.values(EMAIL_LINKS.weeklySummary.upgrade),
   ...Object.values(EMAIL_LINKS.upgradeNudge),
   ...Object.values(EMAIL_LINKS.eventUsage.pro),

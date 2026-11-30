@@ -174,6 +174,15 @@ export function EmailButton({ href, children }: { href: string; children: ReactN
   );
 }
 
+/** A per-item action inside a Well, quieter than the one EmailButton. */
+export function EmailSecondaryButton({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="email-button-secondary" style={secondaryButton}>
+      {children}
+    </Link>
+  );
+}
+
 /** Grey panel for grouped data: counts, records, lists of items. */
 export function Well({ children }: { children: ReactNode }) {
   return (
@@ -234,6 +243,7 @@ const css = `
   .email-card .email-warning p { color: #fbbf24 !important; }
   .email-card .email-button td { background-color: #ffffff !important; }
   .email-card .email-button a { color: #0a0a0a !important; }
+  .email-card .email-button-secondary { background-color: #0a0a0a !important; border-color: #404040 !important; }
   .email-footer p, .email-footer a { color: #a3a3a3 !important; }
 }
 `;
@@ -400,6 +410,21 @@ const button: CSSProperties = {
   fontWeight: 600,
   lineHeight: "20px",
   padding: "12px 20px",
+  textDecoration: "none",
+};
+
+// Outlook for Windows ignores padding on links and draws this as an underlined text link.
+const secondaryButton: CSSProperties = {
+  backgroundColor: "#ffffff",
+  border: "1px solid #d4d4d4",
+  borderRadius: "8px",
+  color: "#171717",
+  display: "inline-block",
+  fontFamily,
+  fontSize: "13px",
+  fontWeight: 600,
+  lineHeight: "18px",
+  padding: "7px 12px",
   textDecoration: "none",
 };
 

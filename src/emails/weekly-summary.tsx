@@ -1,4 +1,4 @@
-import { Column, Link, Row, Text } from "@react-email/components";
+import { Column, Link, Row, Section, Text } from "@react-email/components";
 
 import { PLAN_CAPS } from "@/lib/billing/plans";
 import { EMAIL_LINKS, emailLinkUrl } from "@/lib/email/links";
@@ -7,6 +7,7 @@ import {
   bigNumber,
   EmailButton,
   EmailLayout,
+  EmailSecondaryButton,
   link,
   monoFontFamily,
   panelItem,
@@ -28,6 +29,28 @@ export type WeeklySummaryTop = { name: string; clicks: number };
  */
 export type WeeklySummaryUpgrade = { reason: "paused" | "cap" | "history"; count: number };
 
+/** A broken destination behind one of the account's QR codes, as the email lists it. */
+export type WeeklySummaryBrokenLink = {
+  shortUrl: string;
+  name: string | null;
+  /** "404 Not Found", "DNS lookup failed": what the checks saw. */
+  problem: string;
+  brokenSince: Date;
+  /** Opens the link's edit view in the dashboard. */
+  fixUrl: string;
+};
+
+/**
+ * Up to 3 broken QR-code links (`moreCount` is the rest). `proAlertsUrl` is set for Free accounts,
+ * which get no same-day alert.
+ */
+export type WeeklySummaryAttention = {
+  links: WeeklySummaryBrokenLink[];
+  moreCount: number;
+  moreUrl: string;
+  proAlertsUrl: string | null;
+};
+
 export type WeeklySummaryEmailProps = {
   /** "16-22 Nov", the summarised Monday-Sunday week. */
   weekLabel: string;
@@ -37,6 +60,7 @@ export type WeeklySummaryEmailProps = {
   topCountry: WeeklySummaryTop | null;
   topSource: WeeklySummaryTop | null;
   upgrade: (WeeklySummaryUpgrade & { upgradeUrl: string }) | null;
+  attention: WeeklySummaryAttention | null;
   analyticsUrl: string;
   unsubscribeUrl: string | null;
   notificationSettingsUrl: string;
@@ -54,8 +78,26 @@ export function weekChange(clicks: number, previousClicks: number) {
   return { direction: clicks > previousClicks ? "up" : "down", percent } as const;
 }
 
-/** "Your links got 1,284 clicks last week, up 23%"; the change is left out when there is none. */
-export function weeklySummarySubject(clicks: number, previousClicks: number): string {
+const attentionTotal = (attention: Pick<WeeklySummaryAttention, "links" | "moreCount"> | null) =>
+  attention ? attention.links.length + attention.moreCount : 0;
+
+/** "1 QR code points to a page that's down", for a week without clicks. */
+export function brokenQrCodesLine(count: number): string {
+  return count === 1
+    ? "1 QR code points to a page that's down"
+    : `${fmt(count)} QR codes point to pages that are down`;
+}
+
+/**
+ * "Your links got 1,284 clicks last week, up 23%"; the change is left out when there is none. A
+ * week without clicks, sent only for its broken QR codes, leads with those.
+ */
+export function weeklySummarySubject(
+  clicks: number,
+  previousClicks: number,
+  brokenQrCodes = 0,
+): string {
+  if (clicks === 0 && brokenQrCodes > 0) return brokenQrCodesLine(brokenQrCodes);
   const change = weekChange(clicks, previousClicks);
   const subject = `Your links got ${formatClicks(clicks)} last week`;
   return change ? `${subject}, ${change.direction} ${fmt(change.percent)}%` : subject;
@@ -67,11 +109,15 @@ export function weeklySummaryPreview({
   previousClicks,
   topLinks: [topLink],
   topCountry,
-}: Pick<WeeklySummaryEmailProps, "clicks" | "previousClicks" | "topLinks" | "topCountry">) {
+  attention,
+}: Pick<
+  WeeklySummaryEmailProps,
+  "clicks" | "previousClicks" | "topLinks" | "topCountry" | "attention"
+>) {
   const parts = [
     topLink
       ? `Top link: ${topLink.name ?? topLink.shortUrl} with ${formatClicks(topLink.clicks)}.`
-      : weeklySummarySubject(clicks, previousClicks) + ".",
+      : weeklySummarySubject(clicks, previousClicks, attentionTotal(attention)) + ".",
   ];
   if (topCountry) parts.push(`Most clicks came from ${topCountry.name}.`);
   return parts.join(" ");
@@ -103,6 +149,10 @@ export function upgradeCopy({ reason, count }: WeeklySummaryUpgrade) {
   };
 }
 
+/** "Since 12 Nov", the UTC day the destination was first seen down. */
+export const brokenSinceLabel = (date: Date) =>
+  `Since ${new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}`;
+
 /** The paused-tracking well: what was missed, then what each plan tracks. */
 export function pausedCopy(count: number) {
   return {
@@ -120,6 +170,7 @@ export const WeeklySummaryEmail = (props: WeeklySummaryEmailProps) => {
     topCountry,
     topSource,
     upgrade,
+    attention,
     analyticsUrl,
     unsubscribeUrl,
     notificationSettingsUrl,
@@ -134,7 +185,11 @@ export const WeeklySummaryEmail = (props: WeeklySummaryEmailProps) => {
       preview={weeklySummaryPreview(props)}
       eyebrow={`Weekly summary · ${weekLabel}`}
       notificationSettingsUrl={notificationSettingsUrl}
-      footerReason="You received this weekly summary because your links got clicks last week."
+      footerReason={
+        clicks === 0 && attention
+          ? "You received this weekly summary because a QR code on your account points to a page that's down."
+          : "You received this weekly summary because your links got clicks last week."
+      }
       unsubscribeUrl={unsubscribeUrl}
     >
       <Well>
@@ -174,6 +229,44 @@ export const WeeklySummaryEmail = (props: WeeklySummaryEmailProps) => {
             </>
           )}
           .
+        </Text>
+      )}
+
+      {attention && attention.links.length > 0 && (
+        <Well>
+          <Text style={{ ...wellHeading, margin: "0 0 4px" }}>Needs attention</Text>
+          <Text style={{ ...panelItem, color: "#737373", margin: "0 0 8px" }}>
+            {attention.links.length + attention.moreCount === 1
+              ? "This QR code sends people to a page that's down. The code keeps working once you fix the destination."
+              : "These QR codes send people to pages that are down. The codes keep working once you fix the destination."}
+          </Text>
+          {/* Stacked rows, not columns: the button and status need the full width on phones. */}
+          {attention.links.map((item) => (
+            <Section key={item.shortUrl} style={attentionRow}>
+              {item.name && <Text style={rowName}>{item.name}</Text>}
+              <Text style={rowUrl}>{item.shortUrl}</Text>
+              <Text style={{ ...panelItem, margin: "4px 0 8px" }}>
+                <strong>Destination down</strong> &middot; {item.problem} &middot;{" "}
+                {brokenSinceLabel(item.brokenSince)}
+              </Text>
+              <EmailSecondaryButton href={item.fixUrl}>Fix destination</EmailSecondaryButton>
+            </Section>
+          ))}
+          {attention.moreCount > 0 && (
+            <Text style={{ ...panelItem, margin: "8px 0 0" }}>
+              <Link href={attention.moreUrl} style={link}>
+                {`And ${fmt(attention.moreCount)} more`}
+              </Link>
+            </Text>
+          )}
+        </Well>
+      )}
+
+      {attention?.proAlertsUrl && (
+        <Text style={smallText}>
+          <Link href={attention.proAlertsUrl} style={link}>
+            Pro alerts you the same day a destination breaks.
+          </Link>
         </Text>
       )}
 
@@ -238,6 +331,11 @@ export const rowUrl: CSSProperties = {
   wordBreak: "break-all",
 };
 
+const attentionRow: CSSProperties = {
+  borderTop: "1px solid #e8e8e8",
+  padding: "10px 0",
+};
+
 export const wellHeading: CSSProperties = {
   ...panelItem,
   color: "#171717",
@@ -271,6 +369,20 @@ WeeklySummaryEmail.PreviewProps = {
     reason: "paused",
     count: 342,
     upgradeUrl: emailLinkUrl(EMAIL_LINKS.weeklySummary.upgrade.paused),
+  },
+  attention: {
+    links: [
+      {
+        shortUrl: "ishortn.ink/table-menu",
+        name: "Table menu QR",
+        problem: "404 Not Found",
+        brokenSince: new Date("2026-11-12T06:00:00Z"),
+        fixUrl: `${emailLinkUrl(EMAIL_LINKS.weeklySummary.fixQrCode)}#edit=42`,
+      },
+    ],
+    moreCount: 0,
+    moreUrl: emailLinkUrl(EMAIL_LINKS.weeklySummary.fixLink),
+    proAlertsUrl: emailLinkUrl(EMAIL_LINKS.weeklySummary.proAlerts),
   },
   analyticsUrl: emailLinkUrl(EMAIL_LINKS.weeklySummary.analytics),
   unsubscribeUrl: "https://ishortn.ink/api/email/unsubscribe?token=user_1.sig&list=weekly-summary",

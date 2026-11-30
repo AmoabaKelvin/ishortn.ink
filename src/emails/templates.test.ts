@@ -272,10 +272,30 @@ describe("weekly summary", () => {
     topCountry: { name: "Ghana", clicks: 611 },
     topSource: { name: "Instagram", clicks: 402 },
     upgrade: null,
+    attention: null,
   };
   const html = (upgrade: WeeklySummaryContent["upgrade"] = null) =>
     render(
       createElement(WeeklySummaryEmail, weeklySummaryEmailProps("user_1", { ...content, upgrade })),
+    );
+  const brokenLink = (linkId: number, alias: string, qrCodeOnly = false) => ({
+    linkId,
+    alias,
+    shortUrl: `ishortn.ink/${alias}`,
+    name: linkId === 42 ? "Table menu QR" : null,
+    problem: "404 Not Found",
+    brokenSince: new Date("2026-11-12T06:00:00Z"),
+    qrCodeOnly,
+  });
+  const withAttention = (
+    attention: WeeklySummaryContent["attention"],
+    overrides: Partial<WeeklySummaryContent> = {},
+  ) =>
+    render(
+      createElement(
+        WeeklySummaryEmail,
+        weeklySummaryEmailProps("user_1", { ...content, ...overrides, attention }),
+      ),
     );
 
   test("the subject carries the week's change", () => {
@@ -372,6 +392,78 @@ describe("weekly summary", () => {
     expect(page).not.toContain("tracked clicks this month");
   });
 
+  test("a Free account with a broken QR link gets the block, the fix button and the Pro line", async () => {
+    const page = await withAttention({
+      links: [brokenLink(42, "table-menu", true)],
+      moreCount: 0,
+      showProAlerts: true,
+    });
+
+    expect(page).toContain("Needs attention");
+    expect(page).toContain("This QR code sends people to a page that&#x27;s down.");
+    expect(page).toContain("Table menu QR");
+    expect(page).toContain("ishortn.ink/table-menu");
+    expect(page).toContain("<strong>Destination down</strong>");
+    expect(page).toContain("404 Not Found");
+    expect(page).toContain("Since 12 Nov");
+    expect(page).toContain('href="https://ishortn.ink/e-weekly-fix-qr#edit=42"');
+    expect(page).toContain(">Fix destination</a>");
+    expect(page).toContain("Pro alerts you the same day a destination breaks.");
+    expect(page).toContain('href="https://ishortn.ink/e-weekly-alerts"');
+    expect(page).not.toContain("more</a>");
+  });
+
+  test("a Pro account gets the block without the Pro line, and the rest as a count", async () => {
+    const page = await withAttention({
+      links: [brokenLink(7, "menu-a"), brokenLink(8, "menu-b"), brokenLink(9, "menu-c")],
+      moreCount: 4,
+      showProAlerts: false,
+    });
+
+    expect(page).toContain("These QR codes send people to pages that are down.");
+    expect(page).toContain('href="https://ishortn.ink/e-weekly-fix#edit=7&amp;search=menu-a"');
+    expect(page).toContain('href="https://ishortn.ink/e-weekly-fix#edit=9&amp;search=menu-c"');
+    expect(page.match(/>Fix destination<\/a>/g)).toHaveLength(3);
+    expect(page).toContain('href="https://ishortn.ink/e-weekly-fix"');
+    expect(page).toContain("And 4 more");
+    expect(page).not.toContain("Pro alerts you");
+  });
+
+  test("no broken QR links, no block", async () => {
+    const page = await html();
+
+    expect(page).not.toContain("Needs attention");
+    expect(page).not.toContain("Fix destination");
+    expect(page).not.toContain("Pro alerts you");
+  });
+
+  test("a week without clicks leads with the broken QR codes", async () => {
+    const attention = { links: [brokenLink(42, "table-menu", true)], moreCount: 0 };
+    expect(weeklySummarySubject(0, 3, 1)).toBe("1 QR code points to a page that's down");
+    expect(weeklySummarySubject(0, 0, 5)).toBe("5 QR codes point to pages that are down");
+    expect(weeklySummarySubject(2, 0, 1)).toBe("Your links got 2 clicks last week");
+    expect(
+      weeklySummaryPreview({
+        ...content,
+        clicks: 0,
+        topLinks: [],
+        topCountry: null,
+        attention: {
+          ...attention,
+          moreUrl: "",
+          proAlertsUrl: null,
+        },
+      }),
+    ).toBe("1 QR code points to a page that's down.");
+
+    const page = await withAttention(
+      { ...attention, showProAlerts: true },
+      { clicks: 0, previousClicks: 0, topLinks: [], topCountry: null, topSource: null },
+    );
+    expect(page).toContain("a QR code on your account points to a page that&#x27;s down");
+    expect(page).not.toContain("because your links got clicks");
+  });
+
   test("the copy handles one click", () => {
     expect(upgradeCopy({ reason: "history", count: 1 }).lead).toBe(
       "1 click older than 7 days is hidden on the Free plan.",
@@ -395,6 +487,11 @@ describe("weekly summary", () => {
       );
       expect(text).not.toMatch(/[!\u2014]/);
     }
+    const attention = await render(
+      createElement(WeeklySummaryEmail, WeeklySummaryEmail.PreviewProps),
+      { plainText: true },
+    );
+    expect(attention).not.toMatch(/[!\u2014]/);
   });
 
   test("the footer offers a one-click unsubscribe for the weekly summary", async () => {
