@@ -1,6 +1,5 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 
-import { TRPCError } from "@trpc/server";
 import { eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import mysql from "mysql2/promise";
@@ -12,6 +11,7 @@ import {
   getAcquisitionPrompt,
   submitAcquisition,
 } from "./audience-feedback.service";
+import { ACQUISITION_PROMPT_FREE_SINCE } from "./utils";
 
 import type { ProtectedTRPCContext } from "../../trpc";
 
@@ -25,7 +25,8 @@ describe.skipIf(!testDatabaseUrl)("audience feedback acquisition service (MySQL)
 
   const PAID = "acq_test_paid";
   const FREE = "acq_test_free";
-  const USERS = [PAID, FREE];
+  const OLD_FREE = "acq_test_old_free";
+  const USERS = [PAID, FREE, OLD_FREE];
   const DAY_MS = 24 * 60 * 60 * 1000;
 
   function ctxFor(userId: string) {
@@ -41,6 +42,7 @@ describe.skipIf(!testDatabaseUrl)("audience feedback acquisition service (MySQL)
 
   async function cleanup() {
     await db.delete(schema.audienceFeedback).where(inArray(schema.audienceFeedback.userId, USERS));
+    await db.delete(schema.link).where(inArray(schema.link.userId, USERS));
     await db.delete(schema.subscription).where(inArray(schema.subscription.userId, USERS));
     await db.delete(schema.user).where(inArray(schema.user.id, USERS));
   }
@@ -49,7 +51,18 @@ describe.skipIf(!testDatabaseUrl)("audience feedback acquisition service (MySQL)
     await cleanup();
     await db.insert(schema.user).values([
       { id: PAID, name: "Paid", email: "paid@acq.test" },
-      { id: FREE, name: "Free", email: "free@acq.test" },
+      {
+        id: FREE,
+        name: "Free",
+        email: "free@acq.test",
+        createdAt: new Date(ACQUISITION_PROMPT_FREE_SINCE.getTime() + DAY_MS),
+      },
+      {
+        id: OLD_FREE,
+        name: "Old free",
+        email: "old-free@acq.test",
+        createdAt: new Date(ACQUISITION_PROMPT_FREE_SINCE.getTime() - DAY_MS),
+      },
     ]);
     await db.insert(schema.subscription).values({
       userId: PAID,
@@ -58,6 +71,12 @@ describe.skipIf(!testDatabaseUrl)("audience feedback acquisition service (MySQL)
       plan: "pro",
     });
   });
+
+  async function createLink(userId: string) {
+    await db
+      .insert(schema.link)
+      .values({ userId, url: "https://example.com", alias: `${userId}_1` });
+  }
 
   afterAll(async () => {
     await cleanup();
@@ -125,42 +144,60 @@ describe.skipIf(!testDatabaseUrl)("audience feedback acquisition service (MySQL)
     expect(row?.acquisitionAnsweredAt).toBeInstanceOf(Date);
   });
 
-  test("rejects free accounts and never prompts them", async () => {
+  test("asks a new free account on the dashboard only once it has a link", async () => {
     expect(await getAcquisitionPrompt(ctxFor(FREE))).toEqual({
       plan: "free",
       showOnDashboard: false,
       showAfterCheckout: false,
     });
 
-    await expect(
-      submitAcquisition(ctxFor(FREE), { acquisitionChannel: "ad" }),
-    ).rejects.toBeInstanceOf(TRPCError);
-    expect(await feedbackRow(FREE)).toBeUndefined();
-  });
-
-  test("Not now hides the card for 14 days and twice ends it", async () => {
-    expect((await getAcquisitionPrompt(ctxFor(PAID))).showOnDashboard).toBe(true);
-
-    const firstDismissal = new Date(Date.now() - 15 * DAY_MS);
-    await dismissAcquisition(ctxFor(PAID), new Date());
-    expect((await getAcquisitionPrompt(ctxFor(PAID))).showOnDashboard).toBe(false);
-
-    // Move the first dismissal back past the cooldown: the card comes back once.
-    await db
-      .update(schema.audienceFeedback)
-      .set({ acquisitionDismissedAt: firstDismissal })
-      .where(eq(schema.audienceFeedback.userId, PAID));
-    expect((await getAcquisitionPrompt(ctxFor(PAID))).showOnDashboard).toBe(true);
-
-    await dismissAcquisition(ctxFor(PAID), new Date());
-    const row = await feedbackRow(PAID);
-    expect(row?.acquisitionDismissCount).toBe(2);
-    // The full survey's own dismissal state is separate.
-    expect(row?.dismissCount).toBe(0);
-    expect(row?.dismissedAt).toBeNull();
-    expect(await getAcquisitionPrompt(ctxFor(PAID))).toMatchObject({
-      showOnDashboard: false,
+    await createLink(FREE);
+    expect(await getAcquisitionPrompt(ctxFor(FREE))).toEqual({
+      plan: "free",
+      showOnDashboard: true,
       showAfterCheckout: false,
     });
+
+    await submitAcquisition(ctxFor(FREE), { acquisitionChannel: "ad" });
+    expect(await feedbackRow(FREE)).toMatchObject({
+      acquisitionChannel: "ad",
+      planSnapshot: "free",
+    });
+    expect((await getAcquisitionPrompt(ctxFor(FREE))).showOnDashboard).toBe(false);
   });
+
+  test("doesn't ask free accounts created before the cutoff", async () => {
+    await createLink(OLD_FREE);
+    expect((await getAcquisitionPrompt(ctxFor(OLD_FREE))).showOnDashboard).toBe(false);
+  });
+
+  test.each([PAID, FREE])(
+    "Not now hides the card for 14 days and twice ends it (%s)",
+    async (userId) => {
+      if (userId === FREE) await createLink(FREE);
+      expect((await getAcquisitionPrompt(ctxFor(userId))).showOnDashboard).toBe(true);
+
+      const firstDismissal = new Date(Date.now() - 15 * DAY_MS);
+      await dismissAcquisition(ctxFor(userId), new Date());
+      expect((await getAcquisitionPrompt(ctxFor(userId))).showOnDashboard).toBe(false);
+
+      // Move the first dismissal back past the cooldown: the card comes back once.
+      await db
+        .update(schema.audienceFeedback)
+        .set({ acquisitionDismissedAt: firstDismissal })
+        .where(eq(schema.audienceFeedback.userId, userId));
+      expect((await getAcquisitionPrompt(ctxFor(userId))).showOnDashboard).toBe(true);
+
+      await dismissAcquisition(ctxFor(userId), new Date());
+      const row = await feedbackRow(userId);
+      expect(row?.acquisitionDismissCount).toBe(2);
+      // The full survey's own dismissal state is separate.
+      expect(row?.dismissCount).toBe(0);
+      expect(row?.dismissedAt).toBeNull();
+      expect(await getAcquisitionPrompt(ctxFor(userId))).toMatchObject({
+        showOnDashboard: false,
+        showAfterCheckout: false,
+      });
+    },
+  );
 });

@@ -88,7 +88,7 @@ export const submitAudienceFeedbackSchema = z.object({
 
 export type SubmitAudienceFeedbackInput = z.infer<typeof submitAudienceFeedbackSchema>;
 
-// The two-question prompt shown to paid accounts after checkout and on the dashboard.
+// The short acquisition prompt: on the dashboard, and after checkout for paid accounts.
 export const submitAcquisitionInput = z.object({
   acquisitionChannel: z.enum(audienceFeedbackAcquisitionChannelValues),
   acquisitionDetail: optionalFreeText,
