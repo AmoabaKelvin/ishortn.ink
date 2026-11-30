@@ -17,7 +17,7 @@ import {
   reconcileEntitlements,
   relinkEndedSubscriptions,
   relinkLiveSubscription,
-  relinkRecentlyEndedSubscriptions,
+  relinkEndedSubscriptionsDaily,
   syncProviderEndedSubscriptions,
   teamGraceEmail,
 } from "./grace";
@@ -830,25 +830,26 @@ describe.skipIf(!testDatabaseUrl)("re-linking to a customer's live subscription 
     expect((await load("relink_none")).subscriptions?.plan).toBe("free");
   });
 
-  test("the daily pass only checks rows that ended in the last 120 days", async () => {
+  test("the daily pass re-links rows that ended more than 120 days ago", async () => {
     await syncProviderEndedSubscriptions(NOW, lookup, noLiveSubscriptions);
     await db
       .update(schema.subscription)
-      .set({ endsAt: new Date(NOW.getTime() - 121 * DAY_MS) })
+      .set({ endsAt: new Date(NOW.getTime() - 200 * DAY_MS) })
       .where(eq(schema.subscription.userId, "relink_newer"));
     lookedUp = [];
 
-    expect(await relinkRecentlyEndedSubscriptions(NOW, lookupCustomer, { paceMs: 0 })).toEqual([
-      "relink_two",
-    ]);
-    expect(lookedUp.map((customer) => customer.customerId)).not.toContain(7001);
-    expect((await load("relink_newer")).subscriptions?.plan).toBe("free");
+    const relinked = await relinkEndedSubscriptionsDaily(NOW, lookupCustomer, { paceMs: 0 });
+    expect(relinked.toSorted()).toEqual(["relink_newer", "relink_two"]);
+    expect(lookedUp.map((customer) => customer.customerId)).toContain(7001);
+    const newer = await load("relink_newer");
+    expect(newer.subscriptions?.subscriptionId).toBe(966001);
+    expect(newer.subscriptions?.plan).toBe("pro");
   });
 
   test("the daily pass stops after its batch limit and starts over the next run", async () => {
     await syncProviderEndedSubscriptions(NOW, lookup, noLiveSubscriptions);
     const pass = () =>
-      relinkRecentlyEndedSubscriptions(NOW, lookupCustomer, { limit: 1, maxBatches: 2, paceMs: 0 });
+      relinkEndedSubscriptionsDaily(NOW, lookupCustomer, { limit: 1, maxBatches: 2, paceMs: 0 });
 
     // Rows in id order: relink_newer, relink_none, then relink_two (left for the next run).
     expect(await pass()).toEqual(["relink_newer"]);
