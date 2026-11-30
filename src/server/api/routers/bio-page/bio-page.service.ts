@@ -3,6 +3,7 @@ import { and, count, eq, gte, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { consumeRateLimit } from "@/app/api/v1/rate-limit";
 import {
   oembedUrl,
   parseEmbedUrl,
@@ -24,11 +25,13 @@ import {
   canUseBioCustomDomain,
   canUseBioCustomThemes,
   canUseBioImageBlocks,
+  getBioLinkBlockLimit,
   getPlanCaps,
 } from "@/lib/billing/plans";
 import { getAppBaseDomain, isPlatformDomain } from "@/lib/constants/domains";
 import { fillClickSeries } from "@/lib/core/analytics";
 import { baseDomain } from "@/lib/core/analytics/referrer";
+import { logger } from "@/lib/logger";
 import {
   bioBlock,
   bioPage,
@@ -54,6 +57,14 @@ import { requirePermission, workspaceFilter, workspaceOwnership } from "@/server
 
 import { assertDomainAllowed } from "../link/utils";
 import {
+  fetchLinktreeAvatar,
+  fetchLinktreePage,
+  LINKTREE_ERRORS,
+  LinktreeImportError,
+  parseLinktreeUsername,
+  splitByLinkLimit,
+} from "./linktree";
+import {
   assertSlugAllowed,
   buildBreakdown,
   checkBioPageLimit,
@@ -71,6 +82,7 @@ import type { PublicTRPCContext, WorkspaceTRPCContext } from "../../trpc";
 import type {
   AddBioBlockInput,
   CreateBioPageInput,
+  ImportLinktreeInput,
   ReorderBlocksInput,
   UpdateBioBlockInput,
   UpdateBioPageInput,
@@ -1141,5 +1153,62 @@ export async function getBioPageAnalytics(
     viewsSeries,
     rangeDays,
     isProPlan: ctx.workspace.plan !== "free",
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Import
+// ---------------------------------------------------------------------------
+
+const importLog = logger.child({ component: "bio-page.linktree-import" });
+
+export const LINKTREE_IMPORT_RATE_LIMIT = { limit: 10, windowSeconds: 60 * 60 };
+
+/**
+ * Reads a public Linktree page for the create dialog, which adds the links to the new page. Links
+ * past the plan's per-page limit come back separately so the dialog can list them; addBlock still
+ * enforces the limit.
+ */
+export async function importLinktree(ctx: WorkspaceTRPCContext, input: ImportLinktreeInput) {
+  requirePermission(ctx.workspace, "bio.create", "create bio pages");
+  const username = parseLinktreeUsername(input.url);
+  if (!username) throw new TRPCError({ code: "BAD_REQUEST", message: LINKTREE_ERRORS.invalidUrl });
+
+  const decision = await consumeRateLimit(`linktree-import:${ctx.auth.userId}`, [
+    LINKTREE_IMPORT_RATE_LIMIT,
+  ]);
+  if (!decision.allowed) {
+    const minutes = Math.max(1, Math.ceil(decision.retryAfter / 60));
+    throw new TRPCError({
+      code: "TOO_MANY_REQUESTS",
+      message: `You've imported ${LINKTREE_IMPORT_RATE_LIMIT.limit} pages in the last hour. Try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`,
+    });
+  }
+
+  let page;
+  try {
+    page = await fetchLinktreePage(username);
+  } catch (error) {
+    if (!(error instanceof LinktreeImportError)) throw error;
+    // Unreadable pages usually mean Linktree changed its page format.
+    if (error.message === LINKTREE_ERRORS.unreadable) importLog.warn({ username }, "unreadable");
+    throw new TRPCError({ code: "BAD_REQUEST", message: error.message });
+  }
+
+  const avatar = await fetchLinktreeAvatar(page.avatarUrl);
+  const { links, overLimit } = splitByLinkLimit(
+    page.links,
+    getBioLinkBlockLimit(ctx.workspace.plan),
+  );
+  return {
+    username: page.username,
+    title: page.title,
+    description: page.description,
+    avatar,
+    socials: page.socials,
+    socialsFirst: page.socialsFirst,
+    links,
+    overLimit,
+    skipped: page.skipped,
   };
 }

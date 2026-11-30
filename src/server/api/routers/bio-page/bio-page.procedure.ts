@@ -18,6 +18,11 @@ export const bioPageRouter = createTRPCRouter({
     .input(inputs.createBioPageSchema)
     .mutation(({ ctx, input }) => services.createBioPage(ctx, input)),
 
+  // Reads a public Linktree page to prefill a new bio page; the dialog then creates it.
+  importLinktree: contentWriteProcedure
+    .input(inputs.importLinktreeSchema)
+    .mutation(({ ctx, input }) => services.importLinktree(ctx, input)),
+
   update: contentWriteProcedure
     .input(inputs.updateBioPageSchema)
     .mutation(({ ctx, input }) => services.updateBioPage(ctx, input)),
