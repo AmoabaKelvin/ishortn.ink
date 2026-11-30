@@ -65,58 +65,78 @@ export function CreateBioPageDialog({ trigger }: { trigger?: React.ReactNode }) 
   }, [storedDraft, parsedDraft]);
 
   const upgradeOffer = useUpgradeOffer();
+  const onCreateError = (error: Parameters<typeof toastMutationError>[0]) =>
+    toastMutationError(error, "bio_page_limit", { promo: upgradeOffer });
+  const openPage = (id: number) => {
+    toast.success("Bio page created.");
+    setOpen(false);
+    router.push(`/dashboard/bio-pages/${id}`);
+  };
+
+  // An import creates the page with all its blocks in one call, so it's never half saved.
+  const createFromImport = api.bioPage.createFromImport.useMutation({
+    onSuccess: (res) => {
+      setImported(null);
+      openPage(res.id);
+      if (res.skipped > 0) {
+        toast.error(
+          `${res.skipped.toLocaleString()} ${res.skipped === 1 ? "link" : "links"} couldn't be added. Add them from the editor.`,
+        );
+      }
+    },
+    onError: onCreateError,
+  });
+
   const addBlock = api.bioPage.addBlock.useMutation();
-  const updatePage = api.bioPage.update.useMutation();
   const create = api.bioPage.create.useMutation({
     // Awaited by the mutation, so the button stays on "Creating…" while the links are added.
     onSuccess: async (res) => {
       let failed = false;
-      const attempt = async (step: () => Promise<object>) => {
+      // One at a time, so the blocks keep the draft's order.
+      for (const link of draft?.links ?? []) {
         try {
-          await step();
-        } catch {
-          failed = true;
-        }
-      };
-      const socials = imported?.socials ?? [];
-      const addSocials = () =>
-        attempt(() => addBlock.mutateAsync({ bioPageId: res.id, type: "social", socials }));
-
-      const avatar = imported?.avatar;
-      // The avatar goes through the regular upload, so it's stored by us, never hotlinked.
-      if (avatar) await attempt(() => updatePage.mutateAsync({ id: res.id, avatarUrl: avatar }));
-      if (socials.length > 0 && imported?.socialsFirst) await addSocials();
-      // One at a time, so the blocks keep the source's order.
-      for (const link of imported ? imported.links : (draft?.links ?? [])) {
-        await attempt(() =>
-          addBlock.mutateAsync({
+          await addBlock.mutateAsync({
             bioPageId: res.id,
             type: "link",
             title: link.label,
             url: link.url,
-          }),
-        );
+          });
+        } catch {
+          failed = true;
+        }
       }
-      if (socials.length > 0 && !imported?.socialsFirst) await addSocials();
 
-      if (imported) {
-        setImported(null);
-      } else if (draft) {
+      if (draft) {
         clearDraft(window.localStorage);
         setDraftUsed(true);
       }
-      toast.success("Bio page created.");
+      openPage(res.id);
       if (failed) toast.error("Some items couldn't be added. Add them from the editor.");
-      setOpen(false);
-      router.push(`/dashboard/bio-pages/${res.id}`);
     },
-    onError: (error) => toastMutationError(error, "bio_page_limit", { promo: upgradeOffer }),
+    onError: onCreateError,
   });
+  const isCreating = create.isLoading || createFromImport.isLoading;
 
   const normalizedSlug = toSlug(slug);
   // Mirror the server's slug constraint (3–100 chars) to avoid failed submissions.
   const canCreate =
-    normalizedSlug.length >= 3 && normalizedSlug.length <= MAX_SLUG_LENGTH && !create.isLoading;
+    normalizedSlug.length >= 3 && normalizedSlug.length <= MAX_SLUG_LENGTH && !isCreating;
+
+  const submit = () => {
+    const page = { slug: normalizedSlug, title: title.trim() || undefined };
+    if (!imported) {
+      create.mutate(page);
+      return;
+    }
+    createFromImport.mutate({
+      ...page,
+      description: imported.description ?? undefined,
+      avatar: imported.avatar,
+      socials: imported.socials,
+      socialsFirst: imported.socialsFirst,
+      links: imported.links,
+    });
+  };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -179,17 +199,8 @@ export function CreateBioPageDialog({ trigger }: { trigger?: React.ReactNode }) 
         </DialogBody>
 
         <DialogFooter>
-          <Button
-            onClick={() =>
-              create.mutate({
-                slug: normalizedSlug,
-                title: title.trim() || undefined,
-                description: imported?.description ?? undefined,
-              })
-            }
-            disabled={!canCreate}
-          >
-            {create.isLoading ? "Creating…" : "Create page"}
+          <Button onClick={submit} disabled={!canCreate}>
+            {isCreating ? "Creating…" : "Create page"}
           </Button>
         </DialogFooter>
       </DialogContent>
