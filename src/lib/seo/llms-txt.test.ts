@@ -44,6 +44,12 @@ describe("buildLlmsTxt", () => {
     );
   });
 
+  it("lists the Integrately setup docs", () => {
+    expect(buildLlmsTxt()).toContain(
+      "- [Integrately (no-code automation) setup](https://ishortn.ink/docs/integrations/integrately)",
+    );
+  });
+
   it("lists the QR code for multiple links page", () => {
     expect(buildLlmsTxt()).toContain(
       "- [QR code for multiple links: one code that opens a free page of your links](https://ishortn.ink/qr-code-generator/multiple-links)",
