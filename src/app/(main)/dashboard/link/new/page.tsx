@@ -76,7 +76,8 @@ import { UtmTemplateSelector } from "../../_components/utm-template-selector";
 import { revalidateHomepage } from "../../revalidate-homepage";
 import { LinkPreviewComponent } from "./_components/link-preview";
 import { OgImageUploader } from "./_components/og-image-uploader";
-import UpgradeToProAIButtonTooltip from "./_components/upgrade-to-pro-ai-tooltip";
+import { UpgradeAliasPopover } from "./_components/upgrade-alias-popover";
+import { canReplaceAlias, nextAliasIndex } from "./alias-suggestion";
 
 import type { CreatedLink } from "../../_components/links/link-ready-dialog";
 import type { z } from "zod";
@@ -144,8 +145,11 @@ function CreateLinkForm({ ignoreUrlParam, onCreated }: CreateLinkFormProps) {
   const customDomainsQuery = api.customDomain.list.useQuery();
   const generateAliasMutation = api.ai.generateAlias.useMutation({
     onSuccess: (data) => {
+      // Suggestions never overwrite an alias the user typed; the arrows still reach them.
+      const replace = canReplaceAlias(form.getValues("alias"), generatedAliases);
       setGeneratedAliases(data.alias);
-      form.setValue("alias", data.alias[0]);
+      setCurrentAliasIndex(replace ? 0 : -1);
+      if (replace) form.setValue("alias", data.alias[0]);
     },
   });
   const { data: userTags } = api.tag.list.useQuery();
@@ -187,12 +191,7 @@ function CreateLinkForm({ ignoreUrlParam, onCreated }: CreateLinkFormProps) {
   }
 
   const cycleAlias = (direction: "up" | "down") => {
-    let newIndex: number;
-    if (direction === "up") {
-      newIndex = (currentAliasIndex + 1) % generatedAliases.length;
-    } else {
-      newIndex = (currentAliasIndex - 1 + generatedAliases.length) % generatedAliases.length;
-    }
+    const newIndex = nextAliasIndex(currentAliasIndex, generatedAliases.length, direction);
     setCurrentAliasIndex(newIndex);
     form.setValue("alias", generatedAliases[newIndex]);
   };
@@ -378,9 +377,11 @@ function CreateLinkForm({ ignoreUrlParam, onCreated }: CreateLinkFormProps) {
         return;
       }
 
-      // Clear previous alias suggestions when URL changes
+      // The previous URL's suggestions no longer apply, but an alias the user typed does.
+      if (canReplaceAlias(form.getValues("alias"), generatedAliases)) {
+        form.setValue("alias", "");
+      }
       setGeneratedAliases([]);
-      form.setValue("alias", "");
 
       setIsFetchingMetadata(true);
       try {
@@ -599,7 +600,7 @@ function CreateLinkForm({ ignoreUrlParam, onCreated }: CreateLinkFormProps) {
                               </button>
                             </div>
                           ) : !isProUser ? (
-                            <UpgradeToProAIButtonTooltip />
+                            <UpgradeAliasPopover />
                           ) : (
                             <button
                               type="button"
@@ -623,7 +624,9 @@ function CreateLinkForm({ ignoreUrlParam, onCreated }: CreateLinkFormProps) {
                         >
                           <FormDescription className="flex justify-between text-[12px] text-neutral-400">
                             <motion.span key={currentAliasIndex}>
-                              Suggestion {currentAliasIndex + 1} of {generatedAliases.length}
+                              {currentAliasIndex < 0
+                                ? `${generatedAliases.length} ${generatedAliases.length === 1 ? "suggestion" : "suggestions"}`
+                                : `Suggestion ${currentAliasIndex + 1} of ${generatedAliases.length}`}
                             </motion.span>
                             <motion.span
                               className="cursor-pointer text-neutral-500 hover:text-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-300"
