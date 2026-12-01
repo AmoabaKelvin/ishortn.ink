@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils";
 
 import { AuthFormReady } from "./auth-form-ready";
 
+import type { PlanIntent } from "@/lib/auth/plan-intent";
+
 // Server-rendered stand-in for Clerk's <SignIn/>/<SignUp/> card, shown until Clerk's scripts
 // have loaded and mounted the real form. Every row has the height Clerk gives it under
 // ./clerk-appearance.ts and src/styles/site-auth.css, so the form replaces it without moving
@@ -35,11 +37,13 @@ export function ClerkFormPlaceholder({
   variant,
   next,
   hideHeader = false,
+  planIntent = null,
 }: {
   variant: keyof typeof variants;
   next?: string;
-  // Matches the form under [data-shorten-intent], where the page renders its own heading
+  // Matches the form under [data-own-heading], where the page renders its own heading
   hideHeader?: boolean;
+  planIntent?: PlanIntent | null;
 }) {
   const { title, subtitle, fields, footerText, footerLink } = variants[variant];
   const footerHref = next
@@ -49,7 +53,7 @@ export function ClerkFormPlaceholder({
   return (
     <div aria-busy="true" className="flex flex-col rounded-[28px] bg-neutral-50 shadow-site-card">
       <PostHogHold />
-      <AuthFormReady page={variant === "signUp" ? "sign-up" : "sign-in"} />
+      <AuthFormReady page={variant === "signUp" ? "sign-up" : "sign-in"} planIntent={planIntent} />
       {/* White card (.cl-card) */}
       <div className="-mx-px -mt-px flex flex-col gap-8 rounded-[28px] bg-white px-6 py-10 shadow-site-card sm:px-10">
         {!hideHeader && (

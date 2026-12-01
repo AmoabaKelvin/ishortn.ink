@@ -17,7 +17,7 @@ export function ShortenIntentNotice({ lead, url }: { lead: string; url: string }
 }
 
 // Sign-up's start step on the intent path: our heading in place of Clerk's, which
-// site-auth.css hides under [data-shorten-intent] as the placeholder leaves it out,
+// site-auth.css hides under [data-own-heading] as the placeholder leaves it out,
 // so the placeholder and the mounted form keep the same height.
 export function ShortenIntentHeading() {
   return (

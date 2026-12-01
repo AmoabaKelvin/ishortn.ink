@@ -6,6 +6,8 @@ import { POSTHOG_EVENTS, trackEvent } from "@/lib/analytics/events";
 
 import { getNavigationKind, type NavigationKind } from "./navigation-kind";
 
+import type { PlanIntent } from "@/lib/auth/plan-intent";
+
 // Set once any placeholder has mounted in this document, so later mounts (sign-in ↔ sign-up
 // links inside Clerk's form) count as client navigations.
 let placeholderMounted = false;
@@ -30,9 +32,17 @@ function startMeasurement(): Measurement {
  * so the unmount marks the moment the form became usable. The event waits in the queue until
  * PostHog loads, so slow loads are still counted.
  */
-export function AuthFormReady({ page }: { page: "sign-up" | "sign-in" }) {
+export function AuthFormReady({
+  page,
+  planIntent,
+}: {
+  page: "sign-up" | "sign-in";
+  planIntent: PlanIntent | null;
+}) {
   // A ref survives Strict Mode's effect re-run, so the start is taken once per real mount.
   const measurement = useRef<Measurement | null>(null);
+  const plan = planIntent?.plan ?? null;
+  const interval = planIntent?.interval ?? null;
 
   useEffect(() => {
     measurement.current ??= startMeasurement();
@@ -44,8 +54,10 @@ export function AuthFormReady({ page }: { page: "sign-up" | "sign-in" }) {
         ms: Math.round(performance.now() - start),
         page,
         navigation,
+        plan_intent: plan,
+        interval,
       });
     };
-  }, [page]);
+  }, [page, plan, interval]);
   return null;
 }
