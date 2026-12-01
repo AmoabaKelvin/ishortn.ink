@@ -341,6 +341,7 @@ describe("startNewCheckout", () => {
   let restoreContext: () => void;
   let starts: CheckoutStartInput[];
   let lemonSqueezyCalls: number;
+  let lemonSqueezyPayloads: Parameters<NewCheckoutDeps["createLemonSqueezyCheckout"]>[2][];
   let lemonSqueezyConfigured: number;
 
   const recordStart = async (start: CheckoutStartInput) => void starts.push(start);
@@ -349,8 +350,13 @@ describe("startNewCheckout", () => {
     lemonSqueezyConfigured += 1;
   };
 
-  const createLemonSqueezyCheckout: NewCheckoutDeps["createLemonSqueezyCheckout"] = async () => {
+  const createLemonSqueezyCheckout: NewCheckoutDeps["createLemonSqueezyCheckout"] = async (
+    _storeId,
+    _variantId,
+    payload,
+  ) => {
     lemonSqueezyCalls += 1;
+    lemonSqueezyPayloads.push(payload);
     // SAFETY: the checkout reads only error, statusCode and data.data.attributes.url.
     return {
       error: null,
@@ -374,6 +380,7 @@ describe("startNewCheckout", () => {
   beforeEach(() => {
     starts = [];
     lemonSqueezyCalls = 0;
+    lemonSqueezyPayloads = [];
     lemonSqueezyConfigured = 0;
   });
   afterAll(() => restoreContext());
@@ -397,6 +404,24 @@ describe("startNewCheckout", () => {
     expect(lemonSqueezyConfigured).toBe(1);
     expect(calls.createTransaction).toHaveLength(0);
     expect(starts).toEqual([expect.objectContaining({ provider: "lemonsqueezy" })]);
+  });
+
+  test("the Lemon Squeezy checkout opens in English", async () => {
+    const { client } = stubPaddle({});
+
+    await startNewCheckout(
+      {
+        recordStart,
+        paddleConfig: null,
+        paddleClient: client,
+        createLemonSqueezyCheckout,
+        configureLemonSqueezy,
+      },
+      input("user_locale"),
+    );
+
+    expect(lemonSqueezyPayloads).toHaveLength(1);
+    expect(lemonSqueezyPayloads[0]?.checkoutOptions).toMatchObject({ locale: "en" });
   });
 
   test("a user outside the allowlist stays on Lemon Squeezy", async () => {

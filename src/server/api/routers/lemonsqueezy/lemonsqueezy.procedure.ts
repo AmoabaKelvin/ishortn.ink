@@ -4,6 +4,7 @@ import {
   getCustomer,
   getSubscription,
   listSubscriptionInvoices,
+  type NewCheckout,
   updateSubscription,
 } from "@lemonsqueezy/lemonsqueezy.js";
 import { TRPCError } from "@trpc/server";
@@ -487,6 +488,21 @@ export type NewCheckoutInput = CreateCheckoutOrUpdateInput & {
   subscription: Subscription | null | undefined;
 };
 
+// `locale` is a documented checkout option the SDK (4.0) doesn't type yet; the SDK passes it
+// through unchanged.
+type LemonSqueezyCheckoutOptions = NonNullable<NewCheckout["checkoutOptions"]> & {
+  locale?: string;
+};
+
+const lemonSqueezyCheckoutOptions: LemonSqueezyCheckoutOptions = {
+  // The app opens the URL as a full page; an embed checkout's close button only works inside the
+  // Lemon.js overlay.
+  embed: false,
+  media: false,
+  // Without it Lemon Squeezy uses the store's default checkout language over the browser's.
+  locale: "en",
+};
+
 async function lemonSqueezyCheckout(
   deps: NewCheckoutDeps,
   input: NewCheckoutInput,
@@ -499,12 +515,7 @@ async function lemonSqueezyCheckout(
   const { result: checkout, discountCode } = await createCheckoutWithPromoFallback(
     (discountCode) =>
       deps.createLemonSqueezyCheckout(env.LEMONSQUEEZY_STORE_ID!, variantId, {
-        checkoutOptions: {
-          // The app opens the URL as a full page; an embed checkout's close button only works
-          // inside the Lemon.js overlay.
-          embed: false,
-          media: false,
-        },
+        checkoutOptions: lemonSqueezyCheckoutOptions,
         checkoutData: {
           email: input.user?.email ?? undefined,
           discountCode,
