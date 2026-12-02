@@ -118,7 +118,7 @@ A few habits worth keeping:
 
 - Don't put student names or other personal details in a link or a file name that students or parents can see.
 - Share student work through your school's approved platform, with its normal sharing settings, and link the code to that.
-- Teach students to check where a code goes before they open it. Any iShortn link with `!` added to the end, like `isht.app/station-3!`, shows the destination without opening it. That makes a quick digital-citizenship lesson: a QR code is just a link, and links can lie.
+- Teach students to check where a code goes before they open it. Any iShortn link with `!` added to the end, like `ishortn.ink/station-3!`, shows the destination without opening it. That makes a quick digital-citizenship lesson: a QR code is just a link, and links can lie.
 
 ## What it costs
 

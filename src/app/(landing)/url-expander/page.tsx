@@ -95,11 +95,11 @@ const expanderFaqs = [
   },
   {
     q: "Is there a quicker way for iShortn links?",
-    a: "Yes. Add ! to the end of any iShortn short link, such as isht.app/spring-sale!, to see its destination without being redirected.",
+    a: "Yes. Add ! to the end of any iShortn short link, such as ishortn.ink/spring-sale!, to see its destination without being redirected.",
     body: (
       <>
         Yes. Add <code className={codeClass}>!</code> to the end of any iShortn short link, such as{" "}
-        <code className={codeClass}>isht.app/spring-sale!</code>, to see its destination without
+        <code className={codeClass}>ishortn.ink/spring-sale!</code>, to see its destination without
         being redirected.
       </>
     ),
@@ -257,7 +257,8 @@ export default function UrlExpanderPage() {
               <li className={bodyClass}>
                 iShortn: add <code className={codeClass}>!</code> to the end of the link, for
                 example{" "}
-                <code className={cn(codeClass, "whitespace-nowrap")}>isht.app/spring-sale!</code>.
+                <code className={cn(codeClass, "whitespace-nowrap")}>ishortn.ink/spring-sale!</code>
+                .
               </li>
               <li className={bodyClass}>
                 On a phone: press and hold a link to see its address before you open it. That shows
