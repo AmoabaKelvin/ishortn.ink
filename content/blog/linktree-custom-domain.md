@@ -69,7 +69,7 @@ You have two choices:
 3. iShortn shows the DNS records to create (TXT, CNAME or A records, depending on the setup). Add them at your DNS provider exactly as shown.
 4. Wait for verification. DNS changes often take a few minutes and can take a few hours.
 
-If you've set up a custom short link domain before, this is the same process. Our guide to [custom short links for your brand](/blog/custom-short-links-for-your-brand) explains it in more detail.
+If you've set up a custom short link domain before, this is the same process. Our [branded URL shortener guide](/blog/custom-short-links-for-your-brand) explains it in more detail.
 
 ### 3. Build the bio page
 

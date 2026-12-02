@@ -123,7 +123,7 @@ For more on paid plans, see [the cheapest URL shorteners with click tracking](/b
 
 - **Analytics.** A click count tells you little. Look for location, device and referrer data on the free plan. If you need more than that, you may need a [link management platform rather than a basic shortener](/blog/url-shortener-vs-link-management-platform).
 - **Editing.** If you can't change a link's destination, a moved page means a new link, and a reprint for QR codes.
-- **Your own domain.** A link on your domain looks like yours, and it can move with you if you change tools later.
+- **Your own domain.** A link on your domain looks like yours, and it can move with you if you change tools later. Our [branded URL shortener guide](/blog/custom-short-links-for-your-brand) compares the free and paid options.
 - **Upgrade price.** A good free plan with a $30 first paid plan can cost more in the long run than a smaller free plan with an $8 one.
 - **Safety and longevity.** iShortn checks every new link against threat databases and its own phishing detection. Whatever you pick, choose a service that's actively maintained and lets you export your links. Google stopped making goo.gl links in 2019, and on 25 August 2025 it switched off the old ones that had shown no activity in late 2024.
 
