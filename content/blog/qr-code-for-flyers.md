@@ -72,7 +72,7 @@ The free plan includes 5 dynamic QR codes. They don't expire, they show no ads, 
 
 Whatever you design in, the process is the same: upload the PNG and place it as an image.
 
-- **Canva:** upload the PNG under **Uploads**, then drag it onto the design. Canva also makes its own QR codes. According to [Canva's help page](https://www.canva.com/help/create-and-manage-qr-codes/), its static codes can't be changed after creation and don't track scans. Its dynamic codes can be edited, but scan insights need a Business, Enterprise or Nonprofit plan, and dynamic codes on the Free and Pro plans carry the Canva logo. If you want an editable code with scan counts and no logo on a free plan, make it elsewhere and upload it.
+- **Canva:** upload the PNG under **Uploads**, then drag it onto the design. Canva also makes its own QR codes. According to [Canva's help page](https://www.canva.com/help/create-and-manage-qr-codes/), its static codes can't be changed after creation and don't track scans. Its dynamic codes can be edited, but scan insights need a Business, Enterprise or Nonprofit plan, and dynamic codes on the Free and Pro plans carry the Canva logo. If you want an editable code with scan counts and no logo on a free plan, make it elsewhere and upload it. Our [Canva QR code guide](/blog/canva-qr-code) covers both of Canva's QR tools in more detail.
 - **Word or Google Docs:** use **Insert > Pictures** (Word) or **Insert > Image** (Docs). Set text wrapping so the code doesn't shift when you edit the text around it.
 - **A print shop:** send the PNG with your design files and tell them not to resize it unevenly.
 
