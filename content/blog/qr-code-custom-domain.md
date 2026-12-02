@@ -22,7 +22,7 @@ A dynamic QR code doesn't contain your destination. It contains a short link. Wh
 
 With a custom domain, that short link uses a subdomain you own, such as `qr.yourbrand.com`. You add a DNS record (usually a CNAME) that points the subdomain at the QR service, and the service answers for it. Your main website, `yourbrand.com`, isn't touched, and neither is your email.
 
-People scanning see your domain in the preview. The redirect works the same way it would on the vendor's domain. Short links work the same way; our guide to [custom short links for your brand](/blog/custom-short-links-for-your-brand) covers them.
+People scanning see your domain in the preview. The redirect works the same way it would on the vendor's domain. Short links work the same way; our [branded URL shortener guide](/blog/custom-short-links-for-your-brand) covers them.
 
 ## What it protects you from, and what it doesn't
 

@@ -1,153 +1,185 @@
 ---
-title: "How to Create Custom Short Links for Your Brand"
-description: "Learn how to create branded short links with custom domains. Boost click-through rates and brand recognition with personalized URLs."
+title: "Branded URL Shortener: Put Your Short Links on Your Own Domain (Free and Paid Options)"
+seoTitle: "Branded URL Shortener: Free vs Paid Custom Domains"
+description: "A branded URL shortener puts your links on your own domain, like go.yourbrand.com/sale. Which tools do it free, what paid plans cost, and the DNS setup step by step."
 date: "2026-03-04"
-updated: "2026-11-20"
+updated: "2026-12-02"
 author: "Kelvin Amoaba"
-tags: ["custom links", "branding", "custom domains", "tutorial"]
+tags: ["custom links", "branding", "custom domains", "branded links", "tutorial"]
 published: true
 ---
 
-Generic short links served their purpose in the early days of the internet, but modern brands need more than a random string of characters on someone else's domain. Custom short links turn every shared URL into a branding opportunity, building trust with your audience and giving you control over how your links look and perform.
+A branded URL shortener lets you make short links on a domain you own. Instead of a link on someone else's short domain with a random ending, like `https://generic.link/x7kQ9p`, you share `https://go.yourcompany.com/spring-sale`. Both go to the same page. The second one tells people whose link it is before they tap it.
 
-## What Are Custom Short Links?
+This guide covers which link shorteners give you a custom domain for free, what the paid plans cost, how to choose the domain, and how to set it up. We make iShortn, a link shortener with custom domains, so the setup walk-through uses it. The other tools' limits come from their own pricing pages, checked on 2 December 2026, with links so you can check them yourself.
 
-Custom short links, often called branded links, are shortened URLs that use your own domain name and a meaningful alias instead of a generic shortening service domain with a random slug. Rather than sharing a link like:
+## The short version
 
-```
-https://generic.link/x7kQ9p
-```
+- **A branded short link has two parts you choose:** the domain (`go.yourcompany.com`) and the alias after the slash (`/spring-sale`).
+- **You can get one free.** Short.io (5 domains), Dub (3) and Rebrandly (1) include custom domains on their free plans. iShortn's free plan doesn't include a custom domain.
+- **Free plans cap how many links you make**, by month or in total. Check the cap against how many links you make in a month before you print anything.
+- **iShortn Pro is $8 a month or $80 a year, with 3 custom domains** and 1,000 new links a month. Ultra is $15 a month with unlimited domains.
+- **Use a subdomain of your website's domain**, such as `go.yourcompany.com`. It costs nothing extra, it works with every DNS provider, and your website isn't touched.
 
-You share something like:
+## What a branded URL shortener does
 
-```
-https://go.yourcompany.com/spring-sale
-```
+A normal short link lives on the shortener's domain. A branded one lives on yours. You point a domain or subdomain at the link shortener with one DNS record. From then on, the shortener answers for that domain. When someone opens `go.yourcompany.com/spring-sale`, it looks up the alias and sends them to the page you set.
 
-Both links redirect to the same destination, but the branded version immediately tells the person clicking it who the link belongs to and what they can expect on the other side.
+Everything else works the same as on the shortener's own domain. You can change where a link goes after you've shared it, count clicks, and make a QR code for it. The difference is the address people see, and who owns it. If you change link shorteners later, the domain comes with you, and you can recreate the same addresses on the new tool.
 
-A branded URL shortener makes this possible by letting you connect your own domain and choose custom aliases for every link you create. The result is a short link that looks professional, reinforces your brand, and is far easier to remember. Custom domains are one of the features that separate a [link management platform from a basic URL shortener](/blog/url-shortener-vs-link-management-platform).
+Ownership matters most for print. A link printed on a flyer, a menu or packaging stays in circulation for years. On the vendor's domain, it only works while that vendor keeps it working. On your domain, you decide where it points.
 
-## Why Branded Links Matter: The Psychology of Trust
+## Can you get a branded URL shortener for free?
 
-When people encounter a link, they make a split-second decision about whether to click it. That decision is heavily influenced by trust, and trust starts with recognition.
+Yes, from a few tools, with limits on how many links you can make. From each company's pricing page, checked 2 December 2026:
 
-### Familiarity Breeds Confidence
+| Tool | Custom domains on the free plan | Free plan link limit | Cheapest paid plan with a custom domain |
+|---|---|---|---|
+| [Short.io](https://short.io/pricing) | 5 | 1,000 links in total, for the life of the account | Hobby, $5 a month, 7 domains |
+| [Dub](https://dub.co/pricing) | 3 | 25 new links a month | Pro, $30 a month or $27 a month billed yearly, 10 domains |
+| [Rebrandly](https://www.rebrandly.com/pricing) | 1 | 10 new links a month | Essentials, 2 domains |
+| [iShortn](/pricing) | None | 30 new links a month | Pro, $8 a month or $80 a year, 3 domains |
+| [Bitly](https://bitly.com/pages/pricing) | None | 5 links a month | Growth, $35 a month or $29 a month billed yearly, 1 domain |
 
-A link on your own custom domain signals legitimacy. People are more likely to click a URL that contains a brand name they recognize than a generic short domain they have never seen before. This is especially true in environments where phishing and spam are common concerns, such as email and social media.
+"Free" means the link shortener costs nothing. You still need a domain, but a subdomain of the domain your website already uses costs nothing extra.
 
-### Higher Click-Through Rates
+How to read the table:
 
-The data supports this intuition. Studies have consistently shown that branded links outperform generic short links, with some research indicating a click-through rate improvement of up to 34%. When your audience trusts the link, they click. When they click, your campaigns perform better.
+- **If free is a hard requirement and you make only a few links,** Short.io has the most room. Its free plan gives you 5 domains and 1,000 links, but that's 1,000 for the life of the account, not per month.
+- **If you make more than a handful of links a month,** the free caps run out quickly. Short.io Hobby is $5 a month and iShortn Pro is $8; Bitly's first plan with a domain is $29 a month billed yearly.
+- **If you need click data,** check how many days of history and how much detail each free plan shows, not just whether it counts clicks.
+- **Two paid plans come with a domain you don't have to buy.** Dub's paid plans include a free `.link` domain for the first year, then $12 a year ([Dub help](https://dub.co/help/article/free-dot-link-domain)). Bitly's Growth plan includes a complimentary domain, but Bitly keeps it, and our [Bitly custom domain guide](/blog/bitly-custom-domain) explains what that means if you leave.
 
-### Recall and Shareability
+### Why iShortn's custom domains are on Pro
 
-Custom short links are easier to remember and share verbally. If someone hears `go.yourcompany.com/demo` during a podcast or a conference talk, they can type it from memory. A random string like `x7kQ9p` does not have that quality. This makes branded links especially powerful for offline and audio channels where people cannot simply tap a hyperlink.
+We chose to put click analytics on the free plan, with location, device and referrer data for 7 days, and keep custom domains on Pro. Each custom domain needs its own SSL certificate and DNS checks, and we check some new domains for abuse before they go live. Pro is $8 a month, or $80 a year, and includes:
 
-## How Custom Domains Work Technically
+- 3 custom domains, or unlimited on Ultra
+- 1,000 new links a month
+- QR codes on your domain, with no cap on how many
+- A link-in-bio page at the root of your domain, so `yourbrand.com` shows the page and `yourbrand.com/<alias>` still redirects
+- A one-time allowance of 5,000 imported links on your own domains, for moving from another tool
+- Password protection, geo targeting and the API
 
-Connecting a custom domain to a branded URL shortener involves DNS configuration and server-side routing. Here is how it works.
+The [pricing page](/pricing) has the full comparison.
 
-### DNS Records and CNAME Setup
+## Subdomain or root domain?
 
-DNS (Domain Name System) translates human-readable domain names into IP addresses that servers understand. When you set up a custom domain for short links, you create a CNAME record that points your chosen subdomain to the shortening service's servers.
+You have two choices for a short-link domain.
 
-For example, to use `go.yourcompany.com` as your short link domain, you would add a CNAME record in your DNS provider's dashboard:
+**A subdomain of the domain you already use**, such as `go.yourcompany.com` or `links.yourcompany.com`. Your website stays where it is, every DNS provider supports it, and people already recognise the name. This is what we suggest for most businesses.
 
-```
-Type:  CNAME
-Name:  go
-Value: cname.ishortn.ink
-```
+**A separate root (apex) domain used only for short links**, such as `yourco.link`. It's shorter, but you have to buy it, and nothing else can be served from it.
 
-This tells the DNS system that requests to `go.yourcompany.com` should be routed to iShortn's servers. Once the DNS change propagates (usually within a few minutes to a few hours), iShortn recognizes the incoming request, looks up the alias, and redirects the visitor to the correct destination.
+You can't use the exact domain your website runs on. One domain can't send visitors to your website and to a link shortener at the same time, which is why every branded URL shortener asks for a subdomain or a separate domain.
 
-### SSL and Security
-
-A professional branded link setup also includes SSL so that your custom domain serves links over HTTPS. Most modern shortening platforms handle SSL certificate provisioning automatically once you verify your domain, keeping your branded links secure without manual certificate management.
-
-## Step-by-Step: Setting Up a Custom Domain for Short Links
-
-Setting up a custom domain is simpler than most people expect. Here is a walkthrough of the process.
-
-### 1. Choose Your Short Link Domain
-
-Pick a domain or subdomain that is short, memorable, and clearly tied to your brand. Common patterns include:
+Common subdomain names:
 
 - `go.yourcompany.com`
 - `link.yourcompany.com`
-- `yourco.link` (using a short top-level domain)
+- `get.yourcompany.com`, often used for app downloads
+- `qr.yourcompany.com`, for printed QR codes
 
-The shorter the domain, the cleaner your links will look. If you already own a short domain, that is ideal. Otherwise, a subdomain of your primary domain works well and inherits your brand's existing domain trust.
+## How custom domains work: DNS and SSL
 
-### 2. Configure Your DNS Records
+Connecting a domain takes one or two DNS records at the company that runs your domain's DNS, which is usually where you bought it.
 
-Log in to your domain registrar or DNS provider and add a CNAME record pointing your chosen subdomain to the shortening service. If you are using iShortn, point the CNAME to the value provided in your dashboard settings and allow time for DNS propagation.
+On iShortn the records are:
 
-### 3. Verify the Domain in Your Shortener Dashboard
+| Setup | Record | Name | Value |
+|---|---|---|---|
+| Subdomain | `CNAME` | The subdomain part, such as `go` | `cname.ishortn.ink` |
+| Root domain | `ALIAS`, `ANAME` or flattened `CNAME` | `@` | `cname.ishortn.ink` |
+| Both, when shown | `TXT` | `_cf-custom-hostname` (or `_cf-custom-hostname.go` for a subdomain) | The value on your domain card |
 
-Most platforms include a domain verification step to confirm that you own the domain and that the DNS records are correctly configured. Once verified, the platform begins routing traffic for your custom domain.
+The `CNAME` sends requests for your domain to iShortn. The `TXT` record proves you own the domain, and it only appears on the domain card when it's needed. Copy the exact names and values from the card, because they're generated for your domain.
 
-### 4. Start Creating Branded Links
+A root domain needs a DNS provider that supports ALIAS, ANAME or CNAME flattening at the root. Cloudflare, Namecheap, Porkbun and Route 53 do. GoDaddy doesn't. If your root domain is at GoDaddy, either use a subdomain or move the domain's DNS to Cloudflare's free plan while it stays registered at GoDaddy; the [custom domain docs](/docs/custom-domains#apex-domain-on-a-provider-without-alias-records) walk through it.
 
-With the domain connected, every new short link you create can use your custom domain. Choose meaningful aliases for each link, and you are ready to share branded URLs across all your channels.
+You don't need to buy or install an SSL certificate. iShortn issues one for your domain and renews it, so your links open over HTTPS.
 
-## Best Practices for Creating Memorable Short Link Aliases
+## How to set up a custom domain on iShortn
 
-The alias, the part after the slash, matters just as much as the custom domain itself. A well-chosen alias makes the link self-explanatory, while a poorly chosen one defeats the purpose of branding.
+1. **Start Pro** from the [pricing page](/pricing). Custom domains are on Pro and Ultra.
+2. **Add the domain.** Open [Domains](/dashboard/domains) in the dashboard, click **Add Domain** and type the domain without `https://`, for example `go.yourcompany.com`. It shows as **Pending**, with the records to create.
+3. **Create the DNS records** shown on the domain card. For a subdomain, enter only the part before your domain (`go`) as the name, because most providers add the rest. If your DNS is on Cloudflare, set the record to **DNS only** (grey cloud) and SSL/TLS to **Full**.
+4. **Wait for Active.** iShortn checks the records every 30 seconds while the Domains page is open, and you can click **Check Now**. DNS changes usually show up within minutes and can take up to 48 hours. The domain turns **Active** once the record and the SSL certificate are in place.
+5. **Make it your default domain** so new links use it, then create a link with an alias people can read, such as `go.yourcompany.com/catalogue`.
 
-### Keep It Short and Descriptive
+One extra step can apply to new accounts. If your account is less than two weeks old and the domain was registered in the last four months, the domain shows **In review** while we check it for abuse. That usually takes less than 24 hours, and you don't need to do anything.
 
-The alias should hint at the destination without being overly long. Aim for one to three words. For example, `go.yourcompany.com/pricing` is better than `go.yourcompany.com/2026-pricing-page-updated-version`.
+The [custom domain docs](/docs/custom-domains) have troubleshooting for the usual mistakes. Before you start, know that deleting a domain in iShortn also deletes the links on it, so move any links you want to keep to another domain first.
 
-### Use Lowercase and Hyphens
+## QR codes and bio pages on your domain
 
-Stick to lowercase letters and use hyphens to separate words. This avoids confusion when sharing links verbally or in print. `spring-sale` is clearer than `SpringSale` or `springsale`.
+Once the domain is active, you can choose it when you create a QR code. The code then holds a link like `qr.yourcompany.com/menu`, and that's the address people see when they scan it. Because the code holds a short link, you can change where it goes after printing, and every scan is counted. Our guide to [QR codes on your own domain](/blog/qr-code-custom-domain) covers this in more detail, including what agencies should do for clients.
 
-### Be Consistent with Naming Conventions
+The same domain can also serve a link-in-bio page at its root on Pro and Ultra, so `yourbrand.com` shows your page and `yourbrand.com/<alias>` keeps working as a short link. [Linktree custom domains](/blog/linktree-custom-domain) compares this with Linktree.
 
-Establish a pattern and stick with it. If your team uses `campaign-name` for promotions and `product-feature` for product links, keep that convention across all links. Consistency makes links predictable and easier to manage at scale.
+## Best practices for branded short link aliases
 
-### Avoid Dates and Version Numbers When Possible
+The alias, the part after the slash, matters as much as the domain. A good one tells people what they'll get.
 
-Unless a link is genuinely time-sensitive and disposable, avoid embedding dates in aliases. `go.yourcompany.com/webinar` is more reusable than `go.yourcompany.com/webinar-march-2026`. If the content changes, you can update the destination URL without needing a new link.
+- **Keep it short and descriptive.** One to three words. `go.yourcompany.com/pricing` beats `go.yourcompany.com/2026-pricing-page-updated-version`.
+- **Use lowercase and hyphens.** `spring-sale` is easier to read aloud and type than `SpringSale` or `springsale`.
+- **Pick a naming pattern and keep to it.** For example, `campaign-name` for promotions and `product-feature` for product links. Predictable aliases are easier for a team to manage.
+- **Leave dates out of links you'll reuse.** `go.yourcompany.com/webinar` can point at next month's webinar too. You change the destination, and the printed or shared link keeps working.
+- **Don't reuse an alias for something unrelated.** If an old flyer still has `/offer` on it, sending that alias to a new page confuses anyone who scans the old one.
 
-## Use Cases for Custom Short Links
+## Where branded short links help most
 
-Branded links are versatile. Here are the channels and scenarios where they have the greatest impact.
+- **Marketing campaigns.** One alias per campaign or channel, such as `go.yourcompany.com/summer-launch` and `go.yourcompany.com/partner-promo`, so you can compare clicks. Add UTM tags to the destination and the short link keeps them out of sight.
+- **Email.** Long tracking URLs clutter an email. A short link on your own domain stays readable and matches the sender.
+- **Social media and bios.** A link in a bio or a post is one of the few places your brand name can appear in the text itself.
+- **Print and spoken channels.** On a business card, a menu, packaging, a slide or a podcast, people have to type the link or scan it. `go.yourcompany.com/menu` is easy to type and clearly yours. Print a QR code next to it for people who'd rather scan.
 
-### Marketing Campaigns
+## What happens to your links if you stop paying
 
-Every campaign benefits from trackable, branded links. Use distinct aliases for each campaign so you can measure performance individually, such as `go.yourcompany.com/summer-launch` or `go.yourcompany.com/partner-promo`.
+Ask this of any tool before you print a link.
 
-### Social Media
+On iShortn, if you cancel Pro:
 
-Social media profiles and posts have limited space. A custom short link looks polished in a bio or a post and reinforces brand presence even in a crowded feed. Branded links stand out more than generic short URLs when users are scrolling quickly, which can translate into higher engagement.
+- Links and QR codes already on your domain keep redirecting, and nothing is deleted. You can't create or edit links on that domain until you upgrade again.
+- You can export your links as CSV or JSON at any time, on any plan. The export has each link's alias, domain and destination.
+- The domain is still yours, so you can point it at another service and recreate the same addresses.
+- The code is open source, and the [self-hosting guide](/docs/self-hosting) explains how to run it yourself.
 
-### Email Campaigns
+On Bitly, a domain you bought yourself keeps redirecting but stops getting SSL renewals, and links on Bitly's complimentary domain stop when its registration runs out. Our [Bitly custom domain guide](/blog/bitly-custom-domain) has the details and sources.
 
-Long URLs with UTM parameters clutter email copy and can trigger spam filters. Custom short links keep your emails clean while preserving all the tracking data you need, and recipients are more likely to click a link they recognize as belonging to your brand.
+## FAQ
 
-### Print and Offline Materials
+### Is there a free branded URL shortener?
 
-Business cards, brochures, event banners, packaging, and conference slides all benefit from clean, branded URLs. When someone sees `go.yourcompany.com/menu` on a restaurant menu card or `link.brand.com/app` on product packaging, the link is easy to type and clearly tied to the brand. Pairing a custom short link with a QR code covers both audiences: those who scan and those who type.
+Yes. Short.io (5 custom domains, 1,000 links in total), Dub (3 domains, 25 new links a month) and Rebrandly (1 domain, 10 new links a month) include custom domains on their free plans. iShortn's custom domains start on Pro at $8 a month with 3 domains.
 
-## Brand Consistency Across Channels
+### Do I need to buy a domain for branded short links?
 
-One of the underrated advantages of custom short links is the consistency they bring to your brand presence. When every link you share, whether on social media, in an email, on a billboard, or in a text message, uses the same branded domain, you create a unified experience for your audience.
+No. A subdomain of the domain your website already uses, such as `go.yourcompany.com`, costs nothing extra. Buy a separate domain only if you want something shorter, like `yourco.link`.
 
-This consistency compounds over time. People begin to associate your short link domain with your brand, just as they associate your website domain with your company. Centralize link creation through a single platform, establish naming conventions, and ensure that everyone on your team uses the branded domain rather than falling back to generic shorteners.
+### Can I use my website's domain for short links?
 
-## Getting Started with Custom Domains on iShortn
+Not the exact domain your website runs on, because one domain can't point at two services. Use a subdomain of it or a separate short domain.
 
-iShortn makes it straightforward to set up and manage custom domains for your branded links. Custom domains are available on the Pro plan (3 domains) and the Ultra plan (unlimited); see the [pricing page](/pricing) for the full plan comparison. Here is how to get started:
+### How long does it take to connect a custom domain?
 
-1. **Sign up or log in** at [ishortn.ink](https://ishortn.ink/?utm_source=blog&utm_medium=content&utm_campaign=custom-short-links-for-your-brand) and navigate to your dashboard.
-2. **Go to Dashboard → Domains** ([/dashboard/domains](/dashboard/domains)) and add the domain or subdomain you want to use.
-3. **Configure your DNS** by adding the CNAME record provided by iShortn to your domain's DNS settings.
-4. **Verify the domain** in your iShortn dashboard once DNS propagation is complete.
-5. **Create your first branded link** by selecting your custom domain and entering a memorable alias.
+Adding the records takes a few minutes. DNS changes usually show up within minutes and can take up to 48 hours. On iShortn, the domain goes active as soon as the record and the SSL certificate are in place.
 
-From there, every link you create carries your brand. The analytics dashboard tracks performance across all your domains, so you can monitor clicks, geographic data, device types, and referral sources in one place. Our guide on [how to track link clicks](/blog/how-to-track-link-clicks) covers what to look for in that data.
+### Do QR codes use my custom domain?
 
-Whether you are running marketing campaigns, building a brand presence on social media, or simply want your links to look professional, custom short links are a small change that makes a measurable difference. A branded URL shortener turns every link into an extension of your brand.
+On iShortn, yes. Pick the domain when you create the QR code, and the code holds a short link on your domain that you can redirect later.
+
+### How many custom domains do I get on iShortn?
+
+Pro includes 3 custom domains. Ultra has unlimited domains. The free plan has none.
+
+### What happens to my branded links if I cancel?
+
+On iShortn, links already on your domain keep redirecting and nothing is deleted. You can't create or edit links on that domain until you upgrade again, and you can export your links at any time.
+
+## Put your links on your own domain
+
+Pick a subdomain such as `go.yourcompany.com`, connect it in a few minutes, and every link and QR code you make from then on carries your name.
+
+**[Start iShortn Pro with 3 custom domains →](https://ishortn.ink/auth/sign-up?next=%2Fdashboard%2Fpricing%3Fplan%3Dpro%26interval%3Dmonthly&utm_source=blog&utm_medium=content&utm_campaign=custom-short-links-for-your-brand)**
+
+Pro is $8 a month or $80 a year. Want to try iShortn first? [Create a free account](https://ishortn.ink/auth/sign-up?utm_source=blog&utm_medium=content&utm_campaign=custom-short-links-for-your-brand) (no card needed) and upgrade when you add your domain.

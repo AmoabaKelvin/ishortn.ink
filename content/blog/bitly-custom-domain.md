@@ -71,7 +71,7 @@ Some other link shorteners include custom domains on their free plans. From each
 | [iShortn](/pricing) | No custom domain; 30 links a month | Pro, $8/month or $80/year, 3 custom domains |
 | [Bitly](https://bitly.com/pages/pricing) | No custom domain; 5 links a month | Growth, $29/month billed yearly, 1 custom domain |
 
-"Free" here means the link shortener costs nothing. You still need a domain, though a subdomain of your company domain costs nothing extra. If free is a hard requirement and your volume is small, Short.io's free plan is the most generous on domains. If you want a paid plan that costs less than Bitly Growth, with more domains, iShortn Pro is $8 a month. Our [list of Bitly alternatives](/blog/bitly-alternatives) compares six options on price and limits.
+"Free" here means the link shortener costs nothing. You still need a domain, though a subdomain of your company domain costs nothing extra. If free is a hard requirement and your volume is small, Short.io's free plan is the most generous on domains. If you want a paid plan that costs less than Bitly Growth, with more domains, iShortn Pro is $8 a month. Our [list of Bitly alternatives](/blog/bitly-alternatives) compares six options on price and limits. For every option side by side, with the setup steps for each kind of domain, see our [branded URL shortener guide](/blog/custom-short-links-for-your-brand).
 
 ## Subdomain or root domain?
 
