@@ -8,6 +8,8 @@ export type Testimonial = {
   company: string;
   /** Company logo under public/, shown in the caption. */
   logo?: string;
+  /** A square monogram instead of a wordmark: drawn taller so it stays legible. */
+  logoMark?: boolean;
   /** A shorter approved excerpt for tight spaces. */
   shortQuote?: string;
   /** A case study or the customer's own page. */
@@ -45,5 +47,18 @@ export const testimonials: Testimonial[] = [
     href: "/customers/acec-new-york",
     shortQuote:
       "The Pro Plan is affordable for small organizations and unlocked historical data that competitors keep behind steep paywalls.",
+  },
+  {
+    id: "jade-critchfield-critchfield-communications",
+    quote:
+      "As a one-person agency working mostly with nonprofits, I needed trackable links at a price our budgets could handle. Putting iShortn links and QR codes on brochures and third-party newsletter ads shows my clients whether they worked. That data is now central to how we plan our print and digital advertising each year.",
+    name: "Jade Critchfield",
+    role: "Owner",
+    company: "Critchfield Communications",
+    logo: "/images/customers/critchfield-communications.png",
+    logoMark: true,
+    href: "/customers/critchfield-communications",
+    shortQuote:
+      "Putting iShortn links and QR codes on brochures and third-party newsletter ads shows my clients whether they worked.",
   },
 ];

@@ -36,6 +36,7 @@ const MARKETING_PATHS = new Set([
   "/solutions",
   "/customers/airo",
   "/customers/acec-new-york",
+  "/customers/critchfield-communications",
   "/changelog",
   "/abuse",
   "/privacy",

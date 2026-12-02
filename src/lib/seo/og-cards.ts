@@ -169,6 +169,11 @@ export const pageCards = {
     title: "How ACEC New York kept a year of link analytics on a nonprofit budget",
     subtitle: "Customer story: ACEC New York, a nonprofit engineering association",
   }),
+  customerCritchfield: card({
+    eyebrow: "Customers",
+    title: "How a one-person agency shows nonprofit clients which print and newsletter ads work",
+    subtitle: "Customer story: Critchfield Communications, Akron, Ohio",
+  }),
 } satisfies Record<string, OgCard>;
 
 export function solutionCard(solution: Solution): OgCard {
