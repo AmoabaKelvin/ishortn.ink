@@ -3,7 +3,7 @@ title: "How to Use Short Links in Social Media Marketing"
 seoTitle: "Best URL Shortener for Instagram and TikTok (2026)"
 description: "Which URL shorteners work best for Instagram, TikTok, LinkedIn and X: free plans compared on click stats and editable links, plus how to track each post."
 date: "2026-03-02"
-updated: "2026-11-26"
+updated: "2026-12-02"
 author: "Kelvin Amoaba"
 tags: ["social media", "marketing", "short links", "guide", "instagram", "tiktok"]
 published: true
@@ -89,6 +89,16 @@ While Facebook does not impose character limits that make short links strictly n
 
 For Facebook ads, pairing short links with UTM parameters gives you a clean attribution path from ad click to conversion, independent of the Meta pixel.
 
+### Short links for influencers and brand deals
+
+If you post sponsored content, give every brand its own short link, and a separate one for each platform you post on. Something like `yourname.link/acme-tt` and `yourname.link/acme-ig` takes ten seconds to set up. At the end of the campaign you can tell the brand exactly how many people clicked from TikTok and how many from Instagram, instead of sending a screenshot of your own app's insights.
+
+Some brands will ask whether those clicks were real people. On iShortn, link analytics lead with Human clicks. That number leaves out scripts and headless browsers, and still counts taps from in-app browsers like Instagram's. All clicks sits next to it with the raw number.
+
+To share results, turn on a public stats page for the link and send the brand its URL. They see total and unique visits, the clicks chart, countries, devices and referrers without needing an account. They don't see your destination URL or anything else in your account. Free accounts' shared pages show the last 7 days, so send the link while the campaign is running. On Pro, the brand can pick any date range.
+
+One more habit that pays off: say a short, readable link out loud in your videos. Viewers remember `yourname.link/acme` after they scroll away. They won't remember a string of random characters.
+
 ## Tracking Social Media Campaign Performance
 
 Short links turn every share into a measurable event. Here is how to use that capability effectively.
@@ -164,6 +174,14 @@ Always click your short link before sharing it publicly. A redirect to a broken 
 If a short link points to a page that no longer exists or a campaign that has ended, update the destination or disable the link. Users who encounter dead ends are unlikely to trust your links in the future.
 
 ## Common questions
+
+### What is the best link shortener for social media?
+
+Pick one whose free plan shows clicks and lets you change where a link points, so one bio link can serve every campaign. Among free plans, iShortn and Short.io both do. Bitly Free and TinyURL Free show no click stats. If you want your own domain on every link, that's paid on iShortn (Pro, $8 a month) and free on Short.io. The table at the top of this post compares the free plans.
+
+### How do influencers use short links?
+
+Mostly to prove results. A separate short link per brand and per platform shows how many people clicked from each post, and a public stats page lets the brand see those numbers without logging in to anything. A short, readable alias is also easier to say out loud in a video.
 
 ### Can I put a clickable link in an Instagram caption?
 
