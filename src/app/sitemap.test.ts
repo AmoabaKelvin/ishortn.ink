@@ -81,6 +81,13 @@ describe("sitemap", () => {
     expect(entry?.lastModified).toBe("2026-12-02");
   });
 
+  it("lists the Critchfield Communications customer story", async () => {
+    const entry = (await entries()).find(
+      (e) => e.url === "https://ishortn.ink/customers/critchfield-communications",
+    );
+    expect(entry?.lastModified).toBe("2026-12-02");
+  });
+
   it("lists the Chrome extension page", async () => {
     const urls = (await entries()).map((entry) => entry.url);
     expect(urls).toContain("https://ishortn.ink/extension");

@@ -72,7 +72,10 @@ export const Testimonial = ({ testimonials = allTestimonials }: { testimonials?:
                     alt={t.company}
                     width={85}
                     height={28}
-                    className="h-7 w-auto shrink-0 self-start sm:self-auto"
+                    className={cn(
+                      "w-auto shrink-0 self-start sm:self-auto",
+                      t.logoMark ? "h-12" : "h-7",
+                    )}
                     loading="lazy"
                   />
                 )}

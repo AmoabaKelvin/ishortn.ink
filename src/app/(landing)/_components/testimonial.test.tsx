@@ -56,6 +56,17 @@ describe("Testimonial", () => {
     expect(html).toMatch(/<img[^>]*alt="AIRO"/);
   });
 
+  it("draws square logo marks taller than wordmarks", () => {
+    const entry = { id: "m", quote: "Quote.", name: "Sam Lee", company: "Acme", logo: "/m.png" };
+    const mark = renderToStaticMarkup(
+      <Testimonial testimonials={[{ ...entry, logoMark: true }]} />,
+    );
+    expect(mark).toMatch(/<img[^>]*class="[^"]*h-12/);
+    expect(renderToStaticMarkup(<Testimonial testimonials={[entry]} />)).toMatch(
+      /<img[^>]*class="[^"]*h-7/,
+    );
+  });
+
   it("links to the customer story when given", () => {
     const entry = {
       id: "with-story",
@@ -77,6 +88,12 @@ describe("Testimonial", () => {
     expect(testimonials.find((t) => t.id === "jen-waterbury-acec-ny")?.href).toBe(
       "/customers/acec-new-york",
     );
+  });
+
+  it("links the Critchfield Communications quote to its story", () => {
+    expect(
+      testimonials.find((t) => t.id === "jade-critchfield-critchfield-communications")?.href,
+    ).toBe("/customers/critchfield-communications");
   });
 
   it("shows only the company and no image without a role or logo", () => {
