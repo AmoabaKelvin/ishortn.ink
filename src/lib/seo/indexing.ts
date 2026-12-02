@@ -35,6 +35,7 @@ const MARKETING_PATHS = new Set([
   "/open-source-url-shortener",
   "/solutions",
   "/customers/airo",
+  "/customers/acec-new-york",
   "/changelog",
   "/abuse",
   "/privacy",

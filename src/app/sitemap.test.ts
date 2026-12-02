@@ -74,6 +74,13 @@ describe("sitemap", () => {
     expect(entry?.lastModified).toBe("2026-11-27");
   });
 
+  it("lists the ACEC New York customer story", async () => {
+    const entry = (await entries()).find(
+      (e) => e.url === "https://ishortn.ink/customers/acec-new-york",
+    );
+    expect(entry?.lastModified).toBe("2026-12-02");
+  });
+
   it("lists the Chrome extension page", async () => {
     const urls = (await entries()).map((entry) => entry.url);
     expect(urls).toContain("https://ishortn.ink/extension");
