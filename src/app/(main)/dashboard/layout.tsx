@@ -21,6 +21,7 @@ import { SidebarWrapper } from "./_components/navigation/sidebar-wrapper";
 import { PlanGraceBanner } from "./_components/plan-grace-banner";
 import { PromoBanner } from "./_components/promo-banner";
 import {
+  canDirectCheckout,
   graceOfferPromo,
   promoBannerState,
   upgradeOfferPromo,
@@ -162,6 +163,7 @@ export default async function DashboardLayout({ children }: Props) {
     otherBannerShown: isRestricted || emailBounced || !!trackingPaused || !!graceNotice,
   });
   const upgradeOffer = upgradeOfferPromo({ subscription, isRestricted });
+  const directCheckout = canDirectCheckout({ subscription, isRestricted });
   const graceOffer = graceOfferPromo({ subscription, notice: graceNotice, isRestricted });
   // Dismissal is read on the client (annual-switch-card.tsx).
   const annualOffer = annualSwitchOffer({
@@ -178,7 +180,7 @@ export default async function DashboardLayout({ children }: Props) {
   });
 
   return (
-    <UpgradeOfferProvider promo={upgradeOffer}>
+    <UpgradeOfferProvider promo={upgradeOffer} directCheckout={directCheckout}>
       <div className={cn("min-h-screen bg-neutral-50 dark:bg-accent/50", funnelSans.className)}>
         <SidebarWrapper isAdmin={isAdmin} userName={userName} />
 

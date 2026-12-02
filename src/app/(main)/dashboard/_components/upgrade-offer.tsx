@@ -2,31 +2,62 @@
 
 import { createContext, useContext } from "react";
 
+import { planPriceShort } from "@/lib/billing/pricing";
 import { promoOfferLine } from "@/lib/billing/promo";
+import { priceShownKey, UPGRADE_PROMPT_INTERVAL } from "@/lib/billing/upgrade";
 import { cn } from "@/lib/utils";
 
 import type { Promo } from "@/lib/billing/promo";
+import type { UpgradePlan, UpgradePromptCta } from "@/lib/billing/upgrade";
 import type { ReactNode } from "react";
 
 const UpgradeOfferContext = createContext<Promo | null>(null);
+const DirectCheckoutContext = createContext(false);
 
 /**
  * The promo in-app upgrade prompts advertise, computed by the dashboard layout on the server
- * (`upgradeOfferPromo`) so prompts never read the browser clock.
+ * (`upgradeOfferPromo`) so prompts never read the browser clock, and whether limit-moment
+ * prompts may open the checkout directly (`canDirectCheckout`).
  */
 export function UpgradeOfferProvider({
   promo,
+  directCheckout = false,
   children,
 }: {
   promo: Promo | null;
+  directCheckout?: boolean;
   children: ReactNode;
 }) {
-  return <UpgradeOfferContext.Provider value={promo}>{children}</UpgradeOfferContext.Provider>;
+  return (
+    <UpgradeOfferContext.Provider value={promo}>
+      <DirectCheckoutContext.Provider value={directCheckout}>
+        {children}
+      </DirectCheckoutContext.Provider>
+    </UpgradeOfferContext.Provider>
+  );
 }
 
 /** The running promo for accounts that would start a new checkout, else null. */
 export function useUpgradeOffer() {
   return useContext(UpgradeOfferContext);
+}
+
+/**
+ * What a limit-moment prompt (paused tracking, locked analytics range, API keys) offers for
+ * `plan`: its main button opens the checkout when the upgrade would be a new one, else the pricing
+ * page; `price` is the quoted price on the interval it checks out on.
+ */
+export function useLimitPromptOffer(plan: UpgradePlan) {
+  const promo = useUpgradeOffer();
+  const directCheckout = useContext(DirectCheckoutContext);
+  const cta: UpgradePromptCta = directCheckout ? "checkout" : "compare";
+  return {
+    promo,
+    cta,
+    price: planPriceShort(plan, UPGRADE_PROMPT_INTERVAL, promo),
+    shortPrice: planPriceShort(plan, UPGRADE_PROMPT_INTERVAL, promo, { short: true }),
+    priceShown: priceShownKey(plan, UPGRADE_PROMPT_INTERVAL),
+  };
 }
 
 /**

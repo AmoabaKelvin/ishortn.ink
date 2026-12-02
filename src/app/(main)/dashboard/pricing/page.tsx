@@ -11,7 +11,10 @@ export const metadata: Metadata = { title: "Pricing" };
 
 export const dynamic = "force-dynamic";
 
-async function PricingPage() {
+async function PricingPage(props: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { plan: planParam } = await props.searchParams;
   const subscriptions = await api.subscriptions.get.query();
   const subscription = subscriptions.subscriptions ?? null;
   const currentInterval = subscriptionInterval(subscription);
@@ -26,6 +29,9 @@ async function PricingPage() {
 
   return (
     <PricingCards
+      // A checkout link followed from the sidebar while already here remounts the cards, so their
+      // arrival-only ?plan= handling starts it.
+      key={String(planParam ?? "")}
       currentPlan={isPaused ? subscribedPlan(subscription) : subscriptions.plan}
       currentInterval={currentInterval}
       subscriptionMode={subscriptions.subscriptionMode}

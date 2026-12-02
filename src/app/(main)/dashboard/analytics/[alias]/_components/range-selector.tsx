@@ -11,6 +11,7 @@ import {
   IconClock,
   IconInfinity,
   IconLock,
+  IconX,
 } from "@tabler/icons-react";
 import { format, parseISO, subMonths } from "date-fns";
 import { useRef, useState } from "react";
@@ -25,11 +26,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { UpgradeCta } from "@/components/upgrade-cta";
+import { ComparePlansLink, UpgradeCta } from "@/components/upgrade-cta";
+import { useTrackUpgradeShown } from "@/lib/analytics/upgrade-prompt";
 import { FREE_ANALYTICS_RANGES } from "@/lib/core/analytics";
 import { useMediaQuery } from "@/lib/hooks/use-media-query";
 import { useRecordPlanLimitView } from "@/lib/hooks/use-record-plan-limit-view";
 import { cn } from "@/lib/utils";
+
+import { useLimitPromptOffer } from "../../../_components/upgrade-offer";
+import { lockedRangeCopy } from "../../_components/limited-analytics-copy";
 
 import type { CustomRange } from "@/lib/core/analytics";
 import type { DateRange } from "react-day-picker";
@@ -62,13 +67,74 @@ type RangeSelectorProps = {
   /** The days of the current custom range, when `value` is "custom". */
   custom?: CustomRange | null;
   onRangeChange: (range: string, custom?: CustomRange) => void;
+  /** Clicks on this link older than the Free window, named in the locked-range notice. */
+  hiddenClicks?: number | null;
 };
+
+const LOCKED_RANGE_SOURCE = "analytics_range";
+
+const lockedRangeTracking = (hiddenClicks: number | null | undefined, priceShown: string) => ({
+  price_shown: priceShown,
+  ...(hiddenClicks && hiddenClicks > 0 && { hidden_clicks: hiddenClicks }),
+});
+
+/**
+ * What a Free account loses by staying on the 7-day window, shown under the selector when it
+ * picks a locked range. Floats over the content below so opening it moves nothing.
+ */
+export function LockedRangeNotice({
+  hiddenClicks,
+  onDismiss,
+}: {
+  hiddenClicks?: number | null;
+  onDismiss: () => void;
+}) {
+  const offer = useLimitPromptOffer("pro");
+  const ctaProps = {
+    requiredPlan: "pro" as const,
+    source: LOCKED_RANGE_SOURCE,
+    promo: offer.promo,
+    trackingProperties: lockedRangeTracking(hiddenClicks, offer.priceShown),
+  };
+  return (
+    <div className="absolute left-0 top-full z-10 mt-2 w-72 rounded-xl border border-neutral-200 bg-white p-4 shadow-lg ease-[cubic-bezier(0.23,1,0.32,1)] motion-safe:duration-200 motion-safe:animate-in motion-safe:fade-in-0 dark:border-border dark:bg-card dark:shadow-black/20 sm:left-auto sm:right-0">
+      <button
+        type="button"
+        onClick={onDismiss}
+        aria-label="Dismiss"
+        className="absolute right-2 top-2 rounded-md p-1 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:text-muted-foreground dark:hover:bg-accent dark:hover:text-foreground"
+      >
+        <IconX size={14} stroke={1.5} />
+      </button>
+      <p className="pr-5 text-[13px] text-neutral-700 dark:text-neutral-300">
+        {lockedRangeCopy(hiddenClicks, offer.price)}
+      </p>
+      <div className="mt-3 flex items-center gap-3">
+        <Button asChild className="h-8 bg-blue-600 px-3 text-[13px] text-white hover:bg-blue-700">
+          {/* The impression is tracked by RangeSelector, once per page rather than per pick. */}
+          <UpgradeCta {...ctaProps} cta={offer.cta} shown={false}>
+            Upgrade to Pro
+          </UpgradeCta>
+        </Button>
+        {offer.cta === "checkout" && (
+          <ComparePlansLink
+            {...ctaProps}
+            className="text-[13px] font-medium text-blue-600 hover:underline dark:text-blue-400"
+          >
+            Compare plans
+          </ComparePlansLink>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export const RangeSelector = ({
   isProPlan,
   value,
   custom = null,
   onRangeChange,
+  hiddenClicks = null,
 }: RangeSelectorProps) => {
   // Locked ranges stay selectable (and focusable) so picking one can explain
   // the limit instead of silently doing nothing.
@@ -82,6 +148,12 @@ export const RangeSelector = ({
   const customPickedRef = useRef(false);
   const twoMonths = useMediaQuery("(min-width: 640px)");
   useRecordPlanLimitView("analytics_range_view", !isProPlan && opened);
+  const offer = useLimitPromptOffer("pro");
+  const lockedCopy = lockedRangeCopy(hiddenClicks, offer.price);
+  useTrackUpgradeShown(LOCKED_RANGE_SOURCE, !isProPlan && lockedPicked, {
+    ...lockedRangeTracking(hiddenClicks, offer.priceShown),
+    ...(offer.promo && { promo: offer.promo.code }),
+  });
 
   const activeCustom = value === "custom" ? custom : null;
 
@@ -230,34 +302,21 @@ export const RangeSelector = ({
         </Popover>
       )}
 
-      {/* <output> is a status live region; the visual note below only toggles aria-hidden,
-          which screen readers don't announce reliably */}
+      {/* <output> is a status live region, announcing the notice when it appears */}
       {!isProPlan && (
         <output className="sr-only">
-          {lockedPicked ? "That range is locked. Pro shows your full history." : ""}
+          {lockedPicked ? `That range is locked. ${lockedCopy}` : ""}
         </output>
       )}
 
-      {/* Locked-range note: absolutely placed in the gap below so it fades in without moving anything */}
-      {!isProPlan && (
-        <p
-          aria-hidden={!lockedPicked}
-          className={cn(
-            "absolute left-0 top-full mt-1 whitespace-nowrap sm:left-auto sm:right-0 text-[12px] leading-4 text-neutral-500 transition-opacity duration-150 ease-out dark:text-neutral-400",
-            lockedPicked ? "opacity-100" : "pointer-events-none opacity-0",
-          )}
-        >
-          Pro shows your full history.{" "}
-          <UpgradeCta
-            requiredPlan="pro"
-            source="analytics_range"
-            shown={lockedPicked}
-            tabIndex={lockedPicked ? undefined : -1}
-            className="font-medium text-blue-600 underline-offset-2 hover:underline dark:text-blue-400"
-          >
-            Upgrade
-          </UpgradeCta>
-        </p>
+      {!isProPlan && lockedPicked && (
+        <LockedRangeNotice
+          hiddenClicks={hiddenClicks}
+          onDismiss={() => {
+            setLockedPicked(false);
+            selectTriggerRef.current?.focus();
+          }}
+        />
       )}
     </div>
   );

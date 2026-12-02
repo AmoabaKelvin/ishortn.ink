@@ -87,6 +87,24 @@ export function planPriceDisplay(
   return { perMonth: formatUsd(PLAN_PRICES_USD[plan]), compareAt: null, note: "billed monthly" };
 }
 
+/**
+ * The price an upgrade prompt quotes, e.g. "$80/year" ("$80/yr" when `short`). During a promo it
+ * is the discounted price planPriceDisplay shows on the pricing cards, e.g. "$64 first year".
+ */
+export function planPriceShort(
+  plan: Exclude<Plan, "free">,
+  interval: BillingInterval,
+  promo: Promo | null = null,
+  { short = false }: { short?: boolean } = {},
+): string {
+  const annual = interval === "annual";
+  const unit = annual ? (short ? "yr" : "year") : short ? "mo" : "month";
+  const list = annual ? PLAN_PRICES_ANNUAL_USD[plan] : PLAN_PRICES_USD[plan];
+  if (!promo) return `$${formatUsd(list)}/${unit}`;
+  const price = `$${formatUsd(promoPrice(list, promo))}`;
+  return annual ? `${price} first ${unit}` : `${price}/${unit} for 12 months`;
+}
+
 /** How long a Lemon Squeezy checkout discount lasts: 12 monthly payments, or one annual one. */
 const DISCOUNT_MONTHS = 12;
 

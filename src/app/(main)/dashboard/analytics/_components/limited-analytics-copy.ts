@@ -19,3 +19,21 @@ export const limitedAnalyticsCopy = (hiddenClicks: number) => {
         tail: "to see all of them.",
       };
 };
+
+/**
+ * The notice shown when a Free account picks a locked analytics range. The hidden-click sentence
+ * is left out when the count is unknown or 0.
+ */
+export const lockedRangeCopy = (hiddenClicks: number | null | undefined, price: string) => {
+  const parts = [`Free shows the ${window}.`];
+  if (hiddenClicks && hiddenClicks > 0) {
+    const count = hiddenClicks.toLocaleString("en-US");
+    parts.push(
+      hiddenClicks === 1
+        ? `${count} older click on this link is hidden.`
+        : `${count} older clicks on this link are hidden.`,
+    );
+  }
+  parts.push(`Pro keeps a year of detailed analytics for ${price}.`);
+  return parts.join(" ");
+};
