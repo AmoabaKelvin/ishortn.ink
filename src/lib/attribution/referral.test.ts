@@ -3,9 +3,9 @@ import { describe, expect, test } from "bun:test";
 import { getBioReferralUrl, getSharedStatsReferralUrl, withProductUtm } from "./referral";
 
 describe("getBioReferralUrl", () => {
-  test("tags the homepage with the bio page slug", () => {
+  test("tags the creators solution page with the bio page slug", () => {
     expect(getBioReferralUrl("jane")).toBe(
-      "https://ishortn.ink/?utm_source=bio_page&utm_medium=referral&utm_campaign=made_with_ishortn&utm_content=jane",
+      "https://ishortn.ink/solutions/creators?utm_source=bio_page&utm_medium=referral&utm_campaign=made_with_ishortn&utm_content=jane",
     );
   });
 

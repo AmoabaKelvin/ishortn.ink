@@ -6,11 +6,18 @@ date: "2026-11-24"
 author: "Kelvin Amoaba"
 tags: ["bitly", "bitly free plan", "url shortener", "qr code", "comparison"]
 published: true
+updated: "2026-12-02"
 ---
 
 Bitly's free plan is a lot smaller than it used to be. If you've just hit a "monthly limit reached" message, or you're wondering why your Bitly QR code has no scan numbers, this guide lists every limit on Bitly Free today, what happens when you reach one, and what to use if the free plan no longer works for you.
 
 We make iShortn, one of the alternatives below. Every Bitly fact here comes from Bitly's own [pricing page](https://bitly.com/pages/pricing), [help center](https://support.bitly.com) and [blog](https://bitly.com/blog/bitly-free-plan/), checked on 22 November 2026. Bitly changes its plans often, so check those pages before you decide.
+
+## Is Bitly free?
+
+Yes. Bitly still has a free plan in 2026, and it costs nothing with no time limit. It's small, though: 5 short links a month, 2 of which can be QR codes, no click or scan stats, no way to change where a link points, and an ad page in front of every link. To remove the ads and see clicks, the cheapest paid plan is Core at $10 a month, billed annually.
+
+To start, sign up at bitly.com with an email or a Google account, paste a long link into "Create new" and copy the bit.ly link it gives you. Each one you make uses one of your 5 links for the month.
 
 ## Bitly free plan limits at a glance
 
@@ -22,7 +29,7 @@ We make iShortn, one of the alternatives below. Every Bitly fact here comes from
 | Landing pages | 2 |
 | Clicks and QR scans | Unlimited |
 | Click and scan analytics | None |
-| Change a link's destination | No |
+| Change a link's destination | No (from Core, 5 a month) |
 | Custom domain | No, starts on Growth at $29/month |
 | Ads | An ad page before the link opens |
 | API | 1,000 requests a month |
@@ -124,6 +131,10 @@ Before you pick any shortener, check what happens to a link after you stop using
 - **On your own custom domain, the links are yours.** Only your workspaces can create links on it, and because you own the domain, its addresses go with you.
 
 ## FAQ
+
+### Is Bitly still free?
+
+Yes. Bitly Free costs nothing and doesn't expire, but it covers only 5 links a month, with QR codes counted in the 5. It has no click stats and shows an ad page before each link opens. Paid plans start at $10 a month, billed annually.
 
 ### How many links can I make on Bitly for free?
 

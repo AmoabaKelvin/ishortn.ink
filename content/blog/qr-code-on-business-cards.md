@@ -93,7 +93,7 @@ The same pattern works for staff badges at [trade shows](/blog/qr-codes-for-trad
 
 1. **Connect your subdomain.** Add `go.yourcompany.com` under **Domains** and create the two DNS records it shows. iShortn issues the SSL certificate. The [custom domains guide](/docs/custom-domains) has the steps.
 2. **Create one link per person.** Make each link with a custom alias, or upload the CSV above with [bulk import](/docs/bulk-import).
-3. **Download the codes.** Each link has a QR code in its menu that you can download as a PNG. If you want a logo, brand colours or an SVG for the printer, create the code under **QR Codes** instead, choose your domain there, and download it as SVG. Those codes get a generated ending rather than the person's name, so print the readable link under them. See [QR codes](/docs/qr-codes) for the styling options.
+3. **Download the codes.** When you upload the CSV, tick **Also create QR codes** (Pro and Ultra). Each person's link gets a code in your saved style, with your logo if the style has one, and you download them all as a ZIP of SVG and PNG files named by alias. If you only need static codes for a one-off print run, the free [bulk QR code generator](/qr-code-generator/bulk) makes them from the same file without an account.
 4. **Change destinations whenever you need to.** Edits apply to every printed card at once.
 
 Prefer to hand out a contact instead of a page? Create a **vCard** code for each person under **QR Codes** instead of step 2. Scans open their contact page, and when someone's number or title changes you edit their card once and every printed card shows the new details.

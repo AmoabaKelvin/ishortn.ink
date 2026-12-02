@@ -3,6 +3,7 @@ title: "Linktree Alternatives in 2026: 7 Tools Compared on Price, Free Plans and
 seoTitle: "Linktree Alternatives in 2026: 7 Tools Compared"
 description: "Linktree Free gives you unlimited links, but per-link clicks start at $7 a month and no plan supports your own domain. Compare 7 Linktree alternatives on price, free plans, branding and custom domains."
 date: "2026-11-26"
+updated: "2026-11-30"
 author: "Kelvin Amoaba"
 tags: ["linktree alternative", "link in bio", "comparison", "creators", "pricing"]
 published: true
@@ -69,6 +70,8 @@ Sources: [Beacons pricing](https://beacons.ai/i/pricing), [Carrd Pro](https://ca
 
 Compared with Linktree, iShortn shows clicks per link on the free plan, where Linktree starts that on Starter. Pro serves the page on your own domain, which no Linktree plan does, and removes the badge for $8 against Linktree Pro's $17.
 
+If you're coming from Linktree, you don't have to rebuild the page. Paste your linktr.ee address when you create the bio page, and iShortn copies your title, bio, photo, social icons and links in the same order. A free page keeps the first 3 links, and Pro keeps them all.
+
 **Where Linktree is better:** a free iShortn page holds 3 link buttons, and Linktree's holds unlimited links. iShortn has no store, tip jar, email sign-up form or video and music embeds. Linktree Pro shows referrer, location and device data for page visitors. Our bio page analytics show views and clicks per button, without that breakdown. Linktree also has a basic link shortener on every plan. The full side-by-side is on [iShortn vs Linktree](/compare/linktree).
 
 ## 2. Beacons: for creators who sell
@@ -121,7 +124,7 @@ Instagram lets you add up to 5 links to your profile for free, and Meta's paid M
 
 ## How to move off Linktree without losing visitors
 
-1. **Build the new page first.** Add your links, check each one on your phone, and publish.
+1. **Build the new page first.** Add your links, check each one on your phone, and publish. On iShortn you can paste your linktr.ee address when you create the page, and it copies your links, title, photo and social icons for you.
 2. **Change your bios.** Replace the linktr.ee address in your Instagram, TikTok and YouTube bios, your email signature and your Google Business Profile.
 3. **Keep the Linktree page live.** Old posts, printed flyers and Linktree's own QR code still point at it. Edit it down to one link to your new page. On Starter and up, Linktree's Redirect link sends visitors straight on to a link you choose.
 4. **Use your own domain this time.** If your new page lives on `links.yourbrand.com`, the next move only means pointing the domain somewhere else. Every printed link and QR code keeps working. If you print QR codes, a dynamic code from our [free QR code generator](/qr-code-generator) can point at your page.
@@ -134,7 +137,7 @@ Instagram lets you add up to 5 links to your profile for free, and Meta's paid M
 
 **Does Linktree show clicks per link on the free plan?** No. Linktree's pricing page lists individual link insights from Starter.
 
-**Can I import my Linktree links into iShortn?** No, there's no import, so you add the links by hand. With a handful of links that takes a few minutes.
+**Can I import my Linktree links into iShortn?** Yes. When you create a bio page, paste your public Linktree address and click Import. iShortn copies your title, bio, profile photo, social icons and links in their Linktree order. A free page takes the first 3 links and Pro takes all of them. Headers, embeds, shop items and locked links are left out.
 
 ## Try iShortn
 

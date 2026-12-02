@@ -3,11 +3,15 @@ import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { SidebarStats } from "@/app/(main)/dashboard/_components/navigation/sidebar-stats";
+import { TrackingPausedNotice } from "@/app/(main)/dashboard/_components/tracking-paused-banner";
 import {
   PromoOfferSuffix,
   UpgradeOfferProvider,
 } from "@/app/(main)/dashboard/_components/upgrade-offer";
-import { RangeSelector } from "@/app/(main)/dashboard/analytics/[alias]/_components/range-selector";
+import {
+  LockedRangeNotice,
+  RangeSelector,
+} from "@/app/(main)/dashboard/analytics/[alias]/_components/range-selector";
 import { LimitedAnalyticsNotice } from "@/app/(main)/dashboard/analytics/_components/limited-analytics-notice";
 import { EmptyStateFree } from "@/app/(main)/dashboard/folders/_components/empty-state-free";
 import UpgradeText from "@/app/(main)/dashboard/qrcodes/_components/upgrade-text";
@@ -16,10 +20,12 @@ import {
   ApiProGate,
 } from "@/app/(main)/dashboard/settings/tokens/_components/api-access-notice";
 import { ACTIVE_PROMO } from "@/lib/billing/promo";
+import { PLAN_PRICES_ANNUAL_USD } from "@/lib/constants/plan-pricing";
 import { TRPCReactProvider } from "@/trpc/react";
 
 import { UpgradeCta } from "./upgrade-cta";
 
+import type { Promo } from "@/lib/billing/promo";
 import type { ReactNode } from "react";
 
 // Static render: hooks resolve against the real provider, effects (and so the
@@ -70,13 +76,124 @@ describe("plan gates render the shared CTA", () => {
     ]);
   });
 
-  test("analytics range picker carries the locked-range CTA for free plans only", () => {
+  test("analytics range picker keeps the locked-range notice closed until a locked range is picked", () => {
     const free = render(<RangeSelector isProPlan={false} value="7d" onRangeChange={() => {}} />);
-    expect(hrefs(free)).toEqual(["/dashboard/pricing?highlight=pro&source=analytics_range"]);
-    expect(free).toContain("Pro shows your full history");
-
+    expect(hrefs(free)).toEqual([]);
     const pro = render(<RangeSelector isProPlan value="30d" onRangeChange={() => {}} />);
     expect(hrefs(pro)).toEqual([]);
+  });
+});
+
+describe("limit-moment prompts", () => {
+  const text = (html: string) =>
+    html
+      .replace(/<[^>]+>/g, "")
+      .replaceAll("&amp;", "&")
+      .replaceAll("&#x27;", "'");
+  const free = (node: ReactNode, promo: Promo | null = null) =>
+    render(
+      <UpgradeOfferProvider promo={promo} directCheckout>
+        {node}
+      </UpgradeOfferProvider>,
+    );
+  const proPrice = `$${PLAN_PRICES_ANNUAL_USD.pro}/year`;
+  const checkout = (source: string) =>
+    `/dashboard/pricing?plan=pro&interval=annual&source=${source}`;
+  const compare = (source: string) => `/dashboard/pricing?highlight=pro&source=${source}`;
+  const pause = {
+    pausedAt: new Date("2026-11-12T09:00:00Z"),
+    resetsAt: new Date("2026-12-01T00:00:00Z"),
+    dropped: 4210,
+  };
+
+  test("the paused banner quotes the Pro price and checks out directly for Free accounts", () => {
+    const html = free(
+      <TrackingPausedNotice
+        pause={pause}
+        target={{ plan: "pro", label: "Upgrade to Pro" }}
+        promo={null}
+        onDismiss={() => {}}
+      />,
+    );
+    expect(text(html)).toContain(
+      "Tracking paused on Nov 12: 4,210 clicks on your links weren't recorded, and new clicks won't be until Dec 1. Pro records up to 10,000 clicks a month and resumes tracking as soon as you upgrade.",
+    );
+    expect(text(html)).toContain(`Upgrade to Pro · ${proPrice}`);
+    expect(hrefs(html)).toEqual([
+      checkout("events_paused_banner"),
+      compare("events_paused_banner"),
+    ]);
+  });
+
+  test("Pro accounts keep the pricing link, with the Ultra price", () => {
+    const html = render(
+      <UpgradeOfferProvider promo={null}>
+        <TrackingPausedNotice
+          pause={pause}
+          target={{ plan: "ultra", label: "Upgrade to Ultra" }}
+          promo={null}
+          onDismiss={() => {}}
+        />
+      </UpgradeOfferProvider>,
+    );
+    expect(text(html)).toContain(`Upgrade to Ultra · $${PLAN_PRICES_ANNUAL_USD.ultra}/year`);
+    expect(text(html)).not.toContain("Compare plans");
+    expect(hrefs(html)).toEqual(["/dashboard/pricing?highlight=ultra&source=events_paused_banner"]);
+  });
+
+  test("the paused sidebar names the lost clicks and checks out directly", () => {
+    const sidebar = (
+      <SidebarStats
+        monthlyLinkCount={3}
+        userHasPaidPlan={false}
+        linkLimit={30}
+        eventUsage={{ count: 1000, limit: 1000, paused: { dropped: 4210 } }}
+        plan="free"
+        shown
+      />
+    );
+    const html = free(sidebar);
+    expect(text(html)).toContain("4,210 clicks not recorded");
+    expect(text(html)).toContain(`Upgrade to Pro · $${PLAN_PRICES_ANNUAL_USD.pro}/yr`);
+    expect(hrefs(html)).toEqual([checkout("sidebar_events_paused")]);
+
+    // A team workspace or restricted account goes through the pricing page instead.
+    expect(hrefs(render(sidebar))).toEqual([compare("sidebar_events_paused")]);
+  });
+
+  test("the locked-range notice names hidden clicks only when there are some", () => {
+    const withClicks = free(<LockedRangeNotice hiddenClicks={1284} onDismiss={() => {}} />);
+    expect(text(withClicks)).toContain(
+      `Free shows the last 7 days. 1,284 older clicks on this link are hidden. Pro keeps a year of detailed analytics for ${proPrice}.`,
+    );
+    expect(hrefs(withClicks)).toEqual([checkout("analytics_range"), compare("analytics_range")]);
+
+    const none = free(<LockedRangeNotice hiddenClicks={0} onDismiss={() => {}} />);
+    expect(text(none)).toContain(
+      `Free shows the last 7 days. Pro keeps a year of detailed analytics for ${proPrice}.`,
+    );
+  });
+
+  test("the API gate and key notice quote the price and check out directly", () => {
+    const gate = free(<ApiProGate />);
+    expect(text(gate)).toContain(`Pro is ${proPrice} and includes the REST API.`);
+    expect(hrefs(gate)).toEqual([checkout("api_access"), compare("api_access")]);
+
+    const notice = free(
+      <ApiKeySunsetNotice
+        access={{ status: "sunsetting", deprecatedAt: new Date(), sunsetAt: new Date() }}
+      />,
+    );
+    expect(text(notice)).toContain(`Pro is ${proPrice} and includes the REST API.`);
+    expect(hrefs(notice)).toEqual([checkout("api_access"), compare("api_access")]);
+  });
+
+  test("a running promo quotes the first-year price and carries its UTMs", () => {
+    const html = free(<ApiProGate />, ACTIVE_PROMO);
+    expect(text(html)).toContain("Pro is $64 first year and includes the REST API.");
+    expect(hrefs(html)[0]).toBe(
+      `${checkout("api_access")}&utm_source=app&utm_medium=upgrade_prompt&utm_campaign=bfcm2026&utm_content=api_access`,
+    );
   });
 });
 

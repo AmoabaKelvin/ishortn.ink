@@ -69,6 +69,8 @@ export function buildLlmsTxt({
 - [Free QR code generator (no signup, no expiry)](${SITE}/qr-code-generator)
 - [Free vCard QR code generator (no signup)](${SITE}/qr-code-generator/vcard)
 - [Free Wi-Fi QR code generator with printable sign](${SITE}/qr-code-generator/wifi)
+- [QR code for multiple links: one code that opens a free page of your links](${SITE}/qr-code-generator/multiple-links)
+- [Free bulk QR code generator: a CSV or list to a ZIP of PNG and SVG codes](${SITE}/qr-code-generator/bulk)
 - [UTM builder](${SITE}/utm-builder)
 - [URL expander: see where a short link goes, with a Google Safe Browsing check](${SITE}/url-expander)
 - [Free link tracker: count clicks on any link by day, country, device and referrer](${SITE}/link-tracker)
@@ -78,6 +80,7 @@ export function buildLlmsTxt({
 - [Migrate from Bitly](${SITE}/docs/migrate-from-bitly)
 - [API reference](${SITE}/docs/api)
 - [MCP server setup for Claude, Cursor, VS Code, Windsurf, Gemini CLI and Codex](${SITE}/docs/integrations/mcp)
+- [Integrately (no-code automation) setup](${SITE}/docs/integrations/integrately)
 - [Source code](https://github.com/AmoabaKelvin/ishortn.ink)`,
   ];
   if (guides.length > 0) sections.push(`## Guides\n\n${guides.join("\n")}`);

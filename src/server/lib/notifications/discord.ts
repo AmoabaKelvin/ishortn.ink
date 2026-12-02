@@ -343,27 +343,35 @@ export async function sendAccountDeletionNotification(params: {
   return sendDiscordNotification({ embeds: [embed] });
 }
 
+const BILLING_PROVIDER_NAMES = { lemonsqueezy: "Lemon Squeezy", paddle: "Paddle" } as const;
+
+/**
+ * A customer is billed by more than one live subscription. The account row tracks one of them;
+ * the others bill without the app knowing and need to be cancelled or refunded at the provider.
+ */
 export async function sendDuplicateSubscriptionAlert(params: {
+  provider: keyof typeof BILLING_PROVIDER_NAMES;
   userId: string;
-  storedSubscriptionId: string;
-  storedStatus: string;
-  newSubscriptionId: string;
-  eventType: string;
+  /** The subscription the account row holds, with its status. */
+  trackedSubscription: string;
+  untrackedSubscriptionIds: string[];
+  /** What found it: the webhook event type, or `reconcile`. */
+  source: string;
 }): Promise<boolean> {
+  const providerName = BILLING_PROVIDER_NAMES[params.provider];
   const embed: DiscordEmbed = {
-    title: "Second live Paddle subscription",
-    description:
-      "A user with a live subscription started another one. The stored row was kept; the new subscription is billing untracked and needs to be cancelled or refunded in Paddle.",
+    title: `Second live ${providerName} subscription`,
+    description: `A customer has more than one live subscription. The account tracks one; the others are billing untracked and need to be cancelled or refunded in ${providerName}.`,
     color: DISCORD_COLORS.error,
     fields: [
       { name: "User", value: params.userId, inline: false },
+      { name: "Tracked subscription", value: params.trackedSubscription, inline: true },
       {
-        name: "Kept subscription",
-        value: `${params.storedSubscriptionId} (${params.storedStatus})`,
+        name: "Untracked subscriptions",
+        value: params.untrackedSubscriptionIds.join(", "),
         inline: true,
       },
-      { name: "New subscription", value: params.newSubscriptionId, inline: true },
-      { name: "Event", value: params.eventType, inline: true },
+      { name: "Found by", value: params.source, inline: true },
     ],
     timestamp: new Date().toISOString(),
     footer: { text: "iShortn Billing" },

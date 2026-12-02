@@ -4,12 +4,7 @@ import { useRef, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import { toast } from "sonner";
 
-import { buildQrZip } from "@/app/(main)/dashboard/qrcodes/qr-export";
-import {
-  qrZipBaseNames,
-  savedQrCodeSvgState,
-  saveBlob,
-} from "@/app/(main)/dashboard/qrcodes/utils";
+import { savedQrCodeSvgState, saveBlob } from "@/app/(main)/dashboard/qrcodes/utils";
 import { revalidateHomepage, revalidateRoute } from "@/app/(main)/dashboard/revalidate-homepage";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -34,6 +29,8 @@ import { UpgradeCta } from "@/components/upgrade-cta";
 import { POSTHOG_EVENTS, trackEvent } from "@/lib/analytics/events";
 import { nextPlanFor } from "@/lib/billing/upgrade";
 import { clientLogger } from "@/lib/logger/client";
+import { buildQrZip } from "@/lib/qr-generator/export";
+import { qrZipBaseNames } from "@/lib/qr-generator/file-names";
 import { cn } from "@/lib/utils";
 import { isBitlyExport, readCsvHeaders } from "@/lib/utils/link-csv-headers";
 import { api } from "@/trpc/react";

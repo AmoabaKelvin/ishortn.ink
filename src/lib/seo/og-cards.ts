@@ -99,6 +99,22 @@ export const pageCards = {
     visualLabel: "Cafe Guest",
     visualBadge: "Wi-Fi",
   }),
+  multiLinkQr: card({
+    eyebrow: "QR code for multiple links",
+    title: "One QR code, all your links",
+    subtitle: "A free page with your links, and one code that opens it.",
+    visual: "qr",
+    visualLabel: "ishortn.ink/p/your-name",
+    visualBadge: "Links",
+  }),
+  bulkQr: card({
+    eyebrow: "Bulk QR code generator",
+    title: "Hundreds of QR codes from one CSV",
+    subtitle: "PNG and SVG in one ZIP. Free, in your browser.",
+    visual: "qr",
+    visualLabel: "qr-codes.zip",
+    visualBadge: "CSV",
+  }),
   utmBuilder: card({
     eyebrow: "Free tool",
     title: "Free UTM builder for campaign links",
@@ -147,6 +163,11 @@ export const pageCards = {
     eyebrow: "Customers",
     title: "AIRO stopped guessing which marketing works. Then they stopped paying for rack cards.",
     subtitle: "Customer story: AIRO, Missouri and Arkansas",
+  }),
+  customerAcecNewYork: card({
+    eyebrow: "Customers",
+    title: "How ACEC New York kept a year of link analytics on a nonprofit budget",
+    subtitle: "Customer story: ACEC New York, a nonprofit engineering association",
   }),
 } satisfies Record<string, OgCard>;
 

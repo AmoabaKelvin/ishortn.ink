@@ -15,6 +15,7 @@ import { resetLinkHealth } from "@/server/lib/link-health/status";
 import { assertUrlSafe } from "@/server/lib/phishing";
 import { recordSafetyFollowUp, workspaceSafetyAccount } from "@/server/lib/phishing/follow-up";
 import { checkCampaignPatternsAfterResponse } from "@/server/lib/phishing/rescan";
+import { recordPlanLimitHit } from "@/server/lib/plan-limit-hits";
 import { generateUnreservedAlias, reserveLinkAliases } from "@/server/lib/reserved-alias";
 import { workspaceFilter, workspaceOwnership } from "@/server/lib/workspace";
 
@@ -48,12 +49,13 @@ export type PreparedTrackingLink = {
 };
 
 /**
- * Monthly link quota check for a new tracking link: throws when the quota is
- * reached and reports whether the insert should bump the monthly count.
+ * Monthly link quota check for `count` new tracking links: throws when they
+ * don't all fit and reports whether the inserts should bump the monthly count.
  */
 export async function checkTrackingLinkQuota(
   ctx: WorkspaceTRPCContext,
   kind: TrackingLinkKind,
+  count = 1,
 ): Promise<Pick<PreparedTrackingLink, "currentCount" | "shouldIncrementCount">> {
   if (
     kind !== "bio-image" &&
@@ -61,7 +63,16 @@ export async function checkTrackingLinkQuota(
   ) {
     return { currentCount: 0, shouldIncrementCount: false };
   }
-  const { currentCount, limit } = await checkWorkspaceLinkLimit(ctx);
+  const { plan, currentCount, limit } = await checkWorkspaceLinkLimit(ctx);
+  // checkWorkspaceLinkLimit already refused a used-up quota; this is a batch that only partly fits.
+  if (limit !== undefined && currentCount + count > limit) {
+    await recordPlanLimitHit({ userId: ctx.auth.userId, limitKey: "monthly_links", plan });
+    const left = limit - currentCount;
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: `This needs ${count.toLocaleString()} links, and ${left.toLocaleString()} of your ${limit.toLocaleString()} monthly links are left. Remove some links or upgrade your plan.`,
+    });
+  }
   return {
     currentCount,
     shouldIncrementCount: ctx.workspace.type !== "team" && limit !== undefined,
@@ -85,9 +96,12 @@ export async function prepareHiddenTrackingLink(
     kind: TrackingLinkKind;
     /** The URL the safety scan checks instead of `url` (null: none), for links to our own pages. */
     safetyCheckUrl?: string | null;
+    /** A quota already checked for a batch of links; skips the per-link check. */
+    quota?: Pick<PreparedTrackingLink, "currentCount" | "shouldIncrementCount">;
   },
 ): Promise<PreparedTrackingLink> {
-  const { currentCount, shouldIncrementCount } = await checkTrackingLinkQuota(ctx, opts.kind);
+  const { currentCount, shouldIncrementCount } =
+    opts.quota ?? (await checkTrackingLinkQuota(ctx, opts.kind));
 
   const checkUrl = opts.safetyCheckUrl === undefined ? opts.url : opts.safetyCheckUrl;
   const safety = checkUrl

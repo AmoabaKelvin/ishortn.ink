@@ -1,8 +1,7 @@
-import { TRPCError } from "@trpc/server";
 import { eq, sql } from "drizzle-orm";
 
 import { resolvePlan } from "@/lib/billing/plans";
-import { audienceFeedback } from "@/server/db/schema";
+import { audienceFeedback, link } from "@/server/db/schema";
 
 import { acquisitionAnswerValues, acquisitionPromptState } from "./utils";
 
@@ -10,18 +9,23 @@ import type { ProtectedTRPCContext } from "../../trpc";
 import type { SubmitAcquisitionInput } from "./audience-feedback.input";
 
 // The account's own plan: acquisition is asked per person, whichever workspace is open.
-const getUserPlan = async (ctx: ProtectedTRPCContext) => {
+const getUserAccount = async (ctx: ProtectedTRPCContext) => {
   const userRecord = await ctx.db.query.user.findFirst({
     where: (table, { eq }) => eq(table.id, ctx.auth.userId),
-    columns: { id: true },
+    columns: { createdAt: true },
     with: { subscriptions: true },
   });
-  return resolvePlan(userRecord?.subscriptions ?? null);
+  return {
+    plan: resolvePlan(userRecord?.subscriptions ?? null),
+    createdAt: userRecord?.createdAt ?? null,
+  };
 };
 
 export const getAcquisitionPrompt = async (ctx: ProtectedTRPCContext) => {
-  const [plan, row] = await Promise.all([
-    getUserPlan(ctx),
+  const [account, ownLinks, row] = await Promise.all([
+    getUserAccount(ctx),
+    // Any link the person created, in any workspace; uses userId_idx.
+    ctx.db.select({ id: link.id }).from(link).where(eq(link.userId, ctx.auth.userId)).limit(1),
     ctx.db.query.audienceFeedback.findFirst({
       where: eq(audienceFeedback.userId, ctx.auth.userId),
       columns: {
@@ -32,7 +36,7 @@ export const getAcquisitionPrompt = async (ctx: ProtectedTRPCContext) => {
       },
     }),
   ]);
-  return acquisitionPromptState(plan, row);
+  return acquisitionPromptState({ ...account, hasLinks: ownLinks.length > 0 }, row);
 };
 
 export const submitAcquisition = async (
@@ -40,14 +44,7 @@ export const submitAcquisition = async (
   input: SubmitAcquisitionInput,
   now = new Date(),
 ) => {
-  const plan = await getUserPlan(ctx);
-  if (plan === "free") {
-    throw new TRPCError({
-      code: "FORBIDDEN",
-      message: "This question is only asked on paid plans.",
-    });
-  }
-
+  const { plan } = await getUserAccount(ctx);
   const values = acquisitionAnswerValues(input, plan, now);
   await ctx.db
     .insert(audienceFeedback)

@@ -3,12 +3,17 @@ import { IconArrowDownRight, IconArrowUpRight, IconMinus } from "@tabler/icons-r
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
+import { RowHint } from "./bar-list";
+
 type QuickInfoCardProps = {
   title: string;
   value: string | number | undefined;
   icon?: React.ReactNode;
   growth?: number | null;
   hint?: string;
+  /** Explains what the number counts; shown in a tooltip beside the title. */
+  description?: string;
+  className?: string;
 };
 
 type GrowthDirection = "up" | "down" | "flat";
@@ -28,7 +33,15 @@ const GROWTH_VARIANTS = {
   },
 } satisfies Record<GrowthDirection, { icon: React.ReactNode; className: string }>;
 
-export function QuickInfoCard({ title, value, icon, growth, hint }: QuickInfoCardProps) {
+export function QuickInfoCard({
+  title,
+  value,
+  icon,
+  growth,
+  hint,
+  description,
+  className,
+}: QuickInfoCardProps) {
   const hasGrowth = growth !== undefined && growth !== null && Number.isFinite(growth);
   // Derive direction from the same rounded value we display, so 0.4% doesn't
   // show "↑ 0%" — the arrow and the label have to agree.
@@ -44,11 +57,19 @@ export function QuickInfoCard({ title, value, icon, growth, hint }: QuickInfoCar
   const variant = direction ? GROWTH_VARIANTS[direction] : null;
 
   return (
-    <Card className="group rounded-xl border-neutral-200 dark:border-border p-4 shadow-none transition-colors duration-150 hover:border-neutral-300 dark:hover:border-neutral-600">
+    <Card
+      className={cn(
+        "group rounded-xl border-neutral-200 dark:border-border p-4 shadow-none transition-colors duration-150 hover:border-neutral-300 dark:hover:border-neutral-600",
+        className,
+      )}
+    >
       <div className="flex items-center justify-between gap-2">
-        <p className="truncate text-[11px] font-medium uppercase tracking-wider text-neutral-400 dark:text-muted-foreground">
-          {title}
-        </p>
+        <div className="flex min-w-0 items-center gap-1">
+          <p className="truncate text-[11px] font-medium uppercase tracking-wider text-neutral-400 dark:text-muted-foreground">
+            {title}
+          </p>
+          {description && <RowHint label={title} text={description} />}
+        </div>
         {icon && (
           <span className="flex h-5 w-5 shrink-0 items-center justify-center text-neutral-400 dark:text-muted-foreground">
             {icon}

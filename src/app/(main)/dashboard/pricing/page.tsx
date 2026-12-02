@@ -11,17 +11,27 @@ export const metadata: Metadata = { title: "Pricing" };
 
 export const dynamic = "force-dynamic";
 
-async function PricingPage() {
+async function PricingPage(props: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { plan: planParam } = await props.searchParams;
   const subscriptions = await api.subscriptions.get.query();
   const subscription = subscriptions.subscriptions ?? null;
   const currentInterval = subscriptionInterval(subscription);
   // A paused subscriber resumes on the plan they hold instead of starting a new checkout.
   const isPaused = subscriptions.subscriptionMode === "resume" && subscription?.status === "paused";
   // The discount code only rides on new checkouts; plan changes for subscribers are not discounted.
-  const promo = subscriptions.subscriptionMode === "checkout" ? getActivePromo() : null;
+  // An unpaid subscriber is sent to restore their subscription at its own price instead.
+  const promo =
+    subscriptions.subscriptionMode === "checkout" && !subscriptions.unpaidRecoveryPlan
+      ? getActivePromo()
+      : null;
 
   return (
     <PricingCards
+      // A checkout link followed from the sidebar while already here remounts the cards, so their
+      // arrival-only ?plan= handling starts it.
+      key={String(planParam ?? "")}
       currentPlan={isPaused ? subscribedPlan(subscription) : subscriptions.plan}
       currentInterval={currentInterval}
       subscriptionMode={subscriptions.subscriptionMode}
@@ -29,6 +39,7 @@ async function PricingPage() {
       promo={promo}
       subscription={subscription}
       planMode={subscriptions.planMode}
+      unpaidRecoveryPlan={subscriptions.unpaidRecoveryPlan}
     />
   );
 }

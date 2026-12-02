@@ -9,6 +9,7 @@ import {
   IconFlag,
   IconFolder,
   IconLayoutDashboard,
+  IconLayoutGrid,
   IconLayoutList,
   IconLifebuoy,
   IconLink,
@@ -21,6 +22,7 @@ import {
   IconReceipt,
   IconSettings,
   IconShieldLock,
+  IconSparkles,
   IconSpeakerphone,
   IconTarget,
   IconUser,
@@ -50,6 +52,9 @@ import type { EventUsage } from "./sidebar-stats";
 import type { SidebarUpgradeSignals } from "./sidebar-upgrade-reason";
 
 const sidebarWordmarkClass = "text-[17px] dark:text-foreground [&>svg]:size-5";
+
+const userMenuItemClass =
+  "flex w-full items-center gap-3 rounded-md px-3 py-2 text-[13px] text-neutral-600 dark:text-neutral-400 transition-colors hover:bg-neutral-50 dark:hover:bg-accent/50 hover:text-neutral-900 dark:hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600";
 
 const navigationItems = [
   { name: "Dashboard", href: "/dashboard", icon: IconLayoutDashboard },
@@ -417,7 +422,7 @@ export function AppSidebar({
                         setIsUserMenuOpen(false);
                         setIsMobileMenuOpen(false);
                       }}
-                      className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-[13px] text-neutral-600 dark:text-neutral-400 transition-colors hover:bg-neutral-50 dark:hover:bg-accent/50 hover:text-neutral-900 dark:hover:text-foreground"
+                      className={userMenuItemClass}
                     >
                       <IconUser size={16} stroke={1.5} />
                       Account
@@ -428,11 +433,38 @@ export function AppSidebar({
                         setIsUserMenuOpen(false);
                         setIsMobileMenuOpen(false);
                       }}
-                      className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-[13px] text-neutral-600 dark:text-neutral-400 transition-colors hover:bg-neutral-50 dark:hover:bg-accent/50 hover:text-neutral-900 dark:hover:text-foreground"
+                      className={userMenuItemClass}
                     >
                       <IconCreditCard size={16} stroke={1.5} />
                       Billing
                     </button>
+                    {/* Public marketing pages open in a new tab so the dashboard stays put */}
+                    <a
+                      href="/changelog"
+                      target="_blank"
+                      rel="noopener"
+                      onClick={() => {
+                        setIsUserMenuOpen(false);
+                        setIsMobileMenuOpen(false);
+                      }}
+                      className={userMenuItemClass}
+                    >
+                      <IconSparkles size={16} stroke={1.5} />
+                      What&apos;s new
+                    </a>
+                    <a
+                      href="/features"
+                      target="_blank"
+                      rel="noopener"
+                      onClick={() => {
+                        setIsUserMenuOpen(false);
+                        setIsMobileMenuOpen(false);
+                      }}
+                      className={userMenuItemClass}
+                    >
+                      <IconLayoutGrid size={16} stroke={1.5} />
+                      All features
+                    </a>
                     <div className="my-1 h-px bg-neutral-100 dark:bg-border/50" />
                     <button
                       onClick={() => {

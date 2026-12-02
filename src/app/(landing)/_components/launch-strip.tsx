@@ -50,7 +50,7 @@ export function LaunchStrip() {
       <p className="text-pretty">
         We're on Product Hunt today.{" "}
         <a
-          href="https://ishortn.ink/site-banner-ph"
+          href="https://ishortn.ink/ph26-strip"
           target="_blank"
           rel="noopener"
           className="font-medium text-neutral-900 underline decoration-neutral-950/20 underline-offset-4 hover:decoration-neutral-900"

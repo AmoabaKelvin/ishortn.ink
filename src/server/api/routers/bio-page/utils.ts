@@ -148,6 +148,23 @@ export function assertBioBlockCapacity(
   throw new TRPCError({ code: "FORBIDDEN", message: cap.message(limit) });
 }
 
+/** Throws when `count` blocks of `type` wouldn't fit on a new, empty bio page. */
+export async function assertNewBioPageBlocksFit(
+  plan: Plan,
+  userId: string,
+  type: CappedBioBlockType,
+  count: number,
+): Promise<void> {
+  if (count === 0) return;
+  try {
+    // The last of `count` blocks is added when the page holds the other count - 1.
+    assertBioBlockCapacity(plan, type, count - 1);
+  } catch (error) {
+    await recordPlanLimitHit({ userId, limitKey: BLOCK_CAPS[type].limitKey, plan });
+    throw error;
+  }
+}
+
 async function assertBioBlockCountUnderCap(
   client: TransactionClient | typeof db,
   plan: Plan,

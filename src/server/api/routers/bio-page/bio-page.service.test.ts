@@ -11,10 +11,12 @@ import { getPlanCaps } from "@/lib/billing/plans";
 import * as platform from "@/lib/platform";
 import * as schema from "@/server/db/schema";
 import { clearPlanLimitHitMemo } from "@/server/lib/plan-limit-hits";
+import * as trackingLink from "@/server/lib/tracking-link";
 
-import { addBioBlockSchema } from "./bio-page.input";
+import { addBioBlockSchema, createBioPageFromImportSchema } from "./bio-page.input";
 import {
   addBlock,
+  createBioPageFromImport,
   deleteBlock,
   getBioPage,
   getBioPageAnalytics,
@@ -839,5 +841,205 @@ describe.skipIf(!testDatabaseUrl)("bio page embed and image blocks (MySQL)", () 
       type: "embed",
       embed: { provider: "youtube", embedId: "dQw4w9WgXcQ" },
     });
+  });
+});
+
+describe.skipIf(!testDatabaseUrl)("bio page import (MySQL)", () => {
+  const pool = mysql.createPool({ uri: testDatabaseUrl ?? "", connectionLimit: 5 });
+  const db = drizzle(pool, { schema, mode: "default" });
+
+  const USER_ID = "bio_import_test";
+  const SLUG = "bio-import-service-test";
+  const PNG =
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+
+  let fetchSpy: ReturnType<typeof spyOn<typeof globalThis, "fetch">>;
+  let afterResponseSpy: ReturnType<typeof spyOn<typeof platform, "runAfterResponse">>;
+
+  function ctx(plan: Plan) {
+    // SAFETY: mirrors what workspaceProcedure resolves for a personal workspace.
+    return {
+      db,
+      auth: { userId: USER_ID },
+      workspace: {
+        type: "personal",
+        userId: USER_ID,
+        teamId: null,
+        teamSlug: null,
+        role: "owner",
+        plan,
+      },
+    } as WorkspaceTRPCContext;
+  }
+
+  const links = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({
+      label: `Link ${i + 1}`,
+      url: `https://example.com/${i + 1}`,
+    }));
+
+  const importPage = (
+    plan: Plan,
+    input: Partial<z.input<typeof createBioPageFromImportSchema>> = {},
+  ) =>
+    createBioPageFromImport(
+      ctx(plan),
+      createBioPageFromImportSchema.parse({
+        slug: SLUG,
+        title: "Jane Doe",
+        socials: [{ platform: "instagram", url: "https://instagram.com/jane" }],
+        socialsFirst: true,
+        links: links(3),
+        ...input,
+      }),
+    );
+
+  const pagesOfUser = () =>
+    db.query.bioPage.findMany({ where: eq(schema.bioPage.userId, USER_ID) });
+  const linksOfUser = () => db.query.link.findMany({ where: eq(schema.link.userId, USER_ID) });
+  const monthlyLinkCount = async () =>
+    (await db.query.user.findFirst({ where: eq(schema.user.id, USER_ID) }))?.monthlyLinkCount;
+
+  async function cleanup() {
+    const pageIds = (await pagesOfUser()).map((p) => p.id);
+    if (pageIds.length) {
+      await db.delete(schema.bioBlock).where(inArray(schema.bioBlock.bioPageId, pageIds));
+    }
+    await db.delete(schema.bioPage).where(eq(schema.bioPage.userId, USER_ID));
+    const linkIds = (await linksOfUser()).map((l) => l.id);
+    if (linkIds.length) {
+      await db
+        .delete(schema.linkSafetyRecheck)
+        .where(inArray(schema.linkSafetyRecheck.linkId, linkIds));
+    }
+    await db.delete(schema.link).where(eq(schema.link.userId, USER_ID));
+    await db.delete(schema.planLimitHit).where(eq(schema.planLimitHit.userId, USER_ID));
+    await db.delete(schema.user).where(eq(schema.user.id, USER_ID));
+  }
+
+  beforeEach(async () => {
+    await cleanup();
+    clearPlanLimitHitMemo();
+    await db
+      .insert(schema.user)
+      .values({ id: USER_ID, monthlyLinkCount: 5, lastLinkCountReset: new Date() });
+    // The URL safety check fails open without the network.
+    fetchSpy = spyOn(globalThis, "fetch").mockRejectedValue(new Error("no network in tests"));
+    afterResponseSpy = spyOn(platform, "runAfterResponse").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    fetchSpy.mockRestore();
+    afterResponseSpy.mockRestore();
+  });
+
+  afterAll(async () => {
+    await cleanup();
+    await pool.end();
+  });
+
+  test("creates the page with its avatar, socials and links in the source's order", async () => {
+    const { id, skipped } = await importPage("free", { avatar: PNG, socialsFirst: false });
+
+    expect(skipped).toBe(0);
+    const page = await getBioPage(ctx("free"), id);
+    expect(page).toMatchObject({ slug: SLUG, title: "Jane Doe", avatarUrl: PNG });
+    expect(page.blocks.map((b) => [b.type, b.title, b.url])).toEqual([
+      ["link", "Link 1", "https://example.com/1"],
+      ["link", "Link 2", "https://example.com/2"],
+      ["link", "Link 3", "https://example.com/3"],
+      ["social", null, null],
+    ]);
+    expect(page.blocks[3]?.socials).toEqual([
+      { platform: "instagram", url: "https://instagram.com/jane" },
+    ]);
+    // Each link block is backed by a hidden tracking link.
+    expect(page.blocks.slice(0, 3).every((b) => b.shortUrl !== null)).toBe(true);
+    const backing = await linksOfUser();
+    expect(backing.map((l) => [l.url, l.isBioLink])).toEqual([
+      ["https://example.com/1", true],
+      ["https://example.com/2", true],
+      ["https://example.com/3", true],
+    ]);
+    // Free bio links don't count toward the monthly allowance.
+    expect(await monthlyLinkCount()).toBe(5);
+  });
+
+  test("puts the social block first when the source does", async () => {
+    const { id } = await importPage("free", { links: links(1) });
+
+    const page = await getBioPage(ctx("free"), id);
+    expect(page.blocks.map((b) => [b.type, b.position])).toEqual([
+      ["social", 0],
+      ["link", 1],
+    ]);
+  });
+
+  test("refuses more link blocks than the free plan holds and creates nothing", async () => {
+    await expect(importPage("free", { links: links(4) })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      message: expect.stringMatching(/3 link blocks/),
+    });
+
+    expect(await pagesOfUser()).toEqual([]);
+    expect(await linksOfUser()).toEqual([]);
+    const hits = await db.query.planLimitHit.findMany({
+      where: eq(schema.planLimitHit.userId, USER_ID),
+    });
+    expect(hits.map((h) => h.limitKey)).toEqual(["bio_link_blocks"]);
+  });
+
+  test("a failure partway leaves no page, blocks or links behind", async () => {
+    const insert = trackingLink.insertHiddenTrackingLink;
+    let calls = 0;
+    const insertSpy = spyOn(trackingLink, "insertHiddenTrackingLink").mockImplementation(
+      async (...args) => {
+        calls += 1;
+        if (calls === 2) throw new Error("connection lost");
+        return insert(...args);
+      },
+    );
+    try {
+      await expect(importPage("pro", { links: links(3) })).rejects.toThrow("connection lost");
+    } finally {
+      insertSpy.mockRestore();
+    }
+
+    expect(calls).toBe(2);
+    expect(await pagesOfUser()).toEqual([]);
+    expect(await linksOfUser()).toEqual([]);
+    expect(await monthlyLinkCount()).toBe(5);
+  });
+
+  test("Pro links take slots of the monthly allowance, counted once for the batch", async () => {
+    await importPage("pro", { links: links(4) });
+
+    expect(await linksOfUser()).toHaveLength(4);
+    expect(await monthlyLinkCount()).toBe(9);
+  });
+
+  test("Pro refuses an import that doesn't fit the monthly allowance and creates nothing", async () => {
+    const limit = getPlanCaps("pro").linksLimit ?? 0;
+    await db
+      .update(schema.user)
+      .set({ monthlyLinkCount: limit - 2 })
+      .where(eq(schema.user.id, USER_ID));
+
+    await expect(importPage("pro", { links: links(3) })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    expect(await pagesOfUser()).toEqual([]);
+    expect(await linksOfUser()).toEqual([]);
+    expect(await monthlyLinkCount()).toBe(limit - 2);
+  });
+
+  test("a taken handle is refused before any link is prepared", async () => {
+    await db.insert(schema.bioPage).values({ userId: "someone_else", slug: SLUG });
+    try {
+      await expect(importPage("pro")).rejects.toMatchObject({ code: "CONFLICT" });
+      expect(await linksOfUser()).toEqual([]);
+    } finally {
+      await db.delete(schema.bioPage).where(eq(schema.bioPage.slug, SLUG));
+    }
   });
 });

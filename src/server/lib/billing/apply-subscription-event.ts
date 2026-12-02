@@ -1,10 +1,19 @@
 import { and, eq, isNull, lt, or } from "drizzle-orm";
 
-import { getPlanFromIds, isSubscriptionEntitled } from "@/lib/billing/plans";
+import {
+  ENTITLED_SUBSCRIPTION_STATUSES,
+  getPlanFromIds,
+  isSubscriptionEntitled,
+} from "@/lib/billing/plans";
 import { runBackgroundTask } from "@/lib/utils/background";
 import { db } from "@/server/db";
 import { subscription, user } from "@/server/db/schema";
 import { applyBillingEventEntitlements } from "@/server/lib/entitlements/grace";
+import {
+  isStaleActiveSubscription,
+  lookupProviderSubscription,
+  ProviderSubscriptionNotFoundError,
+} from "@/server/lib/entitlements/provider-status";
 import {
   sendSubscriptionCancelledEmail,
   sendWelcomeEmail,
@@ -14,6 +23,10 @@ import { sendDuplicateSubscriptionAlert } from "@/server/lib/notifications/disco
 import type { Plan } from "@/lib/billing/plans";
 import type { Logger } from "@/lib/logger";
 import type { Subscription } from "@/server/db/schema";
+import type {
+  ProviderSubscriptionLookup,
+  ProviderSubscriptionState,
+} from "@/server/lib/entitlements/provider-status";
 import type { BillingRecipient } from "@/server/lib/notifications/billing";
 import type { MySqlRawQueryResult } from "drizzle-orm/mysql2";
 
@@ -88,6 +101,8 @@ export type ApplySubscriptionEventOptions = {
   activation?: boolean;
   /** Internal alert for a second live subscription; defaults to the ops Discord webhook. */
   alertDuplicateSubscription?: typeof sendDuplicateSubscriptionAlert;
+  /** Reads the stored subscription at the provider before alerting on a second one. */
+  lookupStoredSubscription?: ProviderSubscriptionLookup;
 };
 
 /** How long after a purchase an event may wait for subscription.created to write the row. */
@@ -113,6 +128,62 @@ export function isOtherLiveSubscription(
   );
 }
 
+/**
+ * Whether a Lemon Squeezy subscription is billing or will bill again: live, or cancelled with
+ * paid time left. One that reads as active long after its renewal date is not.
+ */
+export function isLiveLemonSqueezyState(
+  sub: { status: string | null; renewsAt?: Date | null; endsAt: Date | null },
+  now: Date,
+): boolean {
+  if (sub.status === "cancelled") return !!sub.endsAt && sub.endsAt > now;
+  return (
+    ENTITLED_SUBSCRIPTION_STATUSES.includes(sub.status ?? "") &&
+    !isStaleActiveSubscription({ status: sub.status, renewsAt: sub.renewsAt ?? null }, now)
+  );
+}
+
+/**
+ * Whether the stored row holds a different Lemon Squeezy subscription that still reads as live.
+ * A new one arriving then means the customer is billed twice. Unlike Paddle, the row still moves
+ * to the new subscription; the alert is what reports the old one.
+ */
+export function isOtherLiveLemonSqueezySubscription(
+  existing: Subscription | null | undefined,
+  event: SubscriptionEvent,
+  now = new Date(),
+): existing is Subscription {
+  return (
+    event.provider === "lemonsqueezy" &&
+    existing?.billingProvider === "lemonsqueezy" &&
+    (existing.subscriptionId ?? 0) > 0 &&
+    existing.subscriptionId !== event.subscriptionId &&
+    isLiveLemonSqueezyState(existing, now)
+  );
+}
+
+/**
+ * Whether a live Lemon Squeezy subscription replaces the stored one of the same customer, which
+ * has ended (expired or cancelled): the customer bought again, so the row moves to the
+ * subscription they are paying for rather than dropping its events as naming another one. An
+ * orphan still reading as active long after its renewal date is not adopted.
+ */
+export function replacesEndedSubscription(
+  existing: Subscription | null | undefined,
+  event: SubscriptionEvent,
+  now = new Date(),
+): boolean {
+  return (
+    event.provider === "lemonsqueezy" &&
+    (event.kind === "created" || event.kind === "updated") &&
+    existing?.billingProvider === "lemonsqueezy" &&
+    existing.subscriptionId !== event.subscriptionId &&
+    (existing.status === "expired" || existing.status === "cancelled") &&
+    ENTITLED_SUBSCRIPTION_STATUSES.includes(event.status) &&
+    !isStaleActiveSubscription(event, now)
+  );
+}
+
 const eventSubscriptionId = (event: SubscriptionEvent) =>
   event.provider === "paddle" ? event.providerSubscriptionId : event.subscriptionId;
 
@@ -129,6 +200,7 @@ export async function applySubscriptionEvent(
     sendWelcome = true,
     activation = false,
     alertDuplicateSubscription = sendDuplicateSubscriptionAlert,
+    lookupStoredSubscription = lookupProviderSubscription,
   }: ApplySubscriptionEventOptions,
 ): Promise<SubscriptionEventOutcome> {
   const { kind, userId, status, plan, endsAt, providerUpdatedAt } = event;
@@ -171,22 +243,59 @@ export async function applySubscriptionEvent(
     );
     void runBackgroundTask(
       alertDuplicateSubscription({
+        provider: "paddle",
         userId,
-        storedSubscriptionId: existing.providerSubscriptionId,
-        storedStatus: existing.status ?? "",
-        newSubscriptionId: String(subscriptionId),
-        eventType: activation ? "activated" : kind,
+        trackedSubscription: `${existing.providerSubscriptionId} (${existing.status})`,
+        untrackedSubscriptionIds: [String(subscriptionId)],
+        source: activation ? "activated" : kind,
       }),
     );
     return { result: "duplicate_subscription", previous: existing };
   }
 
+  // The stored row may hold an old subscription that has ended at the provider without the row
+  // hearing of it, so it is read there before alerting. Off the response path: the event applies
+  // either way, and an alert can't be retried.
+  if (kind === "created" && isOtherLiveLemonSqueezySubscription(existing, event)) {
+    const stored = existing;
+    const storedContext = {
+      ...logContext,
+      storedSubscriptionId: stored.subscriptionId,
+      storedStatus: stored.status,
+    };
+    void runBackgroundTask(
+      (async () => {
+        let state: ProviderSubscriptionState | null = null;
+        try {
+          state = await lookupStoredSubscription(stored);
+        } catch (err) {
+          if (err instanceof ProviderSubscriptionNotFoundError) return;
+          // Unconfirmed, but a missed double charge costs more than a false alert.
+          log.warn({ err, ...storedContext }, "could not read stored subscription at provider");
+        }
+        if (state && !isLiveLemonSqueezyState(state, new Date())) return;
+        log.error(storedContext, "second live subscription for user; the old one is still billing");
+        await alertDuplicateSubscription({
+          provider: "lemonsqueezy",
+          userId,
+          trackedSubscription: `${subscriptionId} (${status})`,
+          untrackedSubscriptionIds: [String(stored.subscriptionId)],
+          source: kind,
+        });
+      })(),
+    );
+  }
+
   // Timestamps from different providers don't order each other: a row from the other provider
   // is replaced by `created` and left alone by every other kind (its ids won't match).
   const sameProvider = existing?.billingProvider === event.provider;
+  const replacesEnded = replacesEndedSubscription(existing, event);
   let isStale = false;
 
-  if (existing && sameProvider && existing.providerUpdatedAt) {
+  // The stored marker belongs to the ended subscription, so it doesn't order this one's events.
+  if (replacesEnded) {
+    isStale = (await isBehindProvider?.(providerUpdatedAt)) ?? false;
+  } else if (existing && sameProvider && existing.providerUpdatedAt) {
     isStale = existing.providerUpdatedAt >= providerUpdatedAt;
   } else if (existing && sameProvider && isBehindProvider) {
     // A row without a marker accepts the first event it sees, which may be a
@@ -294,7 +403,7 @@ export async function applySubscriptionEvent(
     );
   };
 
-  if (kind === "created") {
+  if (kind === "created" || replacesEnded) {
     const account = await db.query.user.findFirst({
       where: eq(user.id, userId),
       columns: { email: true, name: true },
@@ -367,9 +476,21 @@ export async function applySubscriptionEvent(
       .values({ ...state, userId, createdAt: event.createdAt })
       .onDuplicateKeyUpdate({ set: state });
 
-    if (sendWelcome && !account.email) {
+    if (replacesEnded) {
+      log.info(
+        {
+          ...logContext,
+          storedSubscriptionId: existing?.subscriptionId,
+          storedStatus: existing?.status,
+        },
+        "replaced an ended subscription with the customer's live one",
+      );
+    }
+    // An update re-linking the row is a subscription the customer already had, not a purchase.
+    const welcome = sendWelcome && kind === "created";
+    if (welcome && !account.email) {
       log.error(logContext, "user has no email for welcome");
-    } else if (sendWelcome && account.email) {
+    } else if (welcome && account.email) {
       void runBackgroundTask(
         sendWelcomeEmail({ userId, email: account.email, name: account.name }, paidPlan),
       );

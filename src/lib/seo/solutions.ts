@@ -56,6 +56,8 @@ export type Solution = {
   howTo: { title: string; body: string }[];
   plans: { plan: Plan; title: string; body: string }[];
   plansNote?: string;
+  // Shown under the plan list; `code` is set in a <code> element wherever it appears in the copy.
+  discount?: { code: string; title: string; body: string };
   faqs: { question: string; answer: string }[];
   related: { href: string; label: string }[];
   ctaTitle: string;
@@ -212,6 +214,7 @@ export const solutions = {
       },
       { href: "/whatsapp-link-generator", label: "Free WhatsApp link and QR code generator" },
       { href: "/qr-code-generator/wifi", label: "Free Wi-Fi QR code generator" },
+      { href: "/qr-code-generator/multiple-links", label: "One QR code for multiple links" },
       {
         href: "/blog/whatsapp-link-with-message",
         label: "How to create a WhatsApp link with a pre-filled message",
@@ -369,6 +372,7 @@ export const solutions = {
       { href: "/qr-code-generator", label: "Free QR code generator" },
       { href: "/whatsapp-link-generator", label: "Free WhatsApp link and QR code generator" },
       { href: "/qr-code-generator/wifi", label: "Free Wi-Fi QR code generator" },
+      { href: "/qr-code-generator/multiple-links", label: "One QR code for multiple links" },
       {
         href: "/blog/whatsapp-link-with-message",
         label: "How to create a WhatsApp link with a pre-filled message",
@@ -540,7 +544,7 @@ export const solutions = {
       "free qr code generator for nonprofits",
       "qr code for donations",
     ],
-    updatedOn: "2026-11-21",
+    updatedOn: "2026-11-30",
     eyebrow: "Churches and nonprofits",
     icon: IconHeartFilled,
     h1: "QR codes for churches and nonprofits",
@@ -612,10 +616,20 @@ export const solutions = {
         body: "A shared workspace where staff and volunteers manage links together. Volunteers join free.",
       },
     ],
+    discount: {
+      code: "NONPROFIT20",
+      title: "Nonprofit discount: 20% off Pro with code NONPROFIT20",
+      body: "Registered nonprofits, charities, churches and schools get 20% off Pro for the first 12 months. Choose Pro, then enter NONPROFIT20 in the discount field on the checkout page. You don't need 501(c)(3) status or any paperwork to start. We may ask for a charity or registration number, or an .org or .edu email address.",
+    },
     faqs: [
       {
         question: "Is iShortn free for churches and nonprofits?",
-        answer: `The free plan is open to everyone and doesn't expire. It includes ${freeQrCodes} dynamic QR codes, ${freeLinks} short links a month and a bio page. There's no separate nonprofit plan. If you need more, Pro is ${proMonthly} a month.`,
+        answer: `The free plan is open to everyone and doesn't expire. It includes ${freeQrCodes} dynamic QR codes, ${freeLinks} short links a month and a bio page. There's no separate nonprofit plan. If you need more, Pro is ${proMonthly} a month, and registered nonprofits, charities, churches and schools get 20% off it for the first 12 months with code NONPROFIT20.`,
+      },
+      {
+        question: "How do we get the nonprofit discount?",
+        answer:
+          "Choose Pro and enter NONPROFIT20 in the discount field on the checkout page. The discount covers your first 12 months of Pro. It's for registered nonprofits, charities, churches and schools, and 501(c)(3) status isn't required. We may ask for a charity or registration number, or an .org or .edu email address.",
       },
       {
         question: "How do I make a QR code for church giving?",
@@ -807,6 +821,7 @@ export const solutions = {
       },
       { href: "/blog/how-to-track-qr-code-scans", label: "How to track QR code scans" },
       { href: "/qr-code-generator/vcard", label: "Free vCard QR code generator" },
+      { href: "/qr-code-generator/bulk", label: "Free bulk QR code generator" },
     ],
     ctaTitle: "Set up your first client",
     ctaBody:
@@ -947,6 +962,7 @@ export const solutions = {
       { href: "/blog/qr-code-for-flyers", label: "Put a QR code on a flyer" },
       { href: "/qr-code-generator", label: "Free QR code generator" },
       { href: "/qr-code-generator/wifi", label: "Free Wi-Fi QR code generator" },
+      { href: "/qr-code-generator/bulk", label: "Free bulk QR code generator" },
       { href: "/blog/how-to-track-qr-code-scans", label: "How to track QR code scans" },
       { href: "/blog/qr-code-stopped-working", label: "Why QR codes stop working" },
       { href: "/docs/short-links", label: "Expiry and scheduling in the docs" },

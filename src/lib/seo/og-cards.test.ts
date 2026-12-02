@@ -115,6 +115,8 @@ describe("card copy", () => {
     qrCodeGenerator: "qr-code-generator/page.tsx",
     vcardQrCodeGenerator: "qr-code-generator/vcard/page.tsx",
     wifiQrCodeGenerator: "qr-code-generator/wifi/page.tsx",
+    multiLinkQr: "qr-code-generator/multiple-links/page.tsx",
+    bulkQr: "qr-code-generator/bulk/page.tsx",
     utmBuilder: "utm-builder/page.tsx",
     urlExpander: "url-expander/page.tsx",
     linkTracker: "link-tracker/page.tsx",
@@ -122,9 +124,30 @@ describe("card copy", () => {
     whatsappLinkGenerator: "whatsapp-link-generator/page.tsx",
     whatsappLinkGeneratorPtBr: "gerador-de-link-whatsapp/page.tsx",
     customerAiro: "customers/airo/_components/airo-story.tsx",
+    customerAcecNewYork: "customers/acec-new-york/_components/acec-new-york-story.tsx",
   } satisfies Record<keyof typeof pageCards, string>;
 
+  // The bulk QR card leads with the outcome ("Hundreds of QR codes from one CSV") instead of the
+  // page's H1; it repeats the page's eyebrow instead.
+  // The multi-link card shortens the H1 to fit; it also repeats the page's eyebrow.
+  const ownCopy = ["bulkQr", "multiLinkQr"];
+
+  it("gives the QR code for multiple links page its own card copy", () => {
+    const card = pageCards.multiLinkQr;
+    expect(card.title).toBe("One QR code, all your links");
+    expect(card.subtitle).toBe("A free page with your links, and one code that opens it.");
+    expect(landing(sources.multiLinkQr)).toContain(`>${card.eyebrow}<`);
+  });
+
+  it("gives the bulk QR code generator its own card copy", () => {
+    const card = pageCards.bulkQr;
+    expect(card.title).toBe("Hundreds of QR codes from one CSV");
+    expect(card.subtitle).toBe("PNG and SVG in one ZIP. Free, in your browser.");
+    expect(landing(sources.bulkQr)).toContain(`>${card.eyebrow}<`);
+  });
+
   for (const [key, file] of Object.entries(sources)) {
+    if (ownCopy.includes(key)) continue;
     it(`matches the ${key} page's H1 and lead`, () => {
       // SAFETY: `sources` satisfies Record<keyof typeof pageCards, string>, so its keys are card keys.
       const card = pageCards[key as keyof typeof pageCards];

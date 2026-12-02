@@ -27,6 +27,9 @@ export const clickEventSchema = z.discriminatedUnion("kind", [
     matchedGeoRuleId: z.int().nullable(),
     // Set when the link has a click limit, so only those links pay for the visit counter.
     countsTowardLimit: z.boolean().optional(),
+    // Raw user agent for classifyAutomation; never stored. Missing on messages queued before it
+    // was added, "" when the request sent none.
+    userAgent: z.string().max(512).optional(),
   }),
   visitorSchema.extend({
     kind: z.literal("bio"),

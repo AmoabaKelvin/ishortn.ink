@@ -38,6 +38,7 @@ export async function recordClick(opts: RecordClickOptions): Promise<void> {
     ownerId: link.userId,
     matchedGeoRuleId: matchedGeoRuleId ?? null,
     countsTowardLimit: !!link.disableLinkAfterClicks,
+    userAgent: headers.get("user-agent")?.slice(0, 512) ?? "",
     ...visitor,
   });
 }

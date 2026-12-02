@@ -9,8 +9,12 @@ import { formatPromoEndShort } from "@/lib/billing/promo";
 import { cn } from "@/lib/utils";
 
 import { formatResetDay } from "../tracking-paused";
-import { useUpgradeOffer } from "../upgrade-offer";
-import { proUpgradeSource, sidebarUpgradeReason } from "./sidebar-upgrade-reason";
+import { useLimitPromptOffer, useUpgradeOffer } from "../upgrade-offer";
+import {
+  EVENTS_PAUSED_SOURCE,
+  proUpgradeSource,
+  sidebarUpgradeReason,
+} from "./sidebar-upgrade-reason";
 
 import type { SidebarUpgradeReason, SidebarUpgradeSignals } from "./sidebar-upgrade-reason";
 import type { Promo } from "@/lib/billing/promo";
@@ -49,15 +53,12 @@ function EventMeter({ eventUsage }: { eventUsage: EventUsage }) {
       {atLimit && (
         <p className="mt-1.5 text-[11px] text-red-600 dark:text-red-400">
           Analytics paused until next reset.
-          {paused && paused.dropped > 0 && (
-            <>
-              {" "}
-              <span className="font-medium tabular-nums">
-                {paused.dropped.toLocaleString()}
-              </span>{" "}
-              {paused.dropped === 1 ? "click" : "clicks"} not recorded.
-            </>
-          )}
+        </p>
+      )}
+      {atLimit && paused && paused.dropped > 0 && (
+        <p className="mt-0.5 text-[11px] text-neutral-400 dark:text-muted-foreground">
+          <span className="tabular-nums">{paused.dropped.toLocaleString()}</span>{" "}
+          {paused.dropped === 1 ? "click" : "clicks"} not recorded
         </p>
       )}
       {nearLimit && (
@@ -100,7 +101,32 @@ type FreeUpgradeButtonProps = {
   promo: Promo | null;
 };
 
+const BUTTON_CLASS =
+  "flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-[12px] font-medium text-white transition-colors hover:bg-blue-700";
+
+// While tracking is paused the meter above already shows the loss, so the button quotes the price.
+function EventsPausedButton({ shown }: { shown: boolean }) {
+  const offer = useLimitPromptOffer("pro");
+  return (
+    <UpgradeCta
+      requiredPlan="pro"
+      source={EVENTS_PAUSED_SOURCE}
+      shown={shown}
+      promo={offer.promo}
+      cta={offer.cta}
+      trackingProperties={{ price_shown: offer.priceShown }}
+      className={BUTTON_CLASS}
+    >
+      <span className="min-w-0 truncate">
+        Upgrade to Pro &middot; <span className="tabular-nums">{offer.shortPrice}</span>
+      </span>
+      <IconArrowUpRight size={13} stroke={2} className="shrink-0" />
+    </UpgradeCta>
+  );
+}
+
 function FreeUpgradeButton({ reason, shown, promo }: FreeUpgradeButtonProps) {
+  if (reason.source === EVENTS_PAUSED_SOURCE) return <EventsPausedButton shown={shown} />;
   const isGeneric = reason.label === "Upgrade to Pro";
   return (
     <UpgradeCta
@@ -111,7 +137,7 @@ function FreeUpgradeButton({ reason, shown, promo }: FreeUpgradeButtonProps) {
       trackingProperties={reason.hiddenClicks ? { hidden_clicks: reason.hiddenClicks } : undefined}
       aria-label={isGeneric ? undefined : `${reason.label}. Upgrade to Pro`}
       title={isGeneric ? undefined : reason.label}
-      className="flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-[12px] font-medium text-white transition-colors hover:bg-blue-700"
+      className={BUTTON_CLASS}
     >
       <span className="min-w-0 truncate tabular-nums">{reason.label}</span>
       {/* The stat may truncate; the action word always stays visible. */}

@@ -42,6 +42,23 @@ describe("sitemap", () => {
     expect(urls).toContain("https://ishortn.ink/url-expander");
   });
 
+  it("lists the bulk QR code generator", async () => {
+    const entry = (await entries()).find(
+      (e) => e.url === "https://ishortn.ink/qr-code-generator/bulk",
+    );
+    expect(entry?.priority).toBe(0.8);
+    expect(entry?.changeFrequency).toBe("monthly");
+  });
+
+  it("lists the QR code for multiple links page", async () => {
+    const entry = (await entries()).find(
+      (e) => e.url === "https://ishortn.ink/qr-code-generator/multiple-links",
+    );
+    expect(entry?.priority).toBe(0.8);
+    expect(entry?.changeFrequency).toBe("monthly");
+    expect(entry?.lastModified).toBe("2026-11-29");
+  });
+
   it("lists the link tracker", async () => {
     const urls = (await entries()).map((entry) => entry.url);
     expect(urls).toContain("https://ishortn.ink/link-tracker");
@@ -55,6 +72,13 @@ describe("sitemap", () => {
   it("lists the AIRO customer story", async () => {
     const entry = (await entries()).find((e) => e.url === "https://ishortn.ink/customers/airo");
     expect(entry?.lastModified).toBe("2026-11-27");
+  });
+
+  it("lists the ACEC New York customer story", async () => {
+    const entry = (await entries()).find(
+      (e) => e.url === "https://ishortn.ink/customers/acec-new-york",
+    );
+    expect(entry?.lastModified).toBe("2026-12-02");
   });
 
   it("lists the Chrome extension page", async () => {

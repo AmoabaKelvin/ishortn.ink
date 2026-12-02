@@ -37,6 +37,7 @@ import {
   Section,
   SectionHeading,
 } from "../_components/site-primitives";
+import { BULK_QR_MAX_ROWS } from "./bulk/utils";
 import { QrGenerator } from "./qr-generator";
 import { QrTypeLinks } from "./qr-type-links";
 
@@ -174,6 +175,39 @@ const qrFaqs = [
           Wi-Fi QR code generator
         </Link>{" "}
         makes a code that joins your network in one scan, plus a printable sign.
+      </>
+    ),
+  },
+  {
+    q: "Can a QR code open more than one link?",
+    a: "A code opens one address, so point it at a page of links. The free QR code for multiple links builds that page and gives you its code.",
+    body: (
+      <>
+        A code opens one address, so point it at a page of links. The free{" "}
+        <Link
+          href="/qr-code-generator/multiple-links"
+          className="font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-900"
+        >
+          QR code for multiple links
+        </Link>{" "}
+        builds that page and gives you its code.
+      </>
+    ),
+  },
+  {
+    q: "Can I make many QR codes at once?",
+    a: `Yes. The free bulk QR code generator turns a CSV or a pasted list into up to ${BULK_QR_MAX_ROWS} codes, downloaded as one ZIP of PNG and SVG files.`,
+    body: (
+      <>
+        Yes. The free{" "}
+        <Link
+          href="/qr-code-generator/bulk"
+          className="font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-900"
+        >
+          bulk QR code generator
+        </Link>{" "}
+        turns a CSV or a pasted list into up to {BULK_QR_MAX_ROWS} codes, downloaded as one ZIP of
+        PNG and SVG files.
       </>
     ),
   },

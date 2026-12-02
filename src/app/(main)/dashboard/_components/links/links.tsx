@@ -27,10 +27,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { parseEditLinkHash } from "@/lib/link-health";
 import { api } from "@/trpc/react";
 
 import { BulkActionBar } from "./bulk-action-bar";
 import Link from "./link-card/card";
+import { useReportFromHash } from "./link-card/use-report-from-hash";
 import { LinkReadyDialog } from "./link-ready-dialog";
 import { QuickCreateLink } from "./quick-create-link";
 import { SelectionProvider, useSelection } from "./selection-context";
@@ -118,6 +120,19 @@ const LinksContent = ({ links, totalPages, currentPage, workspaceHasLinks, tags 
   useEffect(() => {
     clearSelection();
   }, [queryKey, clearSelection]);
+
+  // An email's "Fix destination" button names the link in the fragment. A row on this page opens
+  // its own edit view (useEditFromHash, which runs first and clears the fragment); otherwise
+  // search for the alias, keeping the fragment, so the row appears and opens.
+  const findLinkFromHash = useEffectEvent(() => {
+    const request = parseEditLinkHash(window.location.hash);
+    if (!request?.search || request.search === urlSearch) return;
+    if (links.some((item) => item.id === request.linkId)) return;
+    const query = new URLSearchParams({ search: request.search });
+    router.replace(`/dashboard?${query.toString()}${window.location.hash}`);
+  });
+  useEffect(() => findLinkFromHash(), []);
+  useReportFromHash();
 
   const tagOptions = tagFilter && !tags.includes(tagFilter) ? [tagFilter, ...tags] : tags;
 

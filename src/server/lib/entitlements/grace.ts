@@ -1,4 +1,4 @@
-import { and, eq, gt, inArray, isNotNull, isNull, lt, lte, or } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lt, lte, ne, or } from "drizzle-orm";
 
 import { planGraceSubject } from "@/emails/_components/plan-grace-subject";
 import {
@@ -24,13 +24,19 @@ import {
   teamGraceAction,
   updatePaymentPath,
 } from "@/lib/billing/entitlements";
-import { getPlanCaps, hasProviderSubscription } from "@/lib/billing/plans";
+import {
+  getIntervalFromVariantId,
+  getPlanCaps,
+  getPlanFromIds,
+  hasProviderSubscription,
+} from "@/lib/billing/plans";
 import { getAppUrl } from "@/lib/constants/domains";
 import { EMAIL_LINKS, emailLinkUrl } from "@/lib/email/links";
 import { logger } from "@/lib/logger";
 import { runBackgroundTask } from "@/lib/utils/background";
 import { db } from "@/server/db";
 import { subscription, team, user } from "@/server/db/schema";
+import { sendDuplicateSubscriptionAlert } from "@/server/lib/notifications/discord";
 import { renderEmail } from "@/server/lib/notifications/render-email";
 import { getResend } from "@/server/lib/notifications/resend-client";
 import { EMAIL_FROM_SYSTEM, withReplyTo } from "@/server/lib/notifications/send-email";
@@ -38,14 +44,20 @@ import { EMAIL_FROM_SYSTEM, withReplyTo } from "@/server/lib/notifications/send-
 import {
   FAILED_PAYMENT_STATUSES,
   isEndedProviderStatus,
+  lookupCustomerSubscriptions,
   lookupProviderSubscription,
+  pickLiveSubscription,
   ProviderNotConfiguredError,
   ProviderSubscriptionNotFoundError,
   providerEndedSubscription,
 } from "./provider-status";
 import { getPlanUsageByUser } from "./usage";
 
-import type { ProviderSubscriptionLookup, ProviderSubscriptionState } from "./provider-status";
+import type {
+  CustomerSubscriptionsLookup,
+  ProviderSubscriptionLookup,
+  ProviderSubscriptionState,
+} from "./provider-status";
 import type { PlanGraceEmailProps } from "@/emails/plan-grace";
 import type { GraceEmailKind, GraceReason, PlanGrace, PlanUsage } from "@/lib/billing/entitlements";
 import type { Plan } from "@/lib/billing/plans";
@@ -57,6 +69,13 @@ const log = logger.child({ component: "entitlements" });
 const DAY_MS = 24 * 60 * 60 * 1000;
 const EMAIL_BATCH_SIZE = 100; // Resend's batch limit
 const LOOKUP_CHUNK = 1000;
+// Rows per relinkEndedSubscriptions call: about two minutes at its pace.
+export const RELINK_BATCH_SIZE = 200;
+// The daily reconcile re-links ended rows in at most this many batches (about six minutes), so it
+// stays inside the scheduled run's 15-minute limit. It has no age window: rows downgraded by a past
+// bug kept their old subscription's months-old end date. Rows past the last batch are checked
+// again from the start the next day.
+export const DAILY_RELINK_MAX_BATCHES = 3;
 // Local statuses the daily reconcile checks with the provider: still paid, or retrying a renewal.
 const PROVIDER_CHECKED_STATUSES = ["active", "on_trial", ...FAILED_PAYMENT_STATUSES];
 // A subscription that ended longer ago than this gets no lapse grace or emails
@@ -433,17 +452,130 @@ export async function syncEndedSubscription(
   });
 }
 
+export type RelinkedSubscription = { subscriptionId: number; otherLiveSubscriptionIds: number[] };
+
+/**
+ * Moves a Lemon Squeezy row whose subscription has ended (at the provider; the row may still
+ * hold it as paid) onto a live subscription of the same customer (by customer id, then the
+ * account email), so a customer who bought again isn't downgraded while paying. With several live ones it takes the highest plan (see
+ * pickLiveSubscription) and, once linked, alerts with the others, as the customer is billed more
+ * than once. Subscriptions another account's row holds are left alone. Only a row still holding the
+ * subscription and status it was read with is written; the entitlement sync runs in the same
+ * transaction. Returns the subscription linked and the customer's other live ones, or null when
+ * the row was left as it is. Throws when the provider can't be read.
+ */
+export async function relinkLiveSubscription(
+  sub: Subscription,
+  now = new Date(),
+  lookupCustomer: CustomerSubscriptionsLookup = lookupCustomerSubscriptions,
+  alertDuplicate: typeof sendDuplicateSubscriptionAlert = sendDuplicateSubscriptionAlert,
+): Promise<RelinkedSubscription | null> {
+  if (sub.billingProvider === "paddle") return null;
+  const account = await db.query.user.findFirst({
+    where: eq(user.id, sub.userId),
+    columns: { email: true },
+  });
+  const candidates = (
+    await lookupCustomer({ customerId: sub.customerId ?? 0, email: account?.email ?? null })
+  ).filter((live) => live.subscriptionId !== sub.subscriptionId);
+  if (candidates.length === 0) return null;
+
+  const held = await db
+    .select({ subscriptionId: subscription.subscriptionId })
+    .from(subscription)
+    .where(
+      and(
+        inArray(
+          subscription.subscriptionId,
+          candidates.map((live) => live.subscriptionId),
+        ),
+        ne(subscription.userId, sub.userId),
+      ),
+    );
+  const heldIds = new Set(held.map((row) => row.subscriptionId));
+  const pick = pickLiveSubscription(candidates.filter((c) => !heldIds.has(c.subscriptionId)));
+  if (!pick) return null;
+  const { live, others } = pick;
+  const context = {
+    ...subscriptionLogContext(sub),
+    customerId: sub.customerId,
+    liveSubscriptionId: live.subscriptionId,
+  };
+  if (others.length > 0) {
+    log.warn(
+      {
+        ...context,
+        liveSubscriptionIds: [live, ...others].map((s) => s.subscriptionId),
+      },
+      "customer has more than one live subscription; linked the highest plan",
+    );
+  }
+
+  const relinked = await db.transaction(async (tx) => {
+    const [result] = await tx
+      .update(subscription)
+      .set({
+        subscriptionId: live.subscriptionId,
+        customerId: live.customerId,
+        orderId: live.orderId,
+        variantId: live.variantId,
+        productId: live.productId,
+        status: live.status,
+        plan: getPlanFromIds(live.variantId, live.productId) ?? "pro",
+        billingInterval: getIntervalFromVariantId(live.variantId),
+        renewsAt: live.renewsAt,
+        endsAt: live.endsAt,
+        pausedUntil: null,
+        cardBrand: live.cardBrand,
+        cardLastFour: live.cardLastFour,
+        providerUpdatedAt: live.updatedAt,
+      })
+      .where(
+        and(
+          eq(subscription.id, sub.id),
+          eq(subscription.billingProvider, "lemonsqueezy"),
+          eq(subscription.subscriptionId, sub.subscriptionId ?? 0),
+          eq(subscription.status, sub.status ?? ""),
+        ),
+      );
+    if (result.affectedRows === 0) return null;
+    await applyBillingEventEntitlements(tx, sub.userId, sub, now);
+    log.info(
+      { ...context, from: sub.status, to: live.status },
+      "re-linked subscription to the customer's live subscription",
+    );
+    return {
+      subscriptionId: live.subscriptionId,
+      otherLiveSubscriptionIds: others.map((other) => other.subscriptionId),
+    };
+  });
+  // Only once linked: the row then holds a live subscription, so later runs report it no more.
+  if (relinked && others.length > 0) {
+    await alertDuplicate({
+      provider: "lemonsqueezy",
+      userId: sub.userId,
+      trackedSubscription: `${live.subscriptionId} (${live.status})`,
+      untrackedSubscriptionIds: relinked.otherLiveSubscriptionIds.map(String),
+      source: "reconcile",
+    });
+  }
+  return relinked;
+}
+
 /**
  * Checks every subscription held locally as paid or in a failed payment
  * with its provider (Lemon Squeezy or Paddle) and syncs the ones it has ended, so accounts the
  * provider stopped billing lose their paid plan and failed payments stop asking
- * for a card update. A row the provider doesn't know, or that can't be checked,
- * is left unchanged (the latter for the next run), as is a Paddle row while
- * Paddle isn't configured. Returns how many rows changed.
+ * for a card update. A Lemon Squeezy row whose subscription ended is first re-linked to a live
+ * subscription of the same customer if there is one (relinkLiveSubscription). A row the provider
+ * doesn't know, or that can't be checked, is left unchanged (the latter for the next run), as is
+ * a Paddle row while Paddle isn't configured. Returns how many rows changed.
  */
 export async function syncProviderEndedSubscriptions(
   now = new Date(),
   lookup: ProviderSubscriptionLookup = lookupProviderSubscription,
+  lookupCustomer: CustomerSubscriptionsLookup = lookupCustomerSubscriptions,
+  alertDuplicate: typeof sendDuplicateSubscriptionAlert = sendDuplicateSubscriptionAlert,
 ): Promise<number> {
   const held = await db
     .select()
@@ -459,6 +591,14 @@ export async function syncProviderEndedSubscriptions(
   for (const sub of held) {
     try {
       const provider = await lookup(sub);
+      const ended =
+        sub.billingProvider !== "paddle" &&
+        !!sub.status &&
+        providerEndedSubscription(sub.status, provider, now);
+      if (ended && (await relinkLiveSubscription(sub, now, lookupCustomer, alertDuplicate))) {
+        synced++;
+        continue;
+      }
       if (await syncEndedSubscription(sub, provider, now)) synced++;
     } catch (err) {
       const context = subscriptionLogContext(sub);
@@ -473,6 +613,86 @@ export async function syncProviderEndedSubscriptions(
   }
   if (held.length > 0) log.info({ checked: held.length, synced }, "checked subscriptions");
   return synced;
+}
+
+/**
+ * One-off repair for rows downgraded while their customer kept paying on another subscription:
+ * runs relinkLiveSubscription over Lemon Squeezy rows whose subscription has expired, or was
+ * cancelled and has run out, `limit` rows after `afterId` at a time. Paced to stay inside Lemon
+ * Squeezy's API rate limit (300 requests a minute; each row takes up to two). Idempotent.
+ * Returns the re-linked user ids and the cursor for the next batch (null when done).
+ */
+export async function relinkEndedSubscriptions(
+  {
+    afterId = 0,
+    limit = RELINK_BATCH_SIZE,
+    now = new Date(),
+  }: { afterId?: number; limit?: number; now?: Date } = {},
+  lookupCustomer: CustomerSubscriptionsLookup = lookupCustomerSubscriptions,
+  paceMs = 500,
+  alertDuplicate: typeof sendDuplicateSubscriptionAlert = sendDuplicateSubscriptionAlert,
+): Promise<{ checked: number; relinkedUserIds: string[]; nextAfterId: number | null }> {
+  const ended = await db
+    .select()
+    .from(subscription)
+    .where(
+      and(
+        gt(subscription.id, afterId),
+        eq(subscription.billingProvider, "lemonsqueezy"),
+        or(gt(subscription.subscriptionId, 0), gt(subscription.customerId, 0)),
+        or(
+          eq(subscription.status, "expired"),
+          and(eq(subscription.status, "cancelled"), lte(subscription.endsAt, now)),
+        ),
+      ),
+    )
+    .orderBy(asc(subscription.id))
+    .limit(limit);
+  const relinkedUserIds: string[] = [];
+  for (const [index, sub] of ended.entries()) {
+    if (index > 0 && paceMs > 0) await new Promise((resolve) => setTimeout(resolve, paceMs));
+    try {
+      if (await relinkLiveSubscription(sub, now, lookupCustomer, alertDuplicate)) {
+        relinkedUserIds.push(sub.userId);
+      }
+    } catch (err) {
+      log.warn({ err, ...subscriptionLogContext(sub) }, "could not check customer subscriptions");
+    }
+  }
+  const nextAfterId = ended.length === limit ? (ended.at(-1)?.id ?? null) : null;
+  log.info(
+    { afterId, checked: ended.length, relinkedUserIds, nextAfterId },
+    "re-linked ended subscriptions",
+  );
+  return { checked: ended.length, relinkedUserIds, nextAfterId };
+}
+
+/**
+ * The daily reconcile's re-link pass: relinkEndedSubscriptions over every ended row, batch after
+ * batch until done or DAILY_RELINK_MAX_BATCHES have run. Idempotent, so a run cut short simply
+ * starts over the next day. Returns the re-linked user ids.
+ */
+export async function relinkEndedSubscriptionsDaily(
+  now = new Date(),
+  lookupCustomer: CustomerSubscriptionsLookup = lookupCustomerSubscriptions,
+  { limit = RELINK_BATCH_SIZE, maxBatches = DAILY_RELINK_MAX_BATCHES, paceMs = 500 } = {},
+): Promise<string[]> {
+  const relinkedUserIds: string[] = [];
+  let checked = 0;
+  let batches = 0;
+  let afterId: number | null = 0;
+  while (afterId !== null && batches < maxBatches) {
+    const batch = await relinkEndedSubscriptions({ afterId, limit, now }, lookupCustomer, paceMs);
+    batches++;
+    checked += batch.checked;
+    relinkedUserIds.push(...batch.relinkedUserIds);
+    afterId = batch.nextAfterId;
+  }
+  log.info(
+    { batches, checked, relinked: relinkedUserIds.length, relinkedUserIds, complete: !afterId },
+    "daily re-link of ended subscriptions complete",
+  );
+  return relinkedUserIds;
 }
 
 type ProviderCheck = {
@@ -529,6 +749,7 @@ export async function paymentUpdateEmailAllowed(
 
 export type ReconcileResult = {
   subscriptionsSynced: number;
+  relinkedUserIds: string[];
   gracesCleared: number;
   lapsesStarted: number;
   overPlanCleared: number;
@@ -545,9 +766,14 @@ export type ReconcileResult = {
  * period. Idempotent: an account gets one grace period per lapse; an expired
  * one is kept so it is never extended.
  */
-export async function reconcileEntitlements(now = new Date()): Promise<ReconcileResult> {
+export async function reconcileEntitlements(
+  now = new Date(),
+  lookupCustomer: CustomerSubscriptionsLookup = lookupCustomerSubscriptions,
+  relinkPaceMs?: number,
+): Promise<ReconcileResult> {
   const result: ReconcileResult = {
     subscriptionsSynced: 0,
+    relinkedUserIds: [],
     gracesCleared: 0,
     lapsesStarted: 0,
     overPlanCleared: 0,
@@ -559,7 +785,16 @@ export async function reconcileEntitlements(now = new Date()): Promise<Reconcile
 
   // 0. Paid or failed-payment subscriptions the provider has since ended
   //    (webhook missed), so the steps below and the emails see the real state.
-  result.subscriptionsSynced = await syncProviderEndedSubscriptions(now);
+  result.subscriptionsSynced = await syncProviderEndedSubscriptions(
+    now,
+    lookupProviderSubscription,
+    lookupCustomer,
+  );
+  //    Rows downgraded earlier while the customer kept paying on a newer Lemon
+  //    Squeezy subscription are moved onto it.
+  result.relinkedUserIds = await relinkEndedSubscriptionsDaily(now, lookupCustomer, {
+    paceMs: relinkPaceMs,
+  });
 
   // 1. Grace periods the paid plan covers again (resubscribed; webhook missed).
   //    A passed lapse grace on a subscription that is paid again is cleared too.

@@ -12,6 +12,9 @@ import { ChangelogList } from "./_components/changelog-list";
 
 import type { Metadata } from "next";
 
+// Rebuild hourly so entries scheduled with a future `date` appear within the hour without a deploy.
+export const revalidate = 3600;
+
 export const metadata: Metadata = {
   title: "Changelog",
   description: "Every iShortn release in order: new features, improvements, and fixes.",

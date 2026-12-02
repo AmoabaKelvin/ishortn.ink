@@ -34,7 +34,9 @@ import UpgradeNudgeEmail, {
 import WeeklySummaryEmail, {
   compareWeeks,
   pausedCopy,
+  tryThisCopy,
   upgradeCopy,
+  WEEKLY_SUMMARY_PREVIEWS,
   weeklySummaryPreview,
   weeklySummarySubject,
 } from "./weekly-summary";
@@ -61,8 +63,13 @@ describe("email templates", () => {
 
       // Header, dark-mode support and footer from EmailLayout
       expect(html).toContain('src="https://ishortn.ink/email/logo-tile@2x.png"');
-      expect(html).toContain(">iShortn</a>");
-      expect(html).toContain("https://ishortn.ink/dashboard");
+      expect(html).toMatch(/<a href="([^"]+)" class="email-wordmark"[^>]*>iShortn<\/a>/);
+      const brandHref = html.match(/<a href="([^"]+)" class="email-wordmark"/)?.[1];
+      expect(brandHref).toBe(
+        file === "scheduled-report.tsx"
+          ? "https://ishortn.ink/e-report-wordmark"
+          : "https://ishortn.ink/dashboard",
+      );
       expect(html).toContain('<meta name="color-scheme" content="light dark"/>');
       expect(html).toContain("prefers-color-scheme: dark");
       expect(html).toContain("Questions? Reply to this email.");
@@ -258,8 +265,9 @@ describe("promo paused notice", () => {
 describe("weekly summary", () => {
   const content = {
     weekLabel: "16-22 Nov",
-    clicks: 1_284,
-    previousClicks: 1_043,
+    clicks: 1_310,
+    humanClicks: 1_284,
+    previousHumanClicks: 1_043,
     topLinks: [
       { shortUrl: "ishortn.ink/spring-launch", name: "Spring launch", clicks: 742 },
       { shortUrl: "go.acme.com/menu", name: null, clicks: 318 },
@@ -267,25 +275,65 @@ describe("weekly summary", () => {
     topCountry: { name: "Ghana", clicks: 611 },
     topSource: { name: "Instagram", clicks: 402 },
     upgrade: null,
+    attention: null,
+    tryThis: null,
   };
   const html = (upgrade: WeeklySummaryContent["upgrade"] = null) =>
     render(
       createElement(WeeklySummaryEmail, weeklySummaryEmailProps("user_1", { ...content, upgrade })),
     );
-
-  test("the subject carries the week's change", () => {
-    expect(weeklySummarySubject(1_284, 1_043)).toBe(
-      "Your links got 1,284 clicks last week, up 23%",
+  const brokenLink = (linkId: number, alias: string, qrCodeOnly = false) => ({
+    linkId,
+    alias,
+    shortUrl: `ishortn.ink/${alias}`,
+    name: linkId === 42 ? "Table menu QR" : null,
+    problem: "404 Not Found",
+    brokenSince: new Date("2026-11-12T06:00:00Z"),
+    qrCodeOnly,
+  });
+  const withAttention = (
+    attention: WeeklySummaryContent["attention"],
+    overrides: Partial<WeeklySummaryContent> = {},
+  ) =>
+    render(
+      createElement(
+        WeeklySummaryEmail,
+        weeklySummaryEmailProps("user_1", { ...content, ...overrides, attention }),
+      ),
     );
-    expect(weeklySummarySubject(50, 100)).toBe("Your links got 50 clicks last week, down 50%");
-    expect(weeklySummarySubject(30, 1)).toBe("Your links got 30 clicks last week, up 2,900%");
+
+  // Human and all clicks are the same unless a test is about the difference.
+  const counts = (humanClicks: number, previousHumanClicks: number) => ({
+    clicks: humanClicks,
+    humanClicks,
+    previousHumanClicks,
+  });
+
+  test("the subject carries the week's change in human clicks", () => {
+    expect(weeklySummarySubject(counts(1_284, 1_043))).toBe(
+      "Your links got 1,284 human clicks last week, up 23%",
+    );
+    expect(weeklySummarySubject(counts(50, 100))).toBe(
+      "Your links got 50 human clicks last week, down 50%",
+    );
+    expect(weeklySummarySubject(counts(30, 1))).toBe(
+      "Your links got 30 human clicks last week, up 2,900%",
+    );
   });
 
   test("the subject leaves out the change when it is 0% or there is no prior week", () => {
-    expect(weeklySummarySubject(10, 10)).toBe("Your links got 10 clicks last week");
-    expect(weeklySummarySubject(1_001, 1_000)).toBe("Your links got 1,001 clicks last week");
-    expect(weeklySummarySubject(10, 0)).toBe("Your links got 10 clicks last week");
-    expect(weeklySummarySubject(1, 0)).toBe("Your links got 1 click last week");
+    expect(weeklySummarySubject(counts(10, 10))).toBe("Your links got 10 human clicks last week");
+    expect(weeklySummarySubject(counts(1_001, 1_000))).toBe(
+      "Your links got 1,001 human clicks last week",
+    );
+    expect(weeklySummarySubject(counts(10, 0))).toBe("Your links got 10 human clicks last week");
+    expect(weeklySummarySubject(counts(1, 0))).toBe("Your links got 1 human click last week");
+  });
+
+  test("the subject compares human clicks, not all clicks", () => {
+    expect(
+      weeklySummarySubject({ clicks: 1_500, humanClicks: 1_200, previousHumanClicks: 1_200 }),
+    ).toBe("Your links got 1,200 human clicks last week");
   });
 
   test("the preheader names the top link and country", () => {
@@ -306,7 +354,9 @@ describe("weekly summary", () => {
 
     expect(page).toContain("Weekly summary · 16-22 Nov");
     expect(page).toContain("Top link: Spring launch with 742 clicks.");
-    expect(page).toContain("1,284 clicks");
+    expect(page).toContain("1,284 human clicks");
+    expect(page).toContain("1,310 all clicks");
+    expect(page.indexOf("1,284 human clicks")).toBeLessThan(page.indexOf("1,310 all clicks"));
     expect(page).toContain("Up 23% from 1,043 the week before.");
     expect(page).toContain("Spring launch");
     expect(page).toContain("ishortn.ink/spring-launch");
@@ -367,6 +417,169 @@ describe("weekly summary", () => {
     expect(page).not.toContain("tracked clicks this month");
   });
 
+  test("a Free account with a broken QR link gets the block, the fix button and the Pro line", async () => {
+    const page = await withAttention({
+      links: [brokenLink(42, "table-menu", true)],
+      moreCount: 0,
+      showProAlerts: true,
+    });
+
+    expect(page).toContain("Needs attention");
+    expect(page).toContain("This QR code sends people to a page that&#x27;s down.");
+    expect(page).toContain("Table menu QR");
+    expect(page).toContain("ishortn.ink/table-menu");
+    expect(page).toContain("<strong>Destination down</strong>");
+    expect(page).toContain("404 Not Found");
+    expect(page).toContain("Since 12 Nov");
+    expect(page).toContain('href="https://ishortn.ink/e-weekly-fix-qr#edit=42"');
+    expect(page).toContain(">Fix destination</a>");
+    expect(page).toContain("Pro alerts you the same day a destination breaks.");
+    expect(page).toContain('href="https://ishortn.ink/e-weekly-alerts"');
+    expect(page).not.toContain("more</a>");
+  });
+
+  test("a Pro account gets the block without the Pro line, and the rest as a count", async () => {
+    const page = await withAttention({
+      links: [brokenLink(7, "menu-a"), brokenLink(8, "menu-b"), brokenLink(9, "menu-c")],
+      moreCount: 4,
+      showProAlerts: false,
+    });
+
+    expect(page).toContain("These QR codes send people to pages that are down.");
+    expect(page).toContain('href="https://ishortn.ink/e-weekly-fix#edit=7&amp;search=menu-a"');
+    expect(page).toContain('href="https://ishortn.ink/e-weekly-fix#edit=9&amp;search=menu-c"');
+    expect(page.match(/>Fix destination<\/a>/g)).toHaveLength(3);
+    expect(page).toContain('href="https://ishortn.ink/e-weekly-fix"');
+    expect(page).toContain("And 4 more");
+    expect(page).not.toContain("Pro alerts you");
+  });
+
+  test("no broken QR links, no block", async () => {
+    const page = await html();
+
+    expect(page).not.toContain("Needs attention");
+    expect(page).not.toContain("Fix destination");
+    expect(page).not.toContain("Pro alerts you");
+  });
+
+  test("a week without clicks leads with the broken QR codes", async () => {
+    const attention = { links: [brokenLink(42, "table-menu", true)], moreCount: 0 };
+    expect(weeklySummarySubject(counts(0, 3), 1)).toBe("1 QR code points to a page that's down");
+    expect(weeklySummarySubject(counts(0, 0), 5)).toBe("5 QR codes point to pages that are down");
+    expect(weeklySummarySubject(counts(2, 0), 1)).toBe("Your links got 2 human clicks last week");
+    expect(
+      weeklySummaryPreview({
+        ...content,
+        ...counts(0, 0),
+        topLinks: [],
+        topCountry: null,
+        attention: {
+          ...attention,
+          moreUrl: "",
+          proAlertsUrl: null,
+        },
+      }),
+    ).toBe("1 QR code points to a page that's down.");
+
+    const page = await withAttention(
+      { ...attention, showProAlerts: true },
+      {
+        clicks: 0,
+        humanClicks: 0,
+        previousHumanClicks: 0,
+        topLinks: [],
+        topCountry: null,
+        topSource: null,
+      },
+    );
+    expect(page).toContain("a QR code on your account points to a page that&#x27;s down");
+    expect(page).not.toContain("because your links got clicks");
+  });
+
+  const withTryThis = (tryThis: WeeklySummaryContent["tryThis"]) =>
+    render(
+      createElement(WeeklySummaryEmail, weeklySummaryEmailProps("user_1", { ...content, tryThis })),
+    );
+
+  test("no Try this line without a tip", async () => {
+    const page = await withTryThis(null);
+    expect(page).not.toContain("Try this");
+    expect(page).not.toContain("e-weekly-try");
+  });
+
+  test("the scheduled report tip links the top link through the report short link", async () => {
+    const page = await withTryThis({
+      tip: "scheduled_report",
+      linkId: 1042,
+      activeLinks: 3,
+      linkName: "Spring launch",
+    });
+    expect(page).toContain(">Try this</p>");
+    expect(page).toContain(
+      "3 of your links got clicks last week. iShortn can email the report for Spring launch to a client or your team every week or month, so you don&#x27;t have to export it.",
+    );
+    expect(page).toContain('href="https://ishortn.ink/e-weekly-try-report#report=1042"');
+    expect(page).toContain(">Schedule a report</a>");
+    // Never replaces the main button, and sits before it.
+    expect(page).toContain(">View analytics</a>");
+    expect(page.indexOf("e-weekly-try-report")).toBeLessThan(page.indexOf("e-weekly-analytics"));
+  });
+
+  test("the Linktree tip adds the Free bio page limit on Free only", async () => {
+    const free = await withTryThis({ tip: "bio_page_linktree", clicks: 186, freePlan: true });
+    expect(free).toContain(
+      "186 of last week&#x27;s clicks came through your Linktree. Paste that page&#x27;s URL into a new iShortn bio page and its links come over in one step. On Free, a bio page holds 3 links.",
+    );
+    expect(free).toContain('href="https://ishortn.ink/e-weekly-try-ltree#create=linktree"');
+    expect(free).toContain(">Import from Linktree</a>");
+
+    const pro = await withTryThis({ tip: "bio_page_linktree", clicks: 186, freePlan: false });
+    expect(pro).toContain("its links come over in one step.");
+    expect(pro).not.toContain("On Free, a bio page holds");
+  });
+
+  test("the social tip names the source and the share of clicks", async () => {
+    const page = await withTryThis({ tip: "bio_page_social", percent: 64, source: "Instagram" });
+    expect(page).toContain(
+      "64% of last week&#x27;s clicks came from Instagram. A bio page gives your profile one link that leads to all your others, and you see the clicks on each one here.",
+    );
+    expect(page).toContain('href="https://ishortn.ink/e-weekly-try-bio#create"');
+    expect(page).toContain(">Create a bio page</a>");
+  });
+
+  test("the QR PDF tip says scans for a QR code's own link, visits for a shared one", async () => {
+    const page = await withTryThis({
+      tip: "qr_pdf",
+      qrCodeId: 77,
+      qrCodeName: "Table menu QR",
+      visits: 1_318,
+      scans: true,
+    });
+    expect(page).toContain(
+      "Your QR code Table menu QR got 1,318 scans last week. Download it as a PDF for print, in any size from 1 to 50 cm, with a &quot;Scan me&quot; frame.",
+    );
+    expect(page).toContain('href="https://ishortn.ink/e-weekly-try-qrpdf#pdf=77"');
+    expect(page).toContain(">Download print PDF</a>");
+
+    expect(
+      tryThisCopy({ tip: "qr_pdf", qrCodeName: "Flyer", visits: 1, scans: true }).body,
+    ).toStartWith("Your QR code Flyer got 1 scan last week.");
+    expect(
+      tryThisCopy({ tip: "qr_pdf", qrCodeName: "Flyer", visits: 1, scans: false }).body,
+    ).toStartWith("Your QR code Flyer was opened 1 time last week.");
+    expect(
+      tryThisCopy({ tip: "qr_pdf", qrCodeName: "Flyer", visits: 12, scans: false }).body,
+    ).toStartWith("Your QR code Flyer was opened 12 times last week.");
+  });
+
+  test("every Try this preview renders without exclamation marks or em dashes", async () => {
+    for (const props of Object.values(WEEKLY_SUMMARY_PREVIEWS)) {
+      const text = await render(createElement(WeeklySummaryEmail, props), { plainText: true });
+      expect(text).not.toMatch(/[!\u2014]/);
+      expect(text.includes("Try this")).toBe(props.tryThis !== null);
+    }
+  });
+
   test("the copy handles one click", () => {
     expect(upgradeCopy({ reason: "history", count: 1 }).lead).toBe(
       "1 click older than 7 days is hidden on the Free plan.",
@@ -390,6 +603,11 @@ describe("weekly summary", () => {
       );
       expect(text).not.toMatch(/[!\u2014]/);
     }
+    const attention = await render(
+      createElement(WeeklySummaryEmail, WeeklySummaryEmail.PreviewProps),
+      { plainText: true },
+    );
+    expect(attention).not.toMatch(/[!\u2014]/);
   });
 
   test("the footer offers a one-click unsubscribe for the weekly summary", async () => {
@@ -401,7 +619,7 @@ describe("weekly summary", () => {
   });
 
   test("compares the week with the one before", () => {
-    expect(compareWeeks(10, 0)).toBe("Your links had no clicks the week before.");
+    expect(compareWeeks(10, 0)).toBe("Your links had no human clicks the week before.");
     expect(compareWeeks(10, 10)).toBe("The same as the week before.");
     expect(compareWeeks(5, 10)).toBe("Down 50% from 10 the week before.");
     expect(compareWeeks(1_001, 1_000)).toBe("Up less than 1% from 1,000 the week before.");

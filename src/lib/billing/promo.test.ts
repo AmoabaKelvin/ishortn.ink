@@ -51,6 +51,14 @@ describe("findFirstYearPromo", () => {
     });
   });
 
+  test("the nonprofit code is a 20% first-year promo", () => {
+    expect(findFirstYearPromo("NONPROFIT20")).toEqual({
+      code: "NONPROFIT20",
+      percentOff: 20,
+      kind: "first_year",
+    });
+  });
+
   test("unknown and missing codes are not first-year promos", () => {
     expect(findFirstYearPromo("SOMETHINGELSE")).toBeNull();
     expect(findFirstYearPromo(null)).toBeNull();

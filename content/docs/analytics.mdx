@@ -18,11 +18,13 @@ For each click, iShortn records:
 
 **Unique visitors** are counted with a one-way hash of the visitor's IP address; the IP address itself isn't stored. Clicks from known bots and crawlers aren't recorded.
 
+**Human clicks** are clicks from browsers and apps. Requests from scripts, HTTP clients (such as `curl`) and headless browsers are still recorded and counted in **All clicks**, but not in human clicks. Days older than raw-data retention are kept as daily totals without this split, so their clicks count toward both.
+
 ## Dashboard views
 
 Click a link in the dashboard to open its analytics:
 
-- Total, unique and verified clicks, each compared with the previous period.
+- Human, all, unique and verified clicks, each compared with the previous period.
 - Clicks over time.
 - Countries and cities. Pro and Ultra also see continents and a world map.
 - Browsers, devices, models and operating systems.

@@ -66,6 +66,22 @@ export async function generateMetadata({
 
 const hairline = "border-neutral-950/[0.07]";
 
+// Sets each occurrence of a discount code in a <code> element so it reads as something to type.
+const withCode = (text: string, code: string) =>
+  text.split(code).flatMap((part, i) =>
+    i === 0
+      ? [part]
+      : [
+          <code
+            key={i}
+            className="rounded-md bg-neutral-950/[0.06] px-1.5 py-0.5 font-mono font-medium text-neutral-900"
+          >
+            {code}
+          </code>,
+          part,
+        ],
+  );
+
 export default async function SolutionPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const solution = getSolution(slug);
@@ -167,6 +183,16 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
           <p className="mt-4 max-w-[56ch] text-pretty text-base text-neutral-600 sm:text-sm">
             {solution.plansNote}
           </p>
+        )}
+        {solution.discount && (
+          <div className={cn("mt-8 rounded-[14px] border p-5 sm:p-6", hairline)}>
+            <h3 className={cn(h3Class, "text-balance")}>
+              {withCode(solution.discount.title, solution.discount.code)}
+            </h3>
+            <p className={cn(bodyClass, "mt-2 max-w-[56ch]")}>
+              {withCode(solution.discount.body, solution.discount.code)}
+            </p>
+          </div>
         )}
         <div className="mt-8">
           <ButtonLink href="/pricing" variant="secondary">

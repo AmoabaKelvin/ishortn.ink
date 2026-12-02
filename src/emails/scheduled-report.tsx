@@ -1,5 +1,7 @@
 import { Column, Row, Text } from "@react-email/components";
 
+import { EMAIL_LINKS, emailLinkUrl } from "@/lib/email/links";
+
 import {
   bigNumber,
   EmailButton,
@@ -133,6 +135,7 @@ export const ScheduledReportEmail = (props: ScheduledReportEmailProps) => {
       headline={targetName}
       footerReason={`You received this because ${senderName} set up a ${frequency} report for ${targetName}.`}
       unsubscribeUrl={unsubscribeUrl}
+      brandHref={emailLinkUrl(EMAIL_LINKS.scheduledReport.wordmark)}
     >
       <Well>
         <Text style={bigNumber}>{formatClicks(clicks)}</Text>

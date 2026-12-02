@@ -40,7 +40,7 @@ describe("buildFirstTouch", () => {
       utm_medium: "referral",
       utm_campaign: "made_with_ishortn",
       utm_content: "jane",
-      landingPath: "/",
+      landingPath: "/solutions/creators",
       referrerHost: "isht.app",
       ts: NOW.getTime(),
     });

@@ -1,71 +1,11 @@
-import { generateQRCode } from "@/lib/qr-generator/generate";
+import { canvasBytes } from "@/lib/qr-generator/export";
 import { createQrPdf } from "@/lib/qr-generator/pdf";
-import { generateQRCodeSvg, toDataUri } from "@/lib/qr-generator/svg";
-import { createZip } from "@/lib/utils/zip";
+import { toDataUri } from "@/lib/qr-generator/svg";
 
 import type { QrPdfOptions } from "@/lib/qr-generator/pdf";
 import type { QRCodeGeneratorState } from "@/lib/qr-generator/types";
 
 // Browser-only: these draw on a canvas.
-
-async function canvasBytes(canvas: HTMLCanvasElement, type: string, quality?: number) {
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
-  if (!blob) throw new Error("Canvas export failed");
-  return new Uint8Array(await blob.arrayBuffer());
-}
-
-/** Reads each distinct logo once; a logo that can't be read is left out of the code. */
-function logoReader() {
-  const cache = new Map<string, Promise<string | undefined>>();
-  return (src: string | undefined) => {
-    if (!src) return Promise.resolve(undefined);
-    let logo = cache.get(src);
-    if (!logo) {
-      logo = toDataUri(src).catch(() => undefined);
-      cache.set(src, logo);
-    }
-    return logo;
-  };
-}
-
-export async function renderQrPng(state: QRCodeGeneratorState) {
-  const canvas = document.createElement("canvas");
-  await generateQRCode(canvas, state);
-  return canvasBytes(canvas, "image/png");
-}
-
-export type QrZipItem = {
-  /** File name without extension, unique within the archive (see `qrZipBaseNames`). */
-  name: string;
-  /** Null for legacy codes without a link: they get their stored PNG only. */
-  state: QRCodeGeneratorState | null;
-  /** The code's stored PNG, when it has one; otherwise the PNG is drawn from `state`. */
-  storedPng?: () => Promise<Uint8Array>;
-};
-
-/** A ZIP with an SVG and a PNG per code. Codes are drawn one at a time to bound canvas memory. */
-export async function buildQrZip(items: QrZipItem[]): Promise<Blob> {
-  const readLogo = logoReader();
-  const encoder = new TextEncoder();
-  const entries: { name: string; data: Uint8Array }[] = [];
-
-  for (const item of items) {
-    const logoImage = item.state ? await readLogo(item.state.logoImage) : undefined;
-    const state = item.state ? { ...item.state, logoImage } : null;
-    if (state) {
-      entries.push({ name: `${item.name}.svg`, data: encoder.encode(generateQRCodeSvg(state)) });
-    }
-    const png = item.storedPng
-      ? await item.storedPng().catch(() => (state ? renderQrPng(state) : null))
-      : state
-        ? await renderQrPng(state)
-        : null;
-    if (png) entries.push({ name: `${item.name}.png`, data: png });
-  }
-
-  if (entries.length === 0) throw new Error("No QR code images to download");
-  return new Blob([createZip(entries)], { type: "application/zip" });
-}
 
 const LOGO_JPEG_SIZE = 512;
 

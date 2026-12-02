@@ -1,9 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
+import { PLAN_PRICES_ANNUAL_USD, PLAN_PRICES_USD } from "@/lib/constants/plan-pricing";
+
 import {
   formatUsd,
   planChangeDiscountTo,
   planPriceDisplay,
+  planPriceShort,
   planSignupHref,
   resolveBillingInterval,
   subscribedPriceDisplay,
@@ -96,6 +99,28 @@ describe("planPriceDisplay", () => {
     expect(planPriceDisplay("free", "annual", ACTIVE_PROMO)).toEqual(
       planPriceDisplay("free", "annual"),
     );
+  });
+});
+
+describe("planPriceShort", () => {
+  test("quotes the list price from the plan constants", () => {
+    expect(planPriceShort("pro", "annual")).toBe(`$${PLAN_PRICES_ANNUAL_USD.pro}/year`);
+    expect(planPriceShort("ultra", "annual")).toBe(`$${PLAN_PRICES_ANNUAL_USD.ultra}/year`);
+    expect(planPriceShort("pro", "monthly")).toBe(`$${PLAN_PRICES_USD.pro}/month`);
+    expect(planPriceShort("pro", "annual")).toBe("$80/year");
+    expect(planPriceShort("ultra", "annual")).toBe("$150/year");
+  });
+
+  test("abbreviates the unit for tight spaces", () => {
+    expect(planPriceShort("pro", "annual", null, { short: true })).toBe("$80/yr");
+    expect(planPriceShort("pro", "monthly", null, { short: true })).toBe("$8/mo");
+  });
+
+  test("matches the pricing cards' first-year price during a promo", () => {
+    expect(planPriceShort("pro", "annual", ACTIVE_PROMO)).toBe("$64 first year");
+    expect(planPriceShort("pro", "annual", ACTIVE_PROMO, { short: true })).toBe("$64 first yr");
+    expect(planPriceShort("pro", "monthly", ACTIVE_PROMO)).toBe("$6.40/month for 12 months");
+    expect(planPriceDisplay("pro", "annual", ACTIVE_PROMO).note).toContain("billed $64 first year");
   });
 });
 

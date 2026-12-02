@@ -73,6 +73,7 @@ import {
   uniqueLinkVisit,
   user,
 } from "@/server/db/schema";
+import { automatedVisitCount } from "@/server/lib/automated-visits";
 import { previousAddressCacheKeys, recordAddressChange } from "@/server/lib/link-address";
 import {
   classifyLinkCreationError,
@@ -1506,6 +1507,7 @@ export const getLinkVisits = async (ctx: WorkspaceTRPCContext, input: LinkVisits
 
   const [
     [totalVisits, uniqueVisits, summaries],
+    [currentCounts],
     linkGeoRules,
     prevCounts,
     prevSummaries,
@@ -1513,6 +1515,16 @@ export const getLinkVisits = async (ctx: WorkspaceTRPCContext, input: LinkVisits
     downByLink,
   ] = await Promise.all([
     getLinkVisitsInWindow(ctx.db, foundLink.id, startDate, now),
+    ctx.db
+      .select({ automated: automatedVisitCount() })
+      .from(linkVisit)
+      .where(
+        and(
+          eq(linkVisit.linkId, foundLink.id),
+          gte(linkVisit.createdAt, startDate),
+          lte(linkVisit.createdAt, now),
+        ),
+      ),
     ctx.db.query.geoRule.findMany({
       where: (rule, { eq }) => eq(rule.linkId, foundLink.id),
       columns: {
@@ -1526,6 +1538,7 @@ export const getLinkVisits = async (ctx: WorkspaceTRPCContext, input: LinkVisits
             .select({
               total: count(),
               verified: sql<number>`SUM(CASE WHEN ${linkVisit.verifiedAt} IS NOT NULL THEN 1 ELSE 0 END)`,
+              automated: automatedVisitCount(),
             })
             .from(linkVisit)
             .where(
@@ -1571,9 +1584,15 @@ export const getLinkVisits = async (ctx: WorkspaceTRPCContext, input: LinkVisits
   const archived = summarizeArchived(summaries);
   const destinationDown = downByLink.get(foundLink.id) ?? null;
 
+  // Archived days have no automated split, so they count toward human clicks as well.
+  const automatedClicks = currentCounts?.automated ?? 0;
   const previous = prevCounts
     ? {
         total: (prevCounts[0][0]?.total ?? 0) + (Number(prevSummaries?.[0]?.clicks) || 0),
+        human:
+          (prevCounts[0][0]?.total ?? 0) -
+          (prevCounts[0][0]?.automated ?? 0) +
+          (Number(prevSummaries?.[0]?.clicks) || 0),
         unique: (prevCounts[1][0]?.value ?? 0) + (Number(prevSummaries?.[0]?.uniqueClicks) || 0),
         verified: Number(prevCounts[0][0]?.verified ?? 0),
       }
@@ -1591,6 +1610,7 @@ export const getLinkVisits = async (ctx: WorkspaceTRPCContext, input: LinkVisits
       geoRules: linkGeoRules,
       previous,
       archived,
+      automatedClicks,
       hiddenClicks,
       destinationDown,
       domain,
@@ -1631,6 +1651,7 @@ export const getLinkVisits = async (ctx: WorkspaceTRPCContext, input: LinkVisits
     geoRules: linkGeoRules,
     previous,
     archived,
+    automatedClicks,
     hiddenClicks,
     destinationDown,
     domain,
@@ -1659,6 +1680,7 @@ export const getAllUserAnalytics = async (ctx: WorkspaceTRPCContext, input: AllA
     clicksByLink: {},
     clicksByDestination: {},
     archived: summarizeArchived([]),
+    automatedClicks: 0,
     hiddenClicks: 0,
     range,
     custom,
@@ -1678,7 +1700,7 @@ export const getAllUserAnalytics = async (ctx: WorkspaceTRPCContext, input: AllA
 
   // Fetch all visits for all links, plus the per-day counts archived from
   // visits past the retention window (summed in SQL, so one row per day).
-  const [totalVisits, uniqueVisits, summaries, hiddenClicks] = await Promise.all([
+  const [totalVisits, uniqueVisits, summaries, [counts], hiddenClicks] = await Promise.all([
     ctx.db.query.linkVisit.findMany({
       where: (visit, { inArray, and, gte, lte }) =>
         and(
@@ -1710,6 +1732,16 @@ export const getAllUserAnalytics = async (ctx: WorkspaceTRPCContext, input: AllA
         ),
       )
       .groupBy(linkVisitDailySummary.date),
+    ctx.db
+      .select({ automated: automatedVisitCount() })
+      .from(linkVisit)
+      .where(
+        and(
+          inArray(linkVisit.linkId, linkIds),
+          gte(linkVisit.createdAt, startDate),
+          lte(linkVisit.createdAt, now),
+        ),
+      ),
     userHasPaidPlan
       ? Promise.resolve(0)
       : countClicksBefore(ctx.db, linkIds, freeAnalyticsWindowStart(now)),
@@ -1771,6 +1803,7 @@ export const getAllUserAnalytics = async (ctx: WorkspaceTRPCContext, input: AllA
     clicksByLink,
     clicksByDestination,
     archived,
+    automatedClicks: counts?.automated ?? 0,
     hiddenClicks,
     range,
     custom,

@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 export default function LinkAnalyticsLoading() {
   return (
@@ -13,9 +14,15 @@ export default function LinkAnalyticsLoading() {
       </div>
 
       {/* Quick Info Cards */}
-      <div className="mt-6 grid grid-cols-2 gap-3 md:mt-8 md:grid-cols-2 md:gap-4">
-        {Array.from({ length: 2 }).map((_, i) => (
-          <div key={i} className="rounded-xl border border-neutral-200 p-4 dark:border-border">
+      <div className="mt-6 grid grid-cols-2 gap-3 md:mt-8 md:grid-cols-3 md:gap-4">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div
+            key={i}
+            className={cn(
+              "rounded-xl border border-neutral-200 p-4 dark:border-border",
+              i === 0 && "col-span-2 md:col-span-1",
+            )}
+          >
             <Skeleton className="h-3 w-20" />
             <Skeleton className="mt-3 h-7 w-14" />
           </div>
