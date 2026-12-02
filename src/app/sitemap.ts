@@ -174,6 +174,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     },
     {
+      url: absoluteUrl("/customers/acec-new-york"),
+      lastModified: "2026-12-02",
+      changeFrequency: "yearly",
+      priority: 0.7,
+    },
+    {
       url: absoluteUrl("/abuse"),
       lastModified: "2026-09-19",
       changeFrequency: "yearly",

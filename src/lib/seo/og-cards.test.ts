@@ -124,6 +124,7 @@ describe("card copy", () => {
     whatsappLinkGenerator: "whatsapp-link-generator/page.tsx",
     whatsappLinkGeneratorPtBr: "gerador-de-link-whatsapp/page.tsx",
     customerAiro: "customers/airo/_components/airo-story.tsx",
+    customerAcecNewYork: "customers/acec-new-york/_components/acec-new-york-story.tsx",
   } satisfies Record<keyof typeof pageCards, string>;
 
   // The bulk QR card leads with the outcome ("Hundreds of QR codes from one CSV") instead of the

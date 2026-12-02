@@ -32,6 +32,15 @@ describe("Testimonial", () => {
     expect(html).toContain("md:grid-cols-2");
   });
 
+  it("spans the last card across the row when the count is odd", () => {
+    const entry = (id: string) => ({ id, quote: "Quote.", name: "Sam Lee", company: "Acme" });
+    const odd = renderToStaticMarkup(<Testimonial testimonials={["a", "b", "c"].map(entry)} />);
+    expect(odd.match(/md:col-span-2/g)).toHaveLength(1);
+    expect(odd.lastIndexOf("<figure")).toBeLessThan(odd.indexOf("md:col-span-2"));
+    const even = renderToStaticMarkup(<Testimonial testimonials={["a", "b"].map(entry)} />);
+    expect(even).not.toContain("md:col-span-2");
+  });
+
   it("shows the role before the company and the logo when given", () => {
     const entry = {
       id: "with-logo",
@@ -62,6 +71,12 @@ describe("Testimonial", () => {
 
   it("links the AIRO quote to its story", () => {
     expect(testimonials.find((t) => t.id === "chris-lastra-airo")?.href).toBe("/customers/airo");
+  });
+
+  it("links the ACEC New York quote to its story", () => {
+    expect(testimonials.find((t) => t.id === "jen-waterbury-acec-ny")?.href).toBe(
+      "/customers/acec-new-york",
+    );
   });
 
   it("shows only the company and no image without a role or logo", () => {

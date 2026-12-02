@@ -34,4 +34,16 @@ export const testimonials: Testimonial[] = [
     shortQuote:
       "It shows us which campaigns turn eyeballs into clicks, and it has saved us thousands of dollars.",
   },
+  {
+    id: "jen-waterbury-acec-ny",
+    quote:
+      "iShortn has been an excellent tool for us at ACEC New York, and makes shortening links and creating QR codes an easy process. The Pro Plan is affordable for small organizations and unlocked historical data that competitors keep behind steep paywalls.",
+    name: "Jen Waterbury",
+    role: "Communications Manager",
+    company: "ACEC New York",
+    logo: "/images/customers/acec-new-york.png",
+    href: "/customers/acec-new-york",
+    shortQuote:
+      "The Pro Plan is affordable for small organizations and unlocked historical data that competitors keep behind steep paywalls.",
+  },
 ];

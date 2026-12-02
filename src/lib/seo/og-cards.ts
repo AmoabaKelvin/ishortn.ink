@@ -164,6 +164,11 @@ export const pageCards = {
     title: "AIRO stopped guessing which marketing works. Then they stopped paying for rack cards.",
     subtitle: "Customer story: AIRO, Missouri and Arkansas",
   }),
+  customerAcecNewYork: card({
+    eyebrow: "Customers",
+    title: "How ACEC New York kept a year of link analytics on a nonprofit budget",
+    subtitle: "Customer story: ACEC New York, a nonprofit engineering association",
+  }),
 } satisfies Record<string, OgCard>;
 
 export function solutionCard(solution: Solution): OgCard {
