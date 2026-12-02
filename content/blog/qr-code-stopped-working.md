@@ -138,7 +138,7 @@ The pattern itself never expires. Static codes work for as long as the destinati
 Only if it's dynamic. Edit the destination in the provider's dashboard and every printed copy follows. With a static code you'd need a redirect on the destination website instead.
 
 **Is there a free QR code generator that doesn't expire?**
-Yes, several. Check the provider's own pricing page for whether its free dynamic codes stay active without a paid plan. iShortn's free plan includes 5 dynamic codes that don't expire and have no ads; we've listed exactly what's included above.
+Yes, several. Check the provider's own pricing page for whether its free dynamic codes stay active without a paid plan. iShortn's free plan includes 5 dynamic codes that don't expire and have no ads; we've listed exactly what's included above. For prices across seven QR generators, see [how much a dynamic QR code costs](/blog/dynamic-qr-code-pricing).
 
 ## The short version
 
