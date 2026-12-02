@@ -88,7 +88,7 @@ Sources: [Short.io pricing](https://short.io/pricing), [Bitly pricing](https://b
 
 **Watch for:** the free plan is labelled "With Ads" on Bitly's pricing page, and Growth costs more than three times iShortn Pro before you get your own domain. We break down the free plan in [Bitly's free plan limits](/blog/bitly-free-plan-limits).
 
-**Best for:** organisations that want a familiar vendor and already have the budget. See [Bitly vs iShortn](/compare/bitly).
+**Best for:** organisations that want a familiar vendor and already have the budget. See [Bitly vs iShortn](/compare/bitly), or [Rebrandly vs Bitly](/blog/rebrandly-vs-bitly) for the two compared plan by plan.
 
 ## 4. TinyURL: simple, and links never expire
 
