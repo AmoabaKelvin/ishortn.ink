@@ -16,6 +16,9 @@ export const EVENTS_PAUSED_SOURCE = "sidebar_events_paused";
 /** Share of the monthly tracked-click cap from which the sidebar leads with it. */
 const VISITS_REASON_SHARE = 0.6;
 
+/** Share of any Pro cap from which a Pro sidebar shows the Ultra upgrade link. */
+const PRO_UPGRADE_SHARE = 0.8;
+
 const formatCount = (value: number) => value.toLocaleString("en-US");
 
 /** The visits reason, which needs only the usage summary; the sidebar skips the signal query when it applies. */
@@ -75,4 +78,24 @@ export function sidebarUpgradeReason({
     source: linksAtLimit ? "sidebar_free_at_limit" : "sidebar_free",
     label: "Upgrade to Pro",
   };
+}
+
+/**
+ * The analytics source for a Pro account's "Upgrade to Ultra" link, or null to show usage only:
+ * the link appears once tracked clicks, monthly links or custom domains reach 80% of their cap.
+ */
+export function proUpgradeSource({
+  events,
+  links,
+  domains,
+}: {
+  events?: Usage & { paused?: unknown };
+  links?: Usage;
+  domains?: Usage;
+}): string | null {
+  if (events?.paused) return EVENTS_PAUSED_SOURCE;
+  const nearCap = [events, links, domains].some(
+    (usage) => usage?.limit != null && usage.count >= usage.limit * PRO_UPGRADE_SHARE,
+  );
+  return nearCap ? "sidebar_pro" : null;
 }

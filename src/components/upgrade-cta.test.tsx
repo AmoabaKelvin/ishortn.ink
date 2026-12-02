@@ -264,12 +264,40 @@ describe("promo offer in upgrade prompts", () => {
     expect(hrefs(qr)).toEqual(["/dashboard/pricing?highlight=pro&source=sidebar_qr_cap"]);
   });
 
-  test("the Pro sidebar CTA never shows the offer", () => {
+  test("the Pro sidebar shows usage only below 80% of every Pro cap", () => {
+    const html = render(
+      <SidebarStats
+        monthlyLinkCount={799}
+        userHasPaidPlan
+        linkLimit={1000}
+        eventUsage={{ count: 7999, limit: 10000 }}
+        domainUsage={{ count: 2, limit: 3 }}
+        plan="pro"
+        shown
+      />,
+    );
+    expect(html).not.toContain("Upgrade to Ultra");
+    expect(hrefs(html)).toEqual([]);
+  });
+
+  test("the Pro sidebar CTA appears near a Pro cap and never shows the offer", () => {
     const html = withPromo(
-      <SidebarStats monthlyLinkCount={3} userHasPaidPlan linkLimit={null} plan="pro" shown />,
+      <SidebarStats monthlyLinkCount={800} userHasPaidPlan linkLimit={1000} plan="pro" shown />,
     );
     expect(html.replaceAll("<!-- -->", "")).not.toContain(offerTitle);
     expect(hrefs(html)).toEqual(["/dashboard/pricing?highlight=ultra&source=sidebar_pro"]);
+
+    const domains = render(
+      <SidebarStats
+        monthlyLinkCount={3}
+        userHasPaidPlan
+        linkLimit={1000}
+        domainUsage={{ count: 3, limit: 3 }}
+        plan="pro"
+        shown
+      />,
+    );
+    expect(hrefs(domains)).toEqual(["/dashboard/pricing?highlight=ultra&source=sidebar_pro"]);
   });
 
   test("inline upgrade text gets the offer sentence and UTMs only with a promo", () => {

@@ -32,7 +32,6 @@ import { downloadQRCodePng, renderQRCodePreview } from "./link-card/qrcode-expor
 import {
   FIRST_LINK_OWN_DOMAIN_SOURCE,
   LINK_READY_SOURCE,
-  linkReadyOffer,
   ownDomainOffer,
 } from "./link-ready-offer";
 
@@ -57,10 +56,10 @@ export function LinkReadyDialog({ link, onDone, onCreateAnother }: LinkReadyDial
     staleTime: 60_000,
     refetchOnWindowFocus: false,
   });
-  const offer = linkReadyOffer({ subscription: subscription ?? null });
+  // From `link` first: on the render that opens the dialog `shownLink` is still the previous one.
   const domainOffer = ownDomainOffer({
     subscription: subscription ?? null,
-    isFirstLink: shownLink?.isFirstLink ?? false,
+    isFirstLink: (link ?? shownLink)?.isFirstLink ?? false,
   });
   const showDomainOffer = domainOffer !== null;
   const domainOfferPromo = domainOffer?.promo?.code;
@@ -68,19 +67,15 @@ export function LinkReadyDialog({ link, onDone, onCreateAnother }: LinkReadyDial
   // One impression per opened dialog, sent once the offer is actually on screen.
   const trackedLink = useRef<CreatedLink | null>(null);
   useEffect(() => {
-    if (!link || !offer || trackedLink.current === link) return;
+    if (!link || !showDomainOffer || trackedLink.current === link) return;
     trackedLink.current = link;
-    if (showDomainOffer) {
-      trackUpgradeShown(
-        FIRST_LINK_OWN_DOMAIN_SOURCE,
-        domainOfferPromo ? { promo: domainOfferPromo } : undefined,
-      );
-    } else {
-      trackUpgradeShown(LINK_READY_SOURCE);
-    }
-  }, [link, offer, showDomainOffer, domainOfferPromo]);
+    trackUpgradeShown(
+      FIRST_LINK_OWN_DOMAIN_SOURCE,
+      domainOfferPromo ? { promo: domainOfferPromo } : undefined,
+    );
+  }, [link, showDomainOffer, domainOfferPromo]);
 
-  // Browser extension note: desktop Chromium only, never next to the plan offer, and only for
+  // Browser extension note: desktop Chromium only, never next to the own-domain offer, and only for
   // accounts with no connected browser. Both server snapshots are "hidden" so hydration matches.
   const canPromptExtension = useSyncExternalStore(
     subscribeExtensionPromptDismissed,
@@ -94,7 +89,7 @@ export function LinkReadyDialog({ link, onDone, onCreateAnother }: LinkReadyDial
   );
   // Fetched while the create form is open, so the answer is cached before the dialog opens.
   const { data: extensions } = api.token.listExtensions.useQuery(undefined, {
-    enabled: canPromptExtension && subscription !== undefined && !offer,
+    enabled: canPromptExtension && subscription !== undefined,
     staleTime: 5 * 60_000,
     refetchOnWindowFocus: false,
   });
@@ -103,7 +98,7 @@ export function LinkReadyDialog({ link, onDone, onCreateAnother }: LinkReadyDial
   if (
     link &&
     link !== extensionPromptLink &&
-    !offer &&
+    !showDomainOffer &&
     canPromptExtension &&
     extensions?.length === 0
   ) {
@@ -237,20 +232,6 @@ export function LinkReadyDialog({ link, onDone, onCreateAnother }: LinkReadyDial
                   </Link>
                 </Button>
               </div>
-            )}
-
-            {/* Plan offer (Free personal workspaces only) */}
-            {offer && !domainOffer && (
-              <p className="border-t border-neutral-100 pt-4 text-[12px] text-neutral-500 dark:border-border/50 dark:text-neutral-400">
-                {offer}{" "}
-                <Link
-                  href={buildUpgradeUrl("pro", LINK_READY_SOURCE)}
-                  onClick={() => trackUpgradeClick(LINK_READY_SOURCE)}
-                  className="whitespace-nowrap font-medium text-blue-600 hover:underline dark:text-blue-400"
-                >
-                  See plans
-                </Link>
-              </p>
             )}
 
             {/* Browser extension note (desktop Chromium, no connected browser) */}

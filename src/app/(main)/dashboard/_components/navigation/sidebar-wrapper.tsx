@@ -26,6 +26,7 @@ export async function SidebarWrapper({ isAdmin, userName }: SidebarWrapperProps)
   const events = userSubscription?.usage?.events;
   const folders = userSubscription?.usage?.folders;
   const qrCodes = userSubscription?.usage?.qrCodes;
+  const domains = userSubscription?.usage?.domains;
   const plan = userSubscription?.plan ?? "free";
   // The Free upgrade button's other reasons need clicks and domains; not awaited, so the
   // sidebar streams them in instead of holding up the dashboard.
@@ -44,6 +45,7 @@ export async function SidebarWrapper({ isAdmin, userName }: SidebarWrapperProps)
       eventUsage={events}
       folderUsage={folders}
       qrCodeUsage={qrCodes}
+      domainUsage={domains}
       upgradeSignals={upgradeSignals}
       plan={plan}
       teams={teams}

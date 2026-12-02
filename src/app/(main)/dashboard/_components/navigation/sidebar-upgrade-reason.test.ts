@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import { sidebarUpgradeReason, visitsUpgradeReason } from "./sidebar-upgrade-reason";
+import {
+  proUpgradeSource,
+  sidebarUpgradeReason,
+  visitsUpgradeReason,
+} from "./sidebar-upgrade-reason";
 
 const base = {
   events: { count: 100, limit: 1000 },
@@ -71,5 +75,36 @@ describe("sidebarUpgradeReason", () => {
       sidebarUpgradeReason({ ...base, events: undefined, qrCodes: undefined, signals: null })
         .source,
     ).toBe("sidebar_free");
+  });
+});
+
+describe("proUpgradeSource", () => {
+  const below = {
+    events: { count: 7999, limit: 10000 },
+    links: { count: 799, limit: 1000 },
+    domains: { count: 2, limit: 3 },
+  };
+
+  test("shows usage only while every Pro cap is below 80%", () => {
+    expect(proUpgradeSource(below)).toBeNull();
+    expect(proUpgradeSource({})).toBeNull();
+    expect(proUpgradeSource({ events: { count: 9000, limit: null } })).toBeNull();
+  });
+
+  test("shows the Ultra link from 80% of any cap", () => {
+    expect(proUpgradeSource({ ...below, events: { count: 8000, limit: 10000 } })).toBe(
+      "sidebar_pro",
+    );
+    expect(proUpgradeSource({ ...below, links: { count: 800, limit: 1000 } })).toBe("sidebar_pro");
+    expect(proUpgradeSource({ ...below, domains: { count: 3, limit: 3 } })).toBe("sidebar_pro");
+  });
+
+  test("keeps the paused source while tracking is paused", () => {
+    expect(
+      proUpgradeSource({
+        ...below,
+        events: { count: 10000, limit: 10000, paused: { dropped: 4 } },
+      }),
+    ).toBe("sidebar_events_paused");
   });
 });
