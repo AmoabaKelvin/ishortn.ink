@@ -1,0 +1,56 @@
+---
+title: viaSocket
+description: Connect iShortn to other apps with viaSocket. Create, update, list and delete short links, read their click stats and start workflows when a link is created.
+---
+
+[viaSocket](https://viasocket.com/integrations/ishortn?utm_source=ishortn&utm_medium=docs) is a no-code automation tool that connects apps through workflows. Its iShortn app can shorten URLs, manage links and read click stats, and start a workflow whenever a link is created. It uses the [iShortn API](/docs/api), so it needs an API key, and API keys need a **Pro** or **Ultra** plan.
+
+## Create an API key
+
+1. Open [Settings](/dashboard/settings#api-keys) in the dashboard and scroll to **API Keys**.
+2. Click **Create API Key** and copy the key from the dialog. It's shown once.
+
+The key works in one workspace: your personal workspace for a personal key, or the team for a [team key](/docs/teams#api-access). Links created from viaSocket are added there, and the other actions only find links in it. See [Which links the API can reach](/docs/api#which-links-the-api-can-reach).
+
+## Connect viaSocket
+
+1. In viaSocket, open the [iShortn app](https://viasocket.com/integrations/ishortn?utm_source=ishortn&utm_medium=docs) and create a workflow, choosing **iShortn** for the trigger or one of the steps.
+2. When viaSocket asks you to connect iShortn, paste the key into the API key field.
+3. Save the connection. viaSocket can reuse it in your other workflows.
+
+If you delete the key in iShortn, the connection stops working. Create a new key and reconnect iShortn in viaSocket.
+
+## Trigger
+
+| Trigger | What it does |
+| --- | --- |
+| **New Link** | Starts the workflow when a new link is created in the key's workspace: in the dashboard, through the API or from another automation. |
+
+## Actions
+
+| Action | What it does | API endpoint |
+| --- | --- | --- |
+| **Create Link** | Shortens a URL, optionally with an alias, domain, expiry, password and UTM parameters. | [`POST /api/v1/links`](/docs/api/create-link) |
+| **Update Link** | Changes an existing link's destination, alias, domain or expiry. | [`PATCH /api/v1/links/{alias}`](/docs/api/update-link) |
+| **Delete Link** | Permanently deletes a link so it stops redirecting. | [`DELETE /api/v1/links/{alias}`](/docs/api/delete-link) |
+| **Get Link Stats** | Gets a link's click totals, a daily series and breakdowns by country, city, device, browser, OS and referrer. | [`GET /api/v1/analytics/{alias}`](/docs/api/link-analytics) |
+| **Get Links** | Lists the links in the key's workspace, or gets one link by its alias. | [`GET /api/v1/links`](/docs/api/list-links), [`GET /api/v1/links/{alias}`](/docs/api/get-link) |
+
+A link is identified by its **alias** and **domain**. Leave the domain empty to use the default domain from [Settings → General](/dashboard/settings#general). See [Domains](/docs/api#domains).
+
+Passwords and UTM parameters need a Pro or Ultra plan and can only be set when a link is created. To change them later, edit the link in the dashboard.
+
+Plan rules are the same as in the dashboard, and links created from viaSocket count toward your monthly link limit. See [Plans and limits](/docs/api#plans-and-limits).
+
+## Errors
+
+When a step fails, viaSocket shows the API's message in the workflow's logs. The most common messages:
+
+| Message | What to do |
+| --- | --- |
+| `Invalid or missing API key` | The key was mistyped or deleted. Create a new one in [Settings](/dashboard/settings#api-keys) and reconnect iShortn. |
+| `API access requires Pro` | The key's account isn't on a paid plan. See [API access by plan](/docs/api#api-access-by-plan). |
+| `Link not found` | No link with that alias on that domain in the key's workspace. Check the domain. |
+| `Rate limit exceeded. Retry in N seconds.` | Too many requests in a short time. Space out the workflow. See [Rate limits](/docs/api#rate-limits). |
+
+Other errors, such as an alias that's already taken, are listed in [Responses and errors](/docs/api#responses-and-errors).
