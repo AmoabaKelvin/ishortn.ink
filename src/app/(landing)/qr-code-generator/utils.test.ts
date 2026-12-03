@@ -124,6 +124,12 @@ describe("getQrSignupHref", () => {
     expect(getQrSignupHref(null, false)).toBe(href.pathname + href.search);
   });
 
+  it("tags the sign-up link with the page's campaign", () => {
+    const href = new URL(getQrSignupHref(url, false, "qr-code-generator-logo"), "https://x.y");
+    expect(href.searchParams.get("utm_campaign")).toBe("qr-code-generator-logo");
+    expect(getQrSignupHref(url, true, "qr-code-generator-logo")).toBe(getQrSignupHref(url, true));
+  });
+
   it("opens the link editor with the URL, query string and fragment intact when signed in", () => {
     const href = new URL(getQrSignupHref(url, true), "https://ishortn.ink");
     expect(href.pathname).toBe("/dashboard/link/new");

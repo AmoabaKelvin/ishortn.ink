@@ -76,6 +76,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.9,
     },
     {
+      url: absoluteUrl("/qr-code-generator/logo"),
+      lastModified: "2026-12-03",
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
+    {
       url: absoluteUrl("/qr-code-generator/vcard"),
       lastModified: "2026-11-28",
       changeFrequency: "monthly",

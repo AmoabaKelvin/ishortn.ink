@@ -80,6 +80,7 @@ const comparison: { title: string; summary: string; points: string[] }[] = [
       "The URL is encoded directly in the pattern",
       "Works for as long as the URL works",
       "Downloads as a PNG or a vector SVG",
+      "Can carry your logo in the middle",
       "Can't be changed once printed",
       "No scan counts or analytics",
     ],
@@ -142,8 +143,25 @@ const qrFaqs = [
     a: "Yes. Codes from this page download as a PNG or an SVG. The PNG is 1024 pixels square, which suits screens and everyday print. The SVG is a vector file that stays sharp at any size, so use it for signs, banners, stickers, engraving, or when a printer asks for a vector file.",
   },
   {
+    q: "Can I add my logo to the QR code?",
+    a: "Yes. Add a PNG or JPEG logo in the generator above and it goes in the middle of the code, in both the PNG and the SVG. The QR code generator with logo page has tips for logos that scan.",
+    body: (
+      <>
+        Yes. Add a PNG or JPEG logo in the generator above and it goes in the middle of the code, in
+        both the PNG and the SVG. The{" "}
+        <Link
+          href="/qr-code-generator/logo"
+          className="font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-900"
+        >
+          QR code generator with logo
+        </Link>{" "}
+        page has tips for logos that scan.
+      </>
+    ),
+  },
+  {
     q: "Is anything stored when I use this generator?",
-    a: "No. The code and both downloads are made in your browser. The URL you type is never sent to our servers, and you don't need an account.",
+    a: "No. The code, your logo and both downloads are made in your browser. The URL and the logo are never sent to our servers, and you don't need an account.",
   },
   {
     q: "Can I make a QR code for a contact card?",

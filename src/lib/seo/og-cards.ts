@@ -115,6 +115,14 @@ export const pageCards = {
     visualLabel: "qr-codes.zip",
     visualBadge: "CSV",
   }),
+  qrLogo: card({
+    eyebrow: "QR code generator with logo",
+    title: "Your logo in the middle of the code",
+    subtitle: "PNG and SVG. Free, in your browser.",
+    visual: "qr",
+    visualLabel: "qr-code.svg",
+    visualBadge: "Logo",
+  }),
   utmBuilder: card({
     eyebrow: "Free tool",
     title: "Free UTM builder for campaign links",

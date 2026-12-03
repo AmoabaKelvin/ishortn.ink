@@ -1,11 +1,8 @@
 import { Paths } from "@/lib/constants/app";
 import { qrZipBaseNames } from "@/lib/qr-generator/file-names";
-import { defaultGeneratorState } from "@/lib/qr-generator/state";
 import { colorHexToRgb } from "@/lib/qr-generator/utils";
 
 import { parseUrl } from "../../_lib/parse-url";
-
-import type { QRCodeGeneratorState } from "@/lib/qr-generator/types";
 
 export const BULK_QR_MAX_ROWS = 500;
 // Keeps each code at a version that still scans when printed a few centimetres wide.
@@ -225,34 +222,3 @@ export const contrastWithWhite = (hex: string): number | null => {
 };
 
 export const isLowContrast = (hex: string) => (contrastWithWhite(hex) ?? 21) < 3;
-
-export const LOGO_TYPES = ["image/png", "image/jpeg"];
-
-/** Why a logo can't be used, or null when it can. */
-export const logoError = (file: { type: string; size: number }): string | null => {
-  if (!LOGO_TYPES.includes(file.type)) return "Choose a PNG or JPEG logo.";
-  if (file.size > BULK_QR_MAX_FILE_BYTES) return "Choose a logo under 2 MB.";
-  return null;
-};
-
-/**
- * Generator state for one code: plain square modules on white with a 4-module quiet zone. A logo
- * uses the dashboard's defaults (25% of the code, 4px padding) and switches the code to error
- * correction level H, as the dashboard renderer does.
- */
-export const bulkQrState = (
-  content: string,
-  darkColor: string,
-  logoImage?: string,
-): QRCodeGeneratorState => ({
-  ...defaultGeneratorState(),
-  text: content,
-  seed: 0,
-  margin: 4,
-  pixelStyle: "square",
-  markerFrame: "square",
-  markerCenter: "square",
-  darkColor,
-  lightColor: "#ffffff",
-  logoImage,
-});

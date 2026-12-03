@@ -50,6 +50,7 @@ for (const file of files) {
 describe("bulk QR code generator stays in the browser", () => {
   it("checks the shared modules it imports", () => {
     expect(files.some((file) => file.includes("_lib/parse-url"))).toBe(true);
+    expect(files.some((file) => file.includes("_lib/qr-logo"))).toBe(true);
   });
 
   it("keeps the list out of analytics events", () => {
@@ -68,7 +69,10 @@ describe("bulk QR code generator stays in the browser", () => {
   // svg.ts reads remote logos with fetch, which the export only reaches for URLs. This tool only
   // passes the data: URI it read with FileReader.
   it("only hands the renderer logos read in the browser", () => {
-    const source = readFileSync(join(DIR, "bulk-qr-generator.tsx"), "utf8");
+    expect(readFileSync(join(DIR, "bulk-qr-generator.tsx"), "utf8")).toContain(
+      "readLogo(file, LOGO_MAX_EDGE)",
+    );
+    const source = readFileSync(join(DIR, "../../_lib/qr-logo.ts"), "utf8");
     expect(source).toContain("reader.readAsDataURL(file)");
     expect(source).toContain("canvas.toDataURL(");
   });

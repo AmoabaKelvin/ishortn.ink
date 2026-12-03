@@ -10,3 +10,17 @@ export const toSvgFile = (markup: string): string => {
     : markup.replace(/^<svg\b/, `<svg xmlns="${SVG_NAMESPACE}"`);
   return `<?xml version="1.0" encoding="UTF-8"?>\n${svg}`;
 };
+
+export const svgDataUri = (svg: string) =>
+  `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+
+/** Downloads `blob` as `fileName`. Browser only. */
+export const saveBlob = (blob: Blob, fileName: string) => {
+  const href = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = href;
+  a.download = fileName;
+  a.click();
+  // Revoke on the next tick so the browser has started the download.
+  setTimeout(() => URL.revokeObjectURL(href), 0);
+};
