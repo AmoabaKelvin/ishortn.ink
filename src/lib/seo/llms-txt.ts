@@ -81,6 +81,7 @@ export function buildLlmsTxt({
 - [API reference](${SITE}/docs/api)
 - [MCP server setup for Claude, Cursor, VS Code, Windsurf, Gemini CLI and Codex](${SITE}/docs/integrations/mcp)
 - [Integrately (no-code automation) setup](${SITE}/docs/integrations/integrately)
+- [viaSocket (no-code automation) setup](${SITE}/docs/integrations/viasocket)
 - [Source code](https://github.com/AmoabaKelvin/ishortn.ink)`,
   ];
   if (guides.length > 0) sections.push(`## Guides\n\n${guides.join("\n")}`);
