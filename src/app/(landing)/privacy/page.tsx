@@ -31,7 +31,7 @@ export default function PrivacyPage() {
           <p className={cn(leadClass, "mt-5 max-w-[52ch]")}>
             How iShortn collects, uses, and protects your personal information.
           </p>
-          <p className="mt-6 font-mono text-sm text-neutral-600">Last updated: November 2026</p>
+          <p className="mt-6 font-mono text-sm text-neutral-600">Last updated: December 2026</p>
         </div>
       </Section>
 
@@ -115,10 +115,48 @@ export default function PrivacyPage() {
           </p>
           <ul>
             <li>
-              <strong>Service providers:</strong> We use third-party services to operate our
-              platform. These include Clerk for authentication and account management, and analytics
-              providers for service monitoring. These providers only have access to the information
-              necessary to perform their functions and are obligated to protect your data.
+              <strong>Service providers:</strong> We use the third-party services below to operate
+              our platform. Each receives only the information it needs to perform its function and
+              is obligated to protect it.
+              <ul>
+                <li>
+                  <strong>Clerk</strong> (authentication and account management): your name, email
+                  address, sign-in details and profile information.
+                </li>
+                <li>
+                  <strong>OpenAI</strong> (alias suggestions and automated abuse screening):
+                  destination URLs and public metadata of the destination page (title, description,
+                  keywords and visible page signals such as page text, image descriptions and form
+                  fields). Alias suggestions are generated only when you ask for them; abuse
+                  screening checks links for phishing. OpenAI does not receive your account
+                  information.
+                </li>
+                <li>
+                  <strong>Lemon Squeezy and Paddle</strong> (payments and subscriptions): your
+                  billing details and subscription status. Whichever of the two processes your
+                  purchase is the merchant of record and handles card data; we never see or store
+                  your full card number.
+                </li>
+                <li>
+                  <strong>Resend</strong> (email delivery): your email address and the content of
+                  the transactional and product emails we send you.
+                </li>
+                <li>
+                  <strong>PostHog</strong> (product analytics): pages visited and actions taken on
+                  our website and dashboard, linked to your account ID when you are signed in.
+                </li>
+                <li>
+                  <strong>Cloudflare</strong> (hosting, content delivery and TLS for custom
+                  domains): the network traffic of every request to iShortn, including requests to
+                  shortened links, the custom domains you connect, and files you upload (stored on
+                  Cloudflare R2).
+                </li>
+                <li>
+                  <strong>Discord</strong> (internal team notifications): your name, email address
+                  and the content you submit to us, such as feedback, abuse reports, cancellation
+                  reasons and onboarding survey answers.
+                </li>
+              </ul>
             </li>
             <li>
               <strong>Legal requirements:</strong> We may disclose your information if required to
