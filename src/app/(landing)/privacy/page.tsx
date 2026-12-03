@@ -132,9 +132,10 @@ export default function PrivacyPage() {
                   information.
                 </li>
                 <li>
-                  <strong>Lemon Squeezy</strong> (payments and subscriptions): your billing details
-                  and subscription status. Lemon Squeezy is the merchant of record and handles card
-                  data; we never see or store your full card number.
+                  <strong>Lemon Squeezy and Paddle</strong> (payments and subscriptions): your
+                  billing details and subscription status. Whichever of the two processes your
+                  purchase is the merchant of record and handles card data; we never see or store
+                  your full card number.
                 </li>
                 <li>
                   <strong>Resend</strong> (email delivery): your email address and the content of
@@ -147,7 +148,13 @@ export default function PrivacyPage() {
                 <li>
                   <strong>Cloudflare</strong> (hosting, content delivery and TLS for custom
                   domains): the network traffic of every request to iShortn, including requests to
-                  shortened links, and the custom domains you connect.
+                  shortened links, the custom domains you connect, and files you upload (stored on
+                  Cloudflare R2).
+                </li>
+                <li>
+                  <strong>Discord</strong> (internal team notifications): your name, email address
+                  and the content you submit to us, such as feedback, abuse reports, cancellation
+                  reasons and onboarding survey answers.
                 </li>
               </ul>
             </li>
