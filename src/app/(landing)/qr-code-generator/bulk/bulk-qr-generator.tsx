@@ -22,16 +22,15 @@ import {
   h3Class,
   wellClass,
 } from "../../_components/site-primitives";
+import { saveBlob, svgDataUri } from "../../_lib/qr-export";
+import { LOGO_TYPES, logoError, readLogo, staticQrState } from "../../_lib/qr-logo";
 import {
   BULK_QR_DEFAULT_COLOR,
   BULK_QR_MAX_FILE_BYTES,
   BULK_QR_PNG_SIZE,
-  bulkQrState,
   indexCsv,
   isLowContrast,
-  LOGO_TYPES,
   LOW_CONTRAST_MESSAGE,
-  logoError,
   parseCsvFile,
   parseList,
   SAMPLE_LIST,
@@ -61,44 +60,6 @@ const TABS: { value: Tab; label: string }[] = [
 
 const plural = (count: number, one: string, many: string) =>
   `${count.toLocaleString("en-US")} ${count === 1 ? one : many}`;
-
-const svgDataUri = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-
-const saveBlob = (blob: Blob, fileName: string) => {
-  const href = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = href;
-  a.download = fileName;
-  a.click();
-  // Revoke on the next tick so the browser has started the download.
-  setTimeout(() => URL.revokeObjectURL(href), 0);
-};
-
-const readDataUrl = (file: File) =>
-  new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error ?? new Error("Failed to read file"));
-    reader.readAsDataURL(file);
-  });
-
-/** The logo read in the browser and redrawn at most LOGO_MAX_EDGE pixels wide. */
-const readLogo = async (file: File): Promise<string> => {
-  const image = new Image();
-  image.src = await readDataUrl(file);
-  await image.decode();
-  const scale = Math.min(1, LOGO_MAX_EDGE / Math.max(image.naturalWidth, image.naturalHeight));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-  canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Canvas 2D context unavailable");
-  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-  // PNG keeps transparency; JPEG stays JPEG so photos don't grow.
-  return file.type === "image/jpeg"
-    ? canvas.toDataURL("image/jpeg", 0.92)
-    : canvas.toDataURL("image/png");
-};
 
 export function BulkQrGenerator() {
   const [tab, setTab] = useState<Tab>("paste");
@@ -137,7 +98,7 @@ export function BulkQrGenerator() {
       codes.slice(0, PREVIEW_ROWS).map((code) => ({
         ...code,
         // Small previews leave the logo out: it's unreadable at this size.
-        src: svgDataUri(generateQRCodeSvg(bulkQrState(code.content, validColor))),
+        src: svgDataUri(generateQRCodeSvg(staticQrState(code.content, validColor))),
       })),
     [codes, validColor],
   );
@@ -147,7 +108,7 @@ export function BulkQrGenerator() {
     () =>
       svgDataUri(
         generateQRCodeSvg(
-          bulkQrState(codes[0]?.content ?? SAMPLE_LIST[0]!, validColor, logo?.dataUri),
+          staticQrState(codes[0]?.content ?? SAMPLE_LIST[0]!, validColor, logo?.dataUri),
         ),
       ),
     [codes, validColor, logo],
@@ -201,7 +162,7 @@ export function BulkQrGenerator() {
       return;
     }
     try {
-      setLogo({ fileName: file.name, dataUri: await readLogo(file) });
+      setLogo({ fileName: file.name, dataUri: await readLogo(file, LOGO_MAX_EDGE) });
       setLogoProblem(null);
     } catch {
       setLogoProblem("This image couldn't be read. Try another PNG or JPEG.");
@@ -223,7 +184,7 @@ export function BulkQrGenerator() {
       const zip = await buildQrZip(
         batchCodes.map((code) => ({
           name: code.name,
-          state: bulkQrState(code.content, validColor, logo?.dataUri),
+          state: staticQrState(code.content, validColor, logo?.dataUri),
         })),
         {
           pngSize: BULK_QR_PNG_SIZE,

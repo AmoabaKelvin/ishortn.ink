@@ -50,6 +50,15 @@ describe("sitemap", () => {
     expect(entry?.changeFrequency).toBe("monthly");
   });
 
+  it("lists the QR code generator with logo", async () => {
+    const entry = (await entries()).find(
+      (e) => e.url === "https://ishortn.ink/qr-code-generator/logo",
+    );
+    expect(entry?.priority).toBe(0.8);
+    expect(entry?.changeFrequency).toBe("monthly");
+    expect(entry?.lastModified).toBe("2026-12-03");
+  });
+
   it("lists the QR code for multiple links page", async () => {
     const entry = (await entries()).find(
       (e) => e.url === "https://ishortn.ink/qr-code-generator/multiple-links",

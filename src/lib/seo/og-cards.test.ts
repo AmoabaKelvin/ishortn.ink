@@ -117,6 +117,7 @@ describe("card copy", () => {
     wifiQrCodeGenerator: "qr-code-generator/wifi/page.tsx",
     multiLinkQr: "qr-code-generator/multiple-links/page.tsx",
     bulkQr: "qr-code-generator/bulk/page.tsx",
+    qrLogo: "qr-code-generator/logo/page.tsx",
     utmBuilder: "utm-builder/page.tsx",
     urlExpander: "url-expander/page.tsx",
     linkTracker: "link-tracker/page.tsx",
@@ -132,7 +133,8 @@ describe("card copy", () => {
   // The bulk QR card leads with the outcome ("Hundreds of QR codes from one CSV") instead of the
   // page's H1; it repeats the page's eyebrow instead.
   // The multi-link card shortens the H1 to fit; it also repeats the page's eyebrow.
-  const ownCopy = ["bulkQr", "multiLinkQr"];
+  // The logo card leads with the outcome too ("Your logo in the middle of the code").
+  const ownCopy = ["bulkQr", "multiLinkQr", "qrLogo"];
 
   it("gives the QR code for multiple links page its own card copy", () => {
     const card = pageCards.multiLinkQr;
@@ -146,6 +148,13 @@ describe("card copy", () => {
     expect(card.title).toBe("Hundreds of QR codes from one CSV");
     expect(card.subtitle).toBe("PNG and SVG in one ZIP. Free, in your browser.");
     expect(landing(sources.bulkQr)).toContain(`>${card.eyebrow}<`);
+  });
+
+  it("gives the QR code generator with logo its own card copy", () => {
+    const card = pageCards.qrLogo;
+    expect(card.title).toBe("Your logo in the middle of the code");
+    expect(card.subtitle).toBe("PNG and SVG. Free, in your browser.");
+    expect(landing(sources.qrLogo)).toContain(`>${card.eyebrow}<`);
   });
 
   for (const [key, file] of Object.entries(sources)) {

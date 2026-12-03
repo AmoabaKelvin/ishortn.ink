@@ -44,6 +44,12 @@ describe("buildLlmsTxt", () => {
     );
   });
 
+  it("lists the free QR code generator with logo", () => {
+    expect(buildLlmsTxt()).toContain(
+      "- [Free QR code generator with logo: your logo in the middle, PNG and SVG, no signup](https://ishortn.ink/qr-code-generator/logo)",
+    );
+  });
+
   it("lists the Integrately setup docs", () => {
     expect(buildLlmsTxt()).toContain(
       "- [Integrately (no-code automation) setup](https://ishortn.ink/docs/integrations/integrately)",

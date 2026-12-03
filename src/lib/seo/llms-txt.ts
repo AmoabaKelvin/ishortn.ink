@@ -67,6 +67,7 @@ export function buildLlmsTxt({
 - [Compare iShortn with Bitly, TinyURL, Rebrandly, Short.io, Dub, Linktree, Beacons and Carrd](${SITE}/compare)
 - [Open-source URL shorteners compared: iShortn, Dub, YOURLS, Kutt, Shlink and Sink](${SITE}/open-source-url-shortener)
 - [Free QR code generator (no signup, no expiry)](${SITE}/qr-code-generator)
+- [Free QR code generator with logo: your logo in the middle, PNG and SVG, no signup](${SITE}/qr-code-generator/logo)
 - [Free vCard QR code generator (no signup)](${SITE}/qr-code-generator/vcard)
 - [Free Wi-Fi QR code generator with printable sign](${SITE}/qr-code-generator/wifi)
 - [QR code for multiple links: one code that opens a free page of your links](${SITE}/qr-code-generator/multiple-links)

@@ -3,12 +3,10 @@ import { describe, expect, it } from "bun:test";
 import {
   BULK_QR_LIMIT_MESSAGE,
   BULK_QR_MAX_ROWS,
-  bulkQrState,
   contrastWithWhite,
   getBulkQrCtaHref,
   indexCsv,
   isLowContrast,
-  logoError,
   parseCsv,
   parseCsvFile,
   parseList,
@@ -205,31 +203,6 @@ describe("contrast", () => {
     expect(isLowContrast("#1e3a8a")).toBe(false);
     expect(isLowContrast("#facc15")).toBe(true);
     expect(isLowContrast("#959595")).toBe(true);
-  });
-});
-
-describe("logoError", () => {
-  it("accepts PNG and JPEG up to 2 MB", () => {
-    expect(logoError({ type: "image/png", size: 2 * 1024 * 1024 })).toBeNull();
-    expect(logoError({ type: "image/jpeg", size: 1000 })).toBeNull();
-    expect(logoError({ type: "image/png", size: 2 * 1024 * 1024 + 1 })).not.toBeNull();
-    expect(logoError({ type: "image/svg+xml", size: 1000 })).not.toBeNull();
-  });
-});
-
-describe("bulkQrState", () => {
-  it("draws plain modules with the dashboard's logo settings", () => {
-    const state = bulkQrState("https://a.com", "#1e3a8a", "data:image/png;base64,AAAA");
-    expect(state).toMatchObject({
-      text: "https://a.com",
-      darkColor: "#1e3a8a",
-      lightColor: "#ffffff",
-      pixelStyle: "square",
-      logoImage: "data:image/png;base64,AAAA",
-      logoSize: 25,
-      logoMargin: 4,
-      seed: 0,
-    });
   });
 });
 
