@@ -792,6 +792,13 @@
       "when": 1796048686901,
       "tag": "0112_natural_hellfire_club",
       "breakpoints": true
+    },
+    {
+      "idx": 113,
+      "version": "5",
+      "when": 1796069956825,
+      "tag": "0113_melodic_thundra",
+      "breakpoints": true
     }
   ]
 }
