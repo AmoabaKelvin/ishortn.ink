@@ -122,7 +122,7 @@ If it's a dynamic code, yes: select it, click **Edit**, change the URL and save.
 
 ### How do I remove the Canva logo from a QR code?
 
-Removing the logo from a dynamic code, or replacing it with your own, needs Canva Business or Enterprise. Static codes never have the logo. You can also upload a code made in another tool without a logo.
+Removing the logo from a dynamic code, or replacing it with your own, needs Canva Business or Enterprise. Static codes never have the logo. You can also make a code in another tool and upload it to your design. iShortn's [free QR code generator with logo](/qr-code-generator/logo) puts your own logo in the middle with no account, and the code carries no Canva or iShortn logo.
 
 ### Why is my Canva QR code not working?
 
