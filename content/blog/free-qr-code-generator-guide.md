@@ -95,7 +95,7 @@ QR codes have four levels of error correction: L (7%), M (15%), Q (25%), and H (
 
 ### Add Your Brand Thoughtfully
 
-A small logo in the center reinforces brand recognition, but keep it under 15% of the total code area. Always test after adding a logo. Adjusting module colors to match your brand palette is another way to add branding without compromising scannability.
+A small logo in the center reinforces brand recognition, but keep it under 15% of the total code area. Always test after adding a logo. Adjusting module colors to match your brand palette is another way to add branding without compromising scannability. Our free [QR code generator with logo](/qr-code-generator/logo) switches to level H when you add a logo and keeps the logo to a quarter of the code's width.
 
 ### Include a Call to Action
 

@@ -63,7 +63,7 @@ In iShortn:
 1. Create a free account (link at the end of this post) and open **QR Codes**.
 2. Create a code and paste your page's link as the destination.
 3. Give it a name you'll recognise later, like "Spring market flyer - library".
-4. Style it if you want: colours, shapes, a logo in the middle. Keep it dark on a light background.
+4. Style it if you want: colours, shapes, a logo in the middle. Keep it dark on a light background. For a quick static code with your logo and no account, use the free [QR code generator with logo](/qr-code-generator/logo), though you won't be able to change its link or count scans.
 5. Download the PNG, or the SVG if the code will be printed large.
 
 The free plan includes 5 dynamic QR codes. They don't expire, they show no ads, and you can edit the destination whenever you like. Each code uses one of your 30 free links for that month. Free analytics show the last 7 days and count up to 1,000 tracked clicks a month; codes keep working past that, but scans above the cap aren't recorded until the month resets. [Pro](/pricing) is $8 a month if you need more codes or a year of scan history.
