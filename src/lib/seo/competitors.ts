@@ -240,6 +240,7 @@ export const competitors = {
       { href: "/compare/short-io", label: "Short.io vs iShortn" },
       { href: "/docs/custom-domains", label: "Connect your own domain" },
       { href: "/docs/bulk-import", label: "CSV bulk import: file format and limits" },
+      { href: "/compare/bl-ink", label: "BL.INK vs iShortn" },
     ],
     guide: {
       slug: "rebrandly-alternatives",
@@ -522,6 +523,75 @@ export const competitors = {
       { href: "/blog/best-free-url-shorteners", label: "The best free URL shorteners compared" },
       { href: "/compare/bitly", label: "Bitly vs iShortn" },
       { href: "/compare/tinyurl", label: "TinyURL vs iShortn" },
+      { href: "/docs/bulk-import", label: "CSV bulk import: file format and limits" },
+    ],
+  },
+  "bl-ink": {
+    name: "BL.INK",
+    slug: "bl-ink",
+    category: "URL shortener",
+    seoTitle: "BL.INK vs iShortn: Pricing and Plans Compared (2026)",
+    pricesCheckedOn: "2026-12-03",
+    tagline: "Enterprise link management, now part of Loftware",
+    description:
+      "Loftware acquired BL.INK in April 2025. BL.INK's website, pricing page and trial sign-up now redirect to Loftware's Connected Packaging product, so there's no public price list or self-serve sign-up. BL.INK's help center still describes plans from $48 a month, last updated in January 2025. iShortn has a free plan and Pro at $8 a month that you can start today. Here's what we could verify, and how to move BL.INK links.",
+    metaDescription:
+      "BL.INK's pricing page now redirects to Loftware; its help center lists plans from $48/mo (Jan 2025). iShortn: free plan, Pro $8/mo, 3 domains. Checked Dec 2026.",
+    freeLinks: "No free plan. The 21-day trial sign-up now redirects to Loftware",
+    freeAnalytics: "No free plan. Click data is kept for the life of each link (help center)",
+    customDomains:
+      "No public pricing page. Help center (Jan 2025): 1 on Expert+ ($48/mo) and SMB ($99/mo), 5 on Team ($299/mo), 10+ on Business ($599/mo)",
+    qrCodes: "No public plan limits",
+    apiAccess: "Every plan (help center, Jan 2025)",
+    teamFeatures:
+      "Help center (Jan 2025): 1 user on Expert+, 5 on SMB ($99/mo), 10 on Team ($299/mo), 25 on Business ($599/mo)",
+    passwordProtection: "Not listed in BL.INK's plan overview",
+    pricing:
+      "No public pricing page (bl.ink/pricing redirects to Loftware). Help center, last updated Jan 2025: Expert+ $48/mo, SMB $99/mo, Team $299/mo, Business $599/mo, Enterprise custom",
+    whySwitch: [
+      "You can sign up for iShortn and start on the free plan or pay by card today. BL.INK's pricing page and trial sign-up now redirect to Loftware's Connected Packaging product page, which has no self-serve plans",
+      "iShortn Pro is $8 a month ($80 a year) with 3 custom domains. The lowest plan in BL.INK's help center, Expert+, is $48 a month with 1 custom domain",
+      "Team workspaces with no member limit come with iShortn Ultra at $15 a month. BL.INK's help center lists 5 users on SMB at $99 a month and 10 on Team at $299 a month",
+      "Send a client a read-only stats link for any iShortn link or QR code, on every plan. They don't need an account. BL.INK's help center says its stats need a login, and a read-only user sees every link on the domain",
+      "iShortn Free includes 5 dynamic QR codes and 30 links a month with click stats, and they keep redirecting if a paid plan ends",
+      "BL.INK is the better fit if your company buys connected packaging or GS1 barcodes from Loftware, or needs click data kept for the life of every link. iShortn keeps detailed click data for 365 days on Pro and keeps it on Ultra, and daily totals on every plan",
+    ],
+    linksStayYours: true,
+    migrationSteps: [
+      "Check where your links live. Links on your own branded domain can keep their exact addresses. Links on BL.INK's shared domains stay with BL.INK.",
+      "Sign in at app.bl.ink, which still works for existing accounts, and open Links, then Export. Choose Export All Links in Import Format to download a CSV. Exporting every user's links needs an account or domain admin.",
+      "Rename the columns iShortn reads: url for the destination, alias for the back-half and domain for your branded domain. Other columns are ignored.",
+      "On Pro, add the same domain in iShortn under Domains, then upload the file with Upload CSV. Rows on your custom domain use a one-time 5,000-link import allowance instead of the monthly limit.",
+      "Replace BL.INK's DNS records for that domain with the ones iShortn shows.",
+      "Open a few old links in a private window and scan a printed QR code. When they all redirect, close the BL.INK account. BL.INK's help center says deleting an account removes all links and data, so keep your export.",
+    ],
+    faqs: [
+      {
+        question: "What happened to BL.INK?",
+        answer:
+          "Loftware, which makes product labeling software, acquired BL.INK in April 2025. Since then, bl.ink, its pricing page and its trial sign-up redirect to Loftware's Connected Packaging product page. Existing customers can still sign in at app.bl.ink. Checked 3 December 2026.",
+      },
+      {
+        question: "How much does BL.INK cost?",
+        answer:
+          "BL.INK no longer publishes a pricing page; bl.ink/pricing redirects to Loftware. Its help center, last updated in January 2025, lists Expert+ at $48 a month (1 domain, 1 user), SMB at $99 (5 users), Team at $299 (5 domains, 10 users), Business at $599 (25 users) and custom Enterprise pricing. Contact Loftware for current prices. iShortn Pro is $8 a month and Ultra is $15.",
+      },
+      {
+        question: "Is iShortn a good alternative to BL.INK?",
+        answer:
+          "For small businesses, freelancers and agencies that want to sign up and pay by card, yes. iShortn has a free plan, Pro at $8 a month with 3 custom domains, and Ultra at $15 a month with team workspaces and no member limit. BL.INK is the better fit for large brands buying connected packaging and GS1 barcodes through Loftware.",
+      },
+      {
+        question: "Can I move my BL.INK links to iShortn without breaking them?",
+        answer:
+          "Links on your own branded domain can keep their exact addresses. Export them from BL.INK in import format, add the domain in iShortn on Pro, upload the CSV and point the domain's DNS to iShortn. Printed QR codes that open your domain keep working. Links on BL.INK's own short domains can't move, so the import creates a new short link for each one.",
+      },
+    ],
+    relatedGuides: [
+      { href: "/compare/rebrandly", label: "Rebrandly vs iShortn" },
+      { href: "/compare/bitly", label: "Bitly vs iShortn" },
+      { href: "/blog/bitly-alternatives", label: "Bitly alternatives: free and cheaper options" },
+      { href: "/docs/teams", label: "Team workspaces: roles and permissions" },
       { href: "/docs/bulk-import", label: "CSV bulk import: file format and limits" },
     ],
   },
