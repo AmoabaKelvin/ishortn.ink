@@ -52,7 +52,7 @@ describe("buildLlmsTxt", () => {
 
   it("lists the viaSocket setup docs", () => {
     expect(buildLlmsTxt()).toContain(
-      "- [viaSocket (no-code automation) setup](https://ishortn.ink/docs/integrations/viasocket)",
+      "- [viaSocket (integration platform) setup](https://ishortn.ink/docs/integrations/viasocket)",
     );
   });
 

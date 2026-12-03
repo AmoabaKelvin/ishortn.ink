@@ -8,7 +8,7 @@ category: new
 
 ## iShortn on viaSocket
 
-You can now use iShortn in [viaSocket](https://viasocket.com/integrations/ishortn?utm_source=ishortn&utm_medium=changelog), a no-code automation tool that connects apps through workflows. The integration is built on the iShortn API.
+You can now use iShortn in [viaSocket](https://viasocket.com/integrations/ishortn?utm_source=ishortn&utm_medium=changelog), integration infrastructure for products and AI agents that connects 2,300+ apps. The integration is built on the iShortn API.
 
 It has one trigger and five actions:
 
