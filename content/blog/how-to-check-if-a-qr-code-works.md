@@ -62,7 +62,7 @@ Print a proof at the real size and test that, not the file on your screen. A few
 - **Contrast:** dark code on a light background. Light-on-dark codes, low-contrast brand colours and codes printed over photos fail more often.
 - **Quiet zone:** leave a clear margin around the code, at least four of its small squares wide. Codes crammed against text or a border are harder to read.
 - **Finish:** glossy laminate and curved surfaces reflect light. Test the real material under the lighting it will hang in.
-- **Logos:** a logo in the middle relies on the code's error correction. If you add one, test on every phone again.
+- **Logos:** a logo in the middle relies on the code's error correction. If you add one, test on every phone again. The free [QR code generator with logo](/qr-code-generator/logo) uses level H, the highest, whenever a logo is added.
 
 ## After you print: check where the code really goes
 
