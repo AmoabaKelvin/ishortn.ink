@@ -5,7 +5,7 @@ import { DEFAULT_PLATFORM_DOMAIN } from "@/lib/constants/domains";
 import { link, linkCreationFailure } from "@/server/db/schema";
 import { parseScrapedPage } from "@/server/lib/metadata";
 
-import { createLink, shortenLinkWithAutoAlias } from "./link.service";
+import { createLink, shortenFromIntent, shortenLinkWithAutoAlias } from "./link.service";
 
 import type { WorkspaceTRPCContext } from "../../trpc";
 import type { LinkCreationFailure } from "@/server/lib/link-creation/failures";
@@ -26,6 +26,8 @@ type FakeContextOptions = {
   otherLinks?: { id: number }[];
   failFirstLinkCheck?: boolean;
   team?: boolean;
+  /** The workspace's newest short link, which the shorten-intent landing reads first. */
+  newestLink?: { id: number; alias: string; domain: string; url: string; createdAt: Date };
   /** The person's acquisition answer state; none (never asked) by default. */
   acquisitionRow?: { acquisitionAnsweredAt: Date | null; acquisitionDismissCount: number };
 };
@@ -43,6 +45,7 @@ function fakeContext({
   otherLinks = [],
   failFirstLinkCheck = false,
   team = false,
+  newestLink,
   acquisitionRow,
 }: FakeContextOptions = {}) {
   const inserted: InsertedLink[] = [];
@@ -82,6 +85,7 @@ function fakeContext({
             if (failFirstLinkCheck) throw new Error("connect ECONNREFUSED");
             return otherLinks;
           },
+          orderBy: () => ({ limit: async () => (newestLink ? [newestLink] : []) }),
         }),
       }),
     }),
@@ -338,6 +342,75 @@ describe("first-link flag", () => {
     const { ctx, inserted } = fakeContext({ failFirstLinkCheck: true });
     expect(await createLink(ctx, { url: URL }, deps)).toMatchObject({ isFirstLink: false });
     expect(inserted).toHaveLength(1);
+  });
+});
+
+describe("shortenFromIntent", () => {
+  const deps = { ...allowUrl, fetchMetadata: noMetadata };
+
+  test("creates the link like quick create when the workspace has no links", async () => {
+    const { ctx, inserted } = fakeContext();
+    const result = await shortenFromIntent(ctx, { url: URL }, deps);
+    expect(result).toEqual({
+      status: "created",
+      id: 7,
+      alias: inserted[0]!.alias,
+      domain: DEFAULT_PLATFORM_DOMAIN,
+      isFirstLink: true,
+      askAcquisition: true,
+    });
+    expect(inserted).toHaveLength(1);
+  });
+
+  test("returns the link a repeat landing already made instead of creating another", async () => {
+    const newestLink = {
+      id: 7,
+      alias: "abc123",
+      domain: DEFAULT_PLATFORM_DOMAIN,
+      url: URL,
+      createdAt: new Date(Date.now() - 60_000),
+    };
+    const { ctx, inserted } = fakeContext({ newestLink });
+    expect(await shortenFromIntent(ctx, { url: URL }, deps)).toEqual({
+      status: "existing",
+      id: 7,
+      alias: "abc123",
+      domain: DEFAULT_PLATFORM_DOMAIN,
+    });
+    expect(inserted).toEqual([]);
+  });
+
+  test("leaves a workspace that already has links to the editor", async () => {
+    const newestLink = {
+      id: 3,
+      alias: "older",
+      domain: DEFAULT_PLATFORM_DOMAIN,
+      url: "https://example.com/other",
+      createdAt: new Date(),
+    };
+    const { ctx, inserted } = fakeContext({ newestLink });
+    expect(await shortenFromIntent(ctx, { url: URL }, deps)).toEqual({ status: "editor" });
+    expect(inserted).toEqual([]);
+  });
+
+  test("passes a safety rejection through with its outcome and records the host", async () => {
+    const { ctx, inserted, recordedFailures } = fakeContext();
+    const rejectUrl = {
+      ...deps,
+      preChecks: async () => ({
+        blocked: true,
+        reason: "heuristics: suspicious",
+        userMessage: "This URL looks suspicious",
+      }),
+    };
+    await expect(
+      shortenFromIntent(ctx, { url: "https://login.example.net/verify?id=1" }, rejectUrl),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST", outcome: "blocked-pre-llm" });
+
+    expect(inserted).toEqual([]);
+    expect(recordedFailures).toMatchObject([
+      { step: "safety", userId: "user_1", host: "login.example.net", outcome: "blocked-pre-llm" },
+    ]);
   });
 });
 

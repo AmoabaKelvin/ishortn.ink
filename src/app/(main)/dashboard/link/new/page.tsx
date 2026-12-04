@@ -40,6 +40,7 @@ import { Switch } from "@/components/ui/switch";
 import { UpgradeCta } from "@/components/upgrade-cta";
 import { POSTHOG_EVENTS, trackEvent } from "@/lib/analytics/events";
 import { notifyPlanLimit } from "@/lib/analytics/upgrade-prompt";
+import { readAutoCreateIntent } from "@/lib/auth/shorten-intent";
 import { requiredPlanForLimit } from "@/lib/billing/required-plan";
 import {
   DEFAULT_PLATFORM_DOMAIN,
@@ -80,9 +81,11 @@ import { useUpgradeOffer } from "../../_components/upgrade-offer";
 import { UtmParamsForm } from "../../_components/utm-params-form";
 import { UtmTemplateSelector } from "../../_components/utm-template-selector";
 import { revalidateHomepage } from "../../revalidate-homepage";
+import { IntentCreating } from "./_components/intent-creating";
 import { LinkPreviewComponent } from "./_components/link-preview";
 import { OgImageUploader } from "./_components/og-image-uploader";
 import { UpgradeAliasPopover } from "./_components/upgrade-alias-popover";
+import { useIntentAutoCreate } from "./_components/use-intent-auto-create";
 import { canReplaceAlias, nextAliasIndex } from "./alias-suggestion";
 
 import type { CreatedLink } from "../../_components/links/link-ready-dialog";
@@ -90,19 +93,38 @@ import type { z } from "zod";
 
 export default function CreateLinkPage() {
   const router = useTransitionRouter();
-  const [created, setCreated] = useState<{ link: CreatedLink; returnTo: string } | null>(null);
+  const searchParams = useSearchParams();
+  // Read once: the hook takes the marker out of the address bar.
+  const [intentUrl] = useState(() => readAutoCreateIntent(searchParams));
+  const [created, setCreated] = useState<{
+    link: CreatedLink;
+    returnTo: string;
+    editHref?: string;
+  } | null>(null);
   // Bumping the key remounts the form, clearing every field and section in one step.
   const [formKey, setFormKey] = useState(0);
+  const intent = useIntentAutoCreate(intentUrl, (link, editHref) =>
+    setCreated({ link, returnTo: "/dashboard", editHref }),
+  );
 
   return (
     <>
-      <CreateLinkForm
-        key={formKey}
-        ignoreUrlParam={formKey > 0}
-        onCreated={(link, returnTo) => setCreated({ link, returnTo })}
-      />
+      {intent.phase === "creating" && intentUrl ? (
+        <IntentCreating url={intentUrl} />
+      ) : (
+        <CreateLinkForm
+          key={formKey}
+          ignoreUrlParam={formKey > 0 || intent.phase === "created"}
+          urlError={formKey === 0 && intent.phase === "editor" ? intent.error : null}
+          intentSafetyRejection={
+            formKey === 0 && intent.phase === "editor" ? intent.safetyRejection : null
+          }
+          onCreated={(link, returnTo) => setCreated({ link, returnTo })}
+        />
+      )}
       <LinkReadyDialog
         link={created?.link ?? null}
+        editHref={created?.editHref}
         onDone={() => {
           if (created) router.push(created.returnTo);
         }}
@@ -117,10 +139,19 @@ export default function CreateLinkPage() {
 
 type CreateLinkFormProps = {
   ignoreUrlParam: boolean;
+  /** Shown at the destination field on arrival: why the link couldn't be made from the intent. */
+  urlError: string | null;
+  /** The phishing filter refused the arrival link: open with the review request at the field. */
+  intentSafetyRejection: SafetyRejection | null;
   onCreated: (link: CreatedLink, returnTo: string) => void;
 };
 
-function CreateLinkForm({ ignoreUrlParam, onCreated }: CreateLinkFormProps) {
+function CreateLinkForm({
+  ignoreUrlParam,
+  urlError,
+  intentSafetyRejection,
+  onCreated,
+}: CreateLinkFormProps) {
   const searchParams = useSearchParams();
   const initialUrl = ignoreUrlParam ? undefined : (searchParams.get("url") ?? undefined);
   const campaignIdParam = Number(searchParams.get("campaignId"));
@@ -176,6 +207,11 @@ function CreateLinkForm({ ignoreUrlParam, onCreated }: CreateLinkFormProps) {
     resolver: zodResolver(createLinkSchema),
     defaultValues,
   });
+
+  useEffect(() => {
+    if (urlError)
+      form.setError("url", { type: "manual", message: urlError }, { shouldFocus: true });
+  }, [urlError]);
 
   const userDomains = customDomainsQuery.data ?? [];
 
@@ -254,7 +290,9 @@ function CreateLinkForm({ ignoreUrlParam, onCreated }: CreateLinkFormProps) {
   };
 
   const upgradeOffer = useUpgradeOffer();
-  const [safetyRejection, setSafetyRejection] = useState<SafetyRejection | null>(null);
+  const [safetyRejection, setSafetyRejection] = useState<SafetyRejection | null>(
+    intentSafetyRejection,
+  );
   const formUpdateMutation = api.link.create.useMutation({
     onSuccess: async (created) => {
       await revalidateHomepage();

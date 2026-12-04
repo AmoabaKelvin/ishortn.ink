@@ -7,7 +7,10 @@
 // arrives on an auth page (older links) into the same cookie with a 307. The auth
 // pages read it for the post-auth redirect, and middleware clears it when that
 // redirect lands. Most intents open the link editor; the QR code tracker's open
-// the QR code creator instead, marked by a prefix on the stored value.
+// the QR code creator instead, marked by a prefix on the stored value. The
+// link editor landing carries `from=intent`, so a new account's link is created
+// on arrival (only there: `?url=` from a signed-in tool CTA or the extension
+// opens the editor as before).
 // Edge-safe: imported by src/middleware.ts.
 
 import type { NextResponse } from "next/server";
@@ -37,6 +40,9 @@ const INTENT_LANDINGS = {
 // No URL starts with a letter pair and a space, so a plain intent can't be
 // mistaken for a QR one.
 const QR_INTENT_PREFIX = "qr ";
+// Marks the post-auth link editor landing, so the page creates the link on arrival.
+const AUTO_CREATE_PARAM = "from";
+const AUTO_CREATE_VALUE = "intent";
 // A path on this origin: one leading slash, not followed by another slash or a
 // backslash (browsers read `//x` and `/\x` as another host).
 const SAME_ORIGIN_PATH = /^\/(?![/\\])/;
@@ -155,6 +161,19 @@ export function getPostAuthUrl({
   const returnPath = toSameOriginPath(redirectUrl, appUrl);
   if (returnPath) return returnPath;
   const pending = readShortenIntent(intent);
-  if (pending) return `${INTENT_LANDINGS[pending.target]}?url=${encodeURIComponent(pending.url)}`;
-  return "/dashboard";
+  if (!pending) return "/dashboard";
+  const landing = `${INTENT_LANDINGS[pending.target]}?url=${encodeURIComponent(pending.url)}`;
+  return pending.target === "link"
+    ? `${landing}&${AUTO_CREATE_PARAM}=${AUTO_CREATE_VALUE}`
+    : landing;
+}
+
+/**
+ * The URL to create a link for on arrival: set only on the post-auth link editor landing
+ * (`getPostAuthUrl`), never on a plain `?url=`. Whether the account gets the link or the editor
+ * is the server's call (`link.createFromIntent`).
+ */
+export function readAutoCreateIntent(searchParams: URLSearchParams): string | null {
+  if (searchParams.get(AUTO_CREATE_PARAM) !== AUTO_CREATE_VALUE) return null;
+  return searchParams.get("url")?.trim() || null;
 }

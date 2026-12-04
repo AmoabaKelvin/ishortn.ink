@@ -22,7 +22,10 @@ export function safetyRejectionOutcome(data: CreateErrorData): SafetyRejectionOu
 }
 
 /** `link_create_failed` for the create funnel: where the request died, never the URL or host. */
-export function trackLinkCreateFailed(source: "editor" | "quick" | "qr", data: CreateErrorData) {
+export function trackLinkCreateFailed(
+  source: "editor" | "quick" | "qr" | "intent",
+  data: CreateErrorData,
+) {
   const outcome = data?.safetyOutcome ?? null;
   trackEvent(POSTHOG_EVENTS.LINK_CREATE_FAILED, {
     source,
