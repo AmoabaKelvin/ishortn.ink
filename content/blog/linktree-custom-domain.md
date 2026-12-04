@@ -1,7 +1,7 @@
 ---
 title: "Linktree Custom Domain: Can You Use Your Own Domain? (And What to Use Instead)"
-seoTitle: "Linktree Custom Domain: Can You Use Your Own?"
-description: "Linktree doesn't support custom domains on any plan. Why that matters, the workarounds people try, and how to put a tracked bio page on your own domain."
+seoTitle: "Linktree Custom Domain: Not Supported. What Works"
+description: "Linktree has no custom domain option on any plan, and forwarding your domain still shows linktr.ee. How to put a tracked bio page on your own domain."
 date: "2026-11-23"
 updated: "2026-11-30"
 author: "Kelvin Amoaba"
@@ -9,9 +9,9 @@ tags: ["link in bio", "linktree", "custom domain", "branding", "guide"]
 published: true
 ---
 
-You bought yourname.com, or you already have a business domain, and you want your link-in-bio page to live there instead of on linktr.ee. So you open Linktree's settings looking for a custom domain option, and there isn't one.
+No, you can't use a custom domain with Linktree. Its help center says it directly: ["Linktree doesn't support custom domains."](https://linktr.ee/help/articles/6571689) No plan includes it, including the most expensive one.
 
-You haven't missed it. Linktree's own help center says it directly: ["Linktree doesn't support custom domains."](https://linktr.ee/help/articles/6571689) No plan includes it, including the most expensive one.
+So if you bought yourname.com, or already have a business domain, and want your link-in-bio page to live there instead of on linktr.ee, you need either a workaround or a different tool. The usual workaround is forwarding the domain to linktr.ee, but visitors then see the address change to linktr.ee as the page loads.
 
 This post covers why a custom domain on your bio page is worth having, the workarounds people try with Linktree and where they fall short, and how to set up a bio page on your own domain. We make iShortn, which does this on its Pro plan. We'll also say where Linktree is still the better choice.
 
