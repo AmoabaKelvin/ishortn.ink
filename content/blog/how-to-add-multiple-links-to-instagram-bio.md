@@ -1,7 +1,7 @@
 ---
 title: "How to Add Multiple Links to Your Instagram Bio (2026)"
-seoTitle: "How to Add Multiple Links to Your Instagram Bio"
-description: "Instagram lets you add up to 5 links to your bio for free, or 20 with a paid Meta One plan. How to add them, and what to use when you need more links or want to see which ones get tapped."
+seoTitle: "How Many Links Can You Add to Your Instagram Bio?"
+description: "Instagram lets you add 5 links to your bio for free, or 20 with a paid Meta One plan. How to add them, and how to see which ones people tap."
 date: "2026-11-28"
 updated: "2026-11-29"
 author: "Kelvin Amoaba"
