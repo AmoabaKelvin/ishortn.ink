@@ -7,6 +7,7 @@ import mysql from "mysql2/promise";
 import * as schema from "@/server/db/schema";
 
 import {
+  askAcquisitionAfterFirstLink,
   dismissAcquisition,
   getAcquisitionPrompt,
   submitAcquisition,
@@ -171,33 +172,44 @@ describe.skipIf(!testDatabaseUrl)("audience feedback acquisition service (MySQL)
     expect((await getAcquisitionPrompt(ctxFor(OLD_FREE))).showOnDashboard).toBe(false);
   });
 
-  test.each([PAID, FREE])(
-    "Not now hides the card for 14 days and twice ends it (%s)",
-    async (userId) => {
-      if (userId === FREE) await createLink(FREE);
-      expect((await getAcquisitionPrompt(ctxFor(userId))).showOnDashboard).toBe(true);
+  test.each([PAID, FREE])("one dismissal ends the dashboard card (%s)", async (userId) => {
+    if (userId === FREE) await createLink(FREE);
+    expect((await getAcquisitionPrompt(ctxFor(userId))).showOnDashboard).toBe(true);
 
-      const firstDismissal = new Date(Date.now() - 15 * DAY_MS);
-      await dismissAcquisition(ctxFor(userId), new Date());
-      expect((await getAcquisitionPrompt(ctxFor(userId))).showOnDashboard).toBe(false);
+    await dismissAcquisition(ctxFor(userId), new Date(Date.now() - 60 * DAY_MS));
+    const row = await feedbackRow(userId);
+    expect(row?.acquisitionDismissCount).toBe(1);
+    expect(row?.acquisitionDismissedAt).toBeInstanceOf(Date);
+    // The full survey's own dismissal state is separate.
+    expect(row?.dismissCount).toBe(0);
+    expect(row?.dismissedAt).toBeNull();
+    expect((await getAcquisitionPrompt(ctxFor(userId))).showOnDashboard).toBe(false);
+  });
 
-      // Move the first dismissal back past the cooldown: the card comes back once.
-      await db
-        .update(schema.audienceFeedback)
-        .set({ acquisitionDismissedAt: firstDismissal })
-        .where(eq(schema.audienceFeedback.userId, userId));
-      expect((await getAcquisitionPrompt(ctxFor(userId))).showOnDashboard).toBe(true);
+  test("asks after the first link until answered", async () => {
+    expect(await askAcquisitionAfterFirstLink(ctxFor(FREE))).toBe(true);
+    // Accounts from before the dashboard cutoff are still asked on their first link.
+    expect(await askAcquisitionAfterFirstLink(ctxFor(OLD_FREE))).toBe(true);
 
-      await dismissAcquisition(ctxFor(userId), new Date());
-      const row = await feedbackRow(userId);
-      expect(row?.acquisitionDismissCount).toBe(2);
-      // The full survey's own dismissal state is separate.
-      expect(row?.dismissCount).toBe(0);
-      expect(row?.dismissedAt).toBeNull();
-      expect(await getAcquisitionPrompt(ctxFor(userId))).toMatchObject({
-        showOnDashboard: false,
-        showAfterCheckout: false,
-      });
-    },
-  );
+    await submitAcquisition(ctxFor(FREE), { acquisitionChannel: "friend_or_colleague" });
+    expect(await feedbackRow(FREE)).toMatchObject({
+      acquisitionChannel: "friend_or_colleague",
+      acquisitionDetail: null,
+      planSnapshot: "free",
+    });
+    expect(await askAcquisitionAfterFirstLink(ctxFor(FREE))).toBe(false);
+    await createLink(FREE);
+    expect((await getAcquisitionPrompt(ctxFor(FREE))).showOnDashboard).toBe(false);
+  });
+
+  test("a dismissal after the first link ends every free prompt", async () => {
+    await dismissAcquisition(ctxFor(FREE));
+    expect(await feedbackRow(FREE)).toMatchObject({
+      acquisitionChannel: null,
+      acquisitionDismissCount: 1,
+    });
+    expect(await askAcquisitionAfterFirstLink(ctxFor(FREE))).toBe(false);
+    await createLink(FREE);
+    expect((await getAcquisitionPrompt(ctxFor(FREE))).showOnDashboard).toBe(false);
+  });
 });

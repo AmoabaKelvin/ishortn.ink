@@ -22,7 +22,7 @@ import { api } from "@/trpc/react";
 import type { Plan } from "@/lib/billing/plans";
 import type { SubmitAcquisitionInput } from "@/server/api/routers/audience-feedback/audience-feedback.input";
 
-export type AcquisitionPromptSource = "checkout" | "dashboard";
+export type AcquisitionPromptSource = "checkout" | "dashboard" | "first_link";
 
 type AcquisitionFormProps = {
   source: AcquisitionPromptSource;

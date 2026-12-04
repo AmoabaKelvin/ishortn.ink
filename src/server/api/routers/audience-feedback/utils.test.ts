@@ -3,10 +3,10 @@ import { describe, expect, test } from "bun:test";
 import { submitAcquisitionInput } from "./audience-feedback.input";
 import {
   ACQUISITION_PROMPT_CHECKOUT_QUIET_MS,
-  ACQUISITION_PROMPT_COOLDOWN_MS,
   ACQUISITION_PROMPT_FREE_SINCE,
   acquisitionAnswerValues,
   acquisitionPromptState,
+  shouldAskAfterFirstLink,
 } from "./utils";
 
 const NOW = new Date("2026-11-22T12:00:00Z");
@@ -92,20 +92,13 @@ describe("acquisitionPromptState", () => {
     ).toBe(false);
   });
 
-  test("applies the cooldown, the dismissal cap and answers to free accounts", () => {
-    const dismissed = (msAgo: number, count: number) => ({
+  test("stops for free accounts after one dismissal or an answer", () => {
+    const dismissed = {
       ...emptyRow,
-      acquisitionDismissedAt: new Date(NOW.getTime() - msAgo),
-      acquisitionDismissCount: count,
-    });
-    expect(acquisitionPromptState(NEW_FREE, dismissed(DAY_MS, 1), NOW).showOnDashboard).toBe(false);
-    expect(
-      acquisitionPromptState(NEW_FREE, dismissed(ACQUISITION_PROMPT_COOLDOWN_MS, 1), NOW)
-        .showOnDashboard,
-    ).toBe(true);
-    expect(acquisitionPromptState(NEW_FREE, dismissed(60 * DAY_MS, 2), NOW).showOnDashboard).toBe(
-      false,
-    );
+      acquisitionDismissedAt: new Date(NOW.getTime() - 60 * DAY_MS),
+      acquisitionDismissCount: 1,
+    };
+    expect(acquisitionPromptState(NEW_FREE, dismissed, NOW).showOnDashboard).toBe(false);
     expect(
       acquisitionPromptState(NEW_FREE, { ...emptyRow, acquisitionAnsweredAt: NOW }, NOW)
         .showOnDashboard,
@@ -136,22 +129,16 @@ describe("acquisitionPromptState", () => {
     expect(state.showAfterCheckout).toBe(false);
   });
 
-  test("hides the dashboard card for 14 days after one dismissal", () => {
-    const dismissed = (msAgo: number) => ({
+  test("never shows the dashboard card again after one dismissal", () => {
+    const dismissed = {
       ...emptyRow,
-      acquisitionDismissedAt: new Date(NOW.getTime() - msAgo),
+      acquisitionDismissedAt: new Date(NOW.getTime() - 60 * DAY_MS),
       acquisitionDismissCount: 1,
-    });
-
-    expect(acquisitionPromptState(PRO, dismissed(DAY_MS), NOW).showOnDashboard).toBe(false);
-    expect(acquisitionPromptState(PRO, dismissed(13 * DAY_MS), NOW).showOnDashboard).toBe(false);
-    expect(
-      acquisitionPromptState(PRO, dismissed(ACQUISITION_PROMPT_COOLDOWN_MS), NOW).showOnDashboard,
-    ).toBe(true);
-    expect(acquisitionPromptState(PRO, dismissed(30 * DAY_MS), NOW).showOnDashboard).toBe(true);
+    };
+    expect(acquisitionPromptState(PRO, dismissed, NOW).showOnDashboard).toBe(false);
   });
 
-  test("asks right after checkout even inside the cooldown", () => {
+  test("asks right after checkout after an earlier dashboard dismissal", () => {
     const row = {
       ...emptyRow,
       acquisitionDismissedAt: new Date(NOW.getTime() - 2 * DAY_MS),
@@ -190,6 +177,28 @@ describe("acquisitionPromptState", () => {
     const state = acquisitionPromptState(ULTRA, row, NOW);
     expect(state.showOnDashboard).toBe(false);
     expect(state.showAfterCheckout).toBe(false);
+  });
+});
+
+describe("shouldAskAfterFirstLink", () => {
+  test("asks when there is no row or an untouched one", () => {
+    expect(shouldAskAfterFirstLink(undefined)).toBe(true);
+    expect(shouldAskAfterFirstLink(null)).toBe(true);
+    expect(shouldAskAfterFirstLink(emptyRow)).toBe(true);
+  });
+
+  test("never asks once answered, here or in the full survey", () => {
+    expect(shouldAskAfterFirstLink({ ...emptyRow, acquisitionAnsweredAt: NOW })).toBe(false);
+    expect(shouldAskAfterFirstLink({ ...emptyRow, submittedAt: NOW })).toBe(false);
+  });
+
+  test("never asks once dismissed, however long ago", () => {
+    const dismissed = {
+      ...emptyRow,
+      acquisitionDismissedAt: new Date(NOW.getTime() - 365 * DAY_MS),
+      acquisitionDismissCount: 1,
+    };
+    expect(shouldAskAfterFirstLink(dismissed)).toBe(false);
   });
 });
 
