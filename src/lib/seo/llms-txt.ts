@@ -75,6 +75,7 @@ export function buildLlmsTxt({
 - [UTM builder](${SITE}/utm-builder)
 - [URL expander: see where a short link goes, with a Google Safe Browsing check](${SITE}/url-expander)
 - [Free link tracker: count clicks on any link by day, country, device and referrer](${SITE}/link-tracker)
+- [Free QR code tracker: count scans on a QR code by day, country and device](${SITE}/qr-code-tracker)
 - [Chrome extension](${SITE}/extension)
 - [Documentation](${SITE}/docs)
 - [Plans and limits](${SITE}/docs/plans)

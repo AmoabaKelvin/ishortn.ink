@@ -136,7 +136,21 @@ const qrFaqs = [
   },
   {
     q: "How do I track QR code scans?",
-    a: `Create a dynamic code in your iShortn dashboard. Every scan is recorded with its date, country, and device. Free includes a ${free.analyticsRangeLimitDays}-day analytics window and ${(free.eventsLimit ?? 0).toLocaleString()} tracked clicks a month.`,
+    a: `Create a dynamic code in your iShortn dashboard. Every scan is recorded with its date, country, and device. Free includes a ${free.analyticsRangeLimitDays}-day analytics window and ${(free.eventsLimit ?? 0).toLocaleString()} tracked clicks a month. Or start from the QR code tracker.`,
+    body: (
+      <>
+        Create a dynamic code in your iShortn dashboard. Every scan is recorded with its date,
+        country, and device. Free includes a {free.analyticsRangeLimitDays}-day analytics window and{" "}
+        {(free.eventsLimit ?? 0).toLocaleString()} tracked clicks a month. Or start from the{" "}
+        <Link
+          href="/qr-code-tracker"
+          className="font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-900"
+        >
+          QR code tracker
+        </Link>
+        .
+      </>
+    ),
   },
   {
     q: "Can I download the QR code as an SVG?",

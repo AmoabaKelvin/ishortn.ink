@@ -195,12 +195,12 @@ const trackerFaqs = [
   },
   {
     q: "Does it work for QR codes?",
-    a: `Yes. Make the short link into a dynamic QR code and each scan counts as a tracked click. The Free plan includes ${FREE_QR_CODE_LIMIT} dynamic QR codes.`,
+    a: `Yes. Make the short link into a dynamic QR code with the QR code tracker and each scan counts as a tracked click. The Free plan includes ${FREE_QR_CODE_LIMIT} dynamic QR codes.`,
     body: (
       <>
-        Yes. Make the short link into a{" "}
-        <Link href="/qr-code-generator" className={inlineLink}>
-          dynamic QR code
+        Yes. Make the short link into a dynamic QR code with the{" "}
+        <Link href="/qr-code-tracker" className={inlineLink}>
+          QR code tracker
         </Link>{" "}
         and each scan counts as a tracked click. The Free plan includes {FREE_QR_CODE_LIMIT} dynamic
         QR codes.
@@ -372,9 +372,12 @@ export default function LinkTrackerPage() {
             Past your monthly allowance, links keep redirecting. New clicks just aren&apos;t
             recorded until the allowance resets on the 1st. You get an email at 80%, 90% and 100%.
           </p>
-          <div className="mt-6">
+          <div className="mt-6 flex flex-wrap gap-3">
             <ButtonLink variant="soft" href="/pricing">
               Compare plans
+            </ButtonLink>
+            <ButtonLink variant="soft" href="/qr-code-tracker">
+              QR code tracker
             </ButtonLink>
           </div>
         </div>

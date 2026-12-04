@@ -10,6 +10,7 @@ import {
   extractShortenIntent,
   getPostAuthUrl,
   isShortenIntentLanding,
+  readShortenIntent,
   serializeShortenIntentCookie,
 } from "./shorten-intent";
 
@@ -108,6 +109,12 @@ describe("getPostAuthUrl", () => {
     );
   });
 
+  test("sends a QR code intent to the QR code creator, prefilled", () => {
+    expect(getPostAuthUrl({ ...noRedirect, next: undefined, intent: `qr ${tagged}` })).toBe(
+      `/dashboard/qrcodes/create?url=${encodeURIComponent(tagged)}`,
+    );
+  });
+
   test("returns a same-origin redirect_url as path, query and hash", () => {
     const withRedirect = (redirectUrl: string) =>
       getPostAuthUrl({ next: undefined, intent: undefined, redirectUrl, appUrl });
@@ -194,6 +201,25 @@ describe("serializeShortenIntentCookie", () => {
     expect(read(cookie)).toBe(tagged);
   });
 
+  test("marks a QR code intent and reads both kinds back", () => {
+    expect(readShortenIntent(read(serializeShortenIntentCookie(tagged, true, "qr")))).toEqual({
+      url: tagged,
+      target: "qr",
+    });
+    expect(readShortenIntent(read(serializeShortenIntentCookie(tagged, true)))).toEqual({
+      url: tagged,
+      target: "link",
+    });
+    expect(readShortenIntent("")).toBeNull();
+    expect(readShortenIntent(undefined)).toBeNull();
+  });
+
+  test("clears an earlier intent when a QR code intent has nothing storable", () => {
+    const cookie = serializeShortenIntentCookie("  ", true, "qr");
+    expect(cookie).toContain("Max-Age=0");
+    expect(read(cookie)).toBe("");
+  });
+
   test("omits Secure over http so local development still gets it", () => {
     expect(serializeShortenIntentCookie(tagged, false)).not.toContain("Secure");
   });
@@ -218,6 +244,15 @@ describe("clearing a used intent", () => {
       "https://ishortn.ink",
     );
     expect(isShortenIntentLanding(landing)).toBe(true);
+    const qrLanding = new URL(
+      getPostAuthUrl({ ...noRedirect, next: undefined, intent: `qr ${tagged}` }),
+      "https://ishortn.ink",
+    );
+    expect(qrLanding.pathname).toBe("/dashboard/qrcodes/create");
+    expect(isShortenIntentLanding(qrLanding)).toBe(true);
+    expect(isShortenIntentLanding(new URL("https://ishortn.ink/dashboard/qrcodes/create"))).toBe(
+      false,
+    );
     expect(isShortenIntentLanding(new URL("https://ishortn.ink/dashboard/link/new"))).toBe(false);
     expect(isShortenIntentLanding(new URL("https://ishortn.ink/dashboard?url=x"))).toBe(false);
   });

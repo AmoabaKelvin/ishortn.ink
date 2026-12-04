@@ -6,7 +6,8 @@
 // auth page loads without a redirect; middleware moves a `?url=` that still
 // arrives on an auth page (older links) into the same cookie with a 307. The auth
 // pages read it for the post-auth redirect, and middleware clears it when that
-// redirect lands.
+// redirect lands. Most intents open the link editor; the QR code tracker's open
+// the QR code creator instead, marked by a prefix on the stored value.
 // Edge-safe: imported by src/middleware.ts.
 
 import type { NextResponse } from "next/server";
@@ -28,7 +29,14 @@ export const SHORTEN_INTENT_COOKIE_OPTIONS = {
 } as const;
 
 const AUTH_PAGE = /^\/auth\/sign-(?:up|in)(?:\/|$)/;
-const LINK_EDITOR = "/dashboard/link/new";
+export type ShortenIntentTarget = "link" | "qr";
+const INTENT_LANDINGS = {
+  link: "/dashboard/link/new",
+  qr: "/dashboard/qrcodes/create",
+} satisfies Record<ShortenIntentTarget, string>;
+// No URL starts with a letter pair and a space, so a plain intent can't be
+// mistaken for a QR one.
+const QR_INTENT_PREFIX = "qr ";
 // A path on this origin: one leading slash, not followed by another slash or a
 // backslash (browsers read `//x` and `/\x` as another host).
 const SAME_ORIGIN_PATH = /^\/(?![/\\])/;
@@ -53,21 +61,40 @@ function toStorableIntent(value: string | null): string | null {
 /**
  * A `document.cookie` assignment that stores `value` as the shorten intent, or
  * clears any earlier one when there is nothing storable. Encoded the way
- * Next's `cookies()` decodes it.
+ * Next's `cookies()` decodes it. `target` is the page the post-auth redirect
+ * opens with the URL filled in.
  */
-export function serializeShortenIntentCookie(value: string | null, secure: boolean): string {
-  const intent = toStorableIntent(value);
+export function serializeShortenIntentCookie(
+  value: string | null,
+  secure: boolean,
+  target: ShortenIntentTarget = "link",
+): string {
+  const url = toStorableIntent(value);
+  const intent = url && target === "qr" ? `${QR_INTENT_PREFIX}${url}` : url;
   const maxAge = intent ? SHORTEN_INTENT_COOKIE_OPTIONS.maxAge : 0;
   return `${SHORTEN_INTENT_COOKIE}=${encodeURIComponent(intent ?? "")}; Path=${SHORTEN_INTENT_COOKIE_OPTIONS.path}; Max-Age=${maxAge}; SameSite=Lax${secure ? "; Secure" : ""}`;
 }
 
+/** The stored intent cookie value as the URL to prefill and the page to open it on. */
+export function readShortenIntent(
+  value: string | undefined,
+): { url: string; target: ShortenIntentTarget } | null {
+  if (!value) return null;
+  if (value.startsWith(QR_INTENT_PREFIX)) {
+    const url = value.slice(QR_INTENT_PREFIX.length);
+    return url ? { url, target: "qr" } : null;
+  }
+  return { url: value, target: "link" };
+}
+
 /**
  * Whether this request is where an intent ends up: the post-auth redirect (or
- * the signed-in UTM builder CTA) opening the link editor with `?url=`. The
- * cookie's path keeps it off this request, so callers clear it unconditionally.
+ * a signed-in tool CTA) opening the link editor or QR code creator with
+ * `?url=`. The cookie's path keeps it off this request, so callers clear it
+ * unconditionally.
  */
 export function isShortenIntentLanding(url: URL): boolean {
-  return url.pathname === LINK_EDITOR && url.searchParams.has("url");
+  return Object.values(INTENT_LANDINGS).includes(url.pathname) && url.searchParams.has("url");
 }
 
 /** Expires the intent cookie; the path must match the one it was set with. */
@@ -127,6 +154,7 @@ export function getPostAuthUrl({
   // where `next` is gone.
   const returnPath = toSameOriginPath(redirectUrl, appUrl);
   if (returnPath) return returnPath;
-  if (intent) return `${LINK_EDITOR}?url=${encodeURIComponent(intent)}`;
+  const pending = readShortenIntent(intent);
+  if (pending) return `${INTENT_LANDINGS[pending.target]}?url=${encodeURIComponent(pending.url)}`;
   return "/dashboard";
 }
