@@ -15,6 +15,10 @@
 </p>
 
 <p align="center">
+  Try it: hosted version at <a href="https://ishortn.ink">https://ishortn.ink</a> (free plan), or the no-account QR code generator at <a href="https://ishortn.ink/qr-code-generator/logo">https://ishortn.ink/qr-code-generator/logo</a>
+</p>
+
+<p align="center">
   <a href="https://github.com/AmoabaKelvin/ishortn.ink/blob/main/LICENSE">
     <img src="https://img.shields.io/github/license/AmoabaKelvin/ishortn.ink" alt="License" />
   </a>
@@ -44,7 +48,7 @@
 
 ## About
 
-iShortn is an open-source URL shortener and link intelligence platform. It turns long URLs into short, branded links and gives you deep insight into every click — country, city, device, referrer, and hour-by-hour trends — without shipping third-party cookies or chasing visitors across the web.
+iShortn is an open-source (MIT) link shortener with custom domains, editable QR codes, bio pages and click analytics.
 
 Use it for marketing campaigns, product onboarding, event tracking, newsletter links, QR codes on printed material, or as a self-hosted alternative to proprietary shorteners.
 
@@ -59,28 +63,59 @@ Use it for marketing campaigns, product onboarding, event tracking, newsletter l
 - One-click deactivation
 - Folders to organise links
 - UTM builder and reusable templates
-- QR code generation with logo overlay
 - Bulk CSV import and export
 - Full REST API for links
+
+### QR codes
+
+- Dynamic QR codes you can edit after printing, with logo overlay
+- Static Wi-Fi, email, SMS, phone and text codes
+- Hosted contact-card codes that stay editable
+- One QR code for several links (opens a bio page)
+- Bulk QR codes from a CSV import, downloaded as a ZIP of SVG and PNG files
+- Print-ready PDF at an exact size
+- Broken-destination checks for QR code links, with an alert email
+
+### Bio pages
+
+- Link-in-bio pages with tracked link blocks
+- Import from a Linktree page: title, photo, social icons and links, with a tracked short link for each link
 
 ### Analytics
 
 - Total clicks and unique visitors
+- Human clicks (browsers and apps) shown apart from scripts and bots
 - Country, region, and city breakdowns
 - Device, OS, and browser stats
-- Referrer and source tracking
+- Referrer and source tracking, with in-app browsers (Instagram, TikTok) and QR scans credited to the right source
 - Time-series click charts
 - Per-link dashboards
+- Shareable read-only stats pages
+- Scheduled email reports
 - Privacy-friendly tracking (no third-party cookies)
+
+### Integrations
+
+- Remote MCP server at `/mcp` (MCP Registry: `ink.ishortn/mcp`), using the same API keys as the REST API
+- Signed webhooks (HMAC-SHA256 over timestamp and body, retried for 24 hours)
+- Browser extension for Chrome and Edge
+
+### Free tools (no account needed)
+
+- [QR code generator with logo](https://ishortn.ink/qr-code-generator/logo)
+- [Bulk QR code generator](https://ishortn.ink/qr-code-generator/bulk) (up to 500 codes)
+- [URL expander](https://ishortn.ink/url-expander)
+- [UTM builder](https://ishortn.ink/utm-builder)
 
 ### Platform
 
 - Authenticated workspaces via Clerk
+- Team workspaces with team API keys
 - Subscription billing with Lemon Squeezy
 - Transactional email via Resend and React Email
 - S3-compatible object storage via Cloudflare R2
 - Dark and light themes
-- Built-in safe-browsing checks for submitted URLs
+- Safety checks on new links; live links re-checked against phishing feeds and Google Safe Browsing every 6 hours, and refused links can be sent for manual review
 
 ## Screenshots
 
