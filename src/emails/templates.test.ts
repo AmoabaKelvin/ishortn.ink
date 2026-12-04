@@ -228,7 +228,7 @@ describe("promo paused notice", () => {
     expect(html).toContain("<!-- -->1,284 clicks<!-- --> reached your links");
     expect(html).toContain("Pro includes 10,000 tracked clicks a month");
     expect(html).toContain(
-      "Black Friday: Pro is 20% off your first year until Tuesday 1 December.",
+      "Launch week: Pro is 20% off your first year until Wednesday 9 December.",
     );
     expect(html).toContain("Upgrade to Pro");
     expect(html).toContain('href="https://ishortn.ink/e-paused-pro"');
@@ -255,7 +255,7 @@ describe("promo paused notice", () => {
     );
 
     expect(html).toContain("Ultra has no monthly limit on tracked clicks");
-    expect(html).toContain("Black Friday: Ultra is 20% off your first year");
+    expect(html).toContain("Launch week: Ultra is 20% off your first year");
     expect(html).toContain("Upgrade to Ultra");
     expect(html).toContain('href="https://ishortn.ink/e-paused-ultra"');
     expect(html).not.toContain("Pro includes");
@@ -728,11 +728,11 @@ describe("upgrade nudge", () => {
   test("shows the promo line only inside the promo window", async () => {
     const at = (iso: string) => plain(upgradeNudgeEmailProps("user_1", content, new Date(iso)));
 
-    expect(await at("2026-11-26T12:00:00Z")).toContain(
-      "Black Friday: Pro is 20% off your first year until Tuesday 1 December. The discount is applied at checkout.",
+    expect(await at("2026-12-09T12:00:00Z")).toContain(
+      "Launch week: Pro is 20% off your first year until Wednesday 9 December. The discount is applied at checkout.",
     );
-    expect(await at("2026-11-23T12:00:00Z")).not.toContain("Black Friday");
-    expect(await at("2026-12-02T00:00:00Z")).not.toContain("Black Friday");
+    expect(await at("2026-12-08T07:00:00Z")).not.toContain("Launch week");
+    expect(await at("2026-12-10T08:00:00Z")).not.toContain("Launch week");
   });
 
   test("the CTA is the tracked link for its angle, and the footer unsubscribes", async () => {

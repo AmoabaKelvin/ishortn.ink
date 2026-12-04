@@ -53,7 +53,7 @@ describe("notifyPlanLimit", () => {
 
     const shown = toast.getHistory().at(-1);
     expect(shown && "description" in shown ? shown.description : null).toBe(
-      "Black Friday: Pro is 20% off your first year until Tuesday 1 December.",
+      "Launch week: Pro is 20% off your first year until Wednesday 9 December.",
     );
     const location = { href: "" };
     Object.defineProperty(globalThis, "window", { value: { location }, configurable: true });
@@ -66,15 +66,21 @@ describe("notifyPlanLimit", () => {
     spy.mockRestore();
 
     expect(new URL(location.href, "https://ishortn.ink").searchParams.get("utm_campaign")).toBe(
-      "bfcm2026",
+      "producthunt_2026_12",
     );
     expect(calls).toEqual([
       [
         events.POSTHOG_EVENTS.PLAN_LIMIT_REACHED,
         { source: "link_create", limit_key: "monthly_links" },
       ],
-      [events.POSTHOG_EVENTS.UPGRADE_PROMPT_SHOWN, { source: "link_create", promo: "BFCM20" }],
-      [events.POSTHOG_EVENTS.UPGRADE_PROMPT_CLICKED, { source: "link_create", promo: "BFCM20" }],
+      [
+        events.POSTHOG_EVENTS.UPGRADE_PROMPT_SHOWN,
+        { source: "link_create", promo: "PRODUCTHUNT20" },
+      ],
+      [
+        events.POSTHOG_EVENTS.UPGRADE_PROMPT_CLICKED,
+        { source: "link_create", promo: "PRODUCTHUNT20" },
+      ],
     ]);
   });
 

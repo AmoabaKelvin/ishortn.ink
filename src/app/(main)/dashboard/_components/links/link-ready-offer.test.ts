@@ -4,7 +4,7 @@ import { buildUpgradeUrl, getUpgradeReason } from "@/lib/billing/upgrade";
 
 import { FIRST_LINK_OWN_DOMAIN_SOURCE, ownDomainOffer } from "./link-ready-offer";
 
-const inPromo = new Date("2026-11-27T10:00:00Z");
+const inPromo = new Date("2026-12-09T10:00:00Z");
 const outOfPromo = new Date("2026-12-05T10:00:00Z");
 const free = {
   plan: "free" as const,
@@ -27,9 +27,9 @@ describe("ownDomainOffer", () => {
   test("states the first-year promo price while the promo runs", () => {
     const offer = ownDomainOffer({ subscription: company, isFirstLink: true, now: inPromo });
     expect(offer?.detail).toBe(
-      "Custom domains are on Pro: $64 for your first year (Black Friday, 20% off), then $80/year.",
+      "Custom domains are on Pro: $64 for your first year (Launch week, 20% off), then $80/year.",
     );
-    expect(offer?.promo?.code).toBe("BFCM20");
+    expect(offer?.promo?.code).toBe("PRODUCTHUNT20");
   });
 
   test("is hidden after the first link and for free-mail addresses", () => {

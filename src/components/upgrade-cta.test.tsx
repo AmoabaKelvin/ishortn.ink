@@ -192,7 +192,7 @@ describe("limit-moment prompts", () => {
     const html = free(<ApiProGate />, ACTIVE_PROMO);
     expect(text(html)).toContain("Pro is $64 first year and includes the REST API.");
     expect(hrefs(html)[0]).toBe(
-      `${checkout("api_access")}&utm_source=app&utm_medium=upgrade_prompt&utm_campaign=bfcm2026&utm_content=api_access`,
+      `${checkout("api_access")}&utm_source=app&utm_medium=upgrade_prompt&utm_campaign=producthunt_2026_12&utm_content=api_access`,
     );
   });
 });
@@ -200,10 +200,10 @@ describe("limit-moment prompts", () => {
 describe("promo offer in upgrade prompts", () => {
   const withPromo = (node: ReactNode) =>
     render(<UpgradeOfferProvider promo={ACTIVE_PROMO}>{node}</UpgradeOfferProvider>);
-  const utm = "&utm_source=app&utm_medium=upgrade_prompt&utm_campaign=bfcm2026";
-  const offerTitle = "Black Friday: 20% off Pro";
-  const offerPrice = "$5.33/mo for your first year, billed yearly. Ends Tue 1 Dec.";
-  const offerLine = "Black Friday: Pro is 20% off your first year until Tuesday 1 December.";
+  const utm = "&utm_source=app&utm_medium=upgrade_prompt&utm_campaign=producthunt_2026_12";
+  const offerTitle = "Launch week: 20% off Pro";
+  const offerPrice = "$5.33/mo for your first year, billed yearly. Ends Wed 9 Dec.";
+  const offerLine = "Launch week: Pro is 20% off your first year until Wednesday 9 December.";
 
   const freeSidebar = (monthlyLinkCount: number) => (
     <SidebarStats

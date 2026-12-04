@@ -11,12 +11,12 @@ export type Promo = {
 };
 
 export const ACTIVE_PROMO: Promo = {
-  code: "BFCM20",
+  code: "PRODUCTHUNT20",
   percentOff: 20,
-  startsAt: "2026-11-25T00:00:00Z",
-  endsAt: "2026-12-01T23:59:59Z",
-  label: "Black Friday",
-  utmCampaign: "bfcm2026",
+  startsAt: "2026-12-08T08:00:00Z",
+  endsAt: "2026-12-10T07:59:59Z",
+  label: "Launch week",
+  utmCampaign: "producthunt_2026_12",
 };
 
 /** A promo that discounts the first year of a subscription (first-year-discount.ts). */
@@ -94,15 +94,24 @@ export function formatDayMonth(date: Date): string {
   return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`;
 }
 
-/** "Tuesday 1 December", in UTC. */
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// A window can end partway through a UTC day (07:59:59Z is 23:59:59 Pacific). Naming that day
+// would promise hours the offer doesn't cover, so the end reads as the last full UTC day instead.
+function lastFullDay(endsAt: string): Date {
+  const end = Date.parse(endsAt) + 1000;
+  return new Date(end - (end % DAY_MS) - DAY_MS);
+}
+
+/** "Tuesday 1 December": the last full UTC day of a promo ending at `iso`. */
 export function formatPromoEnd(iso: string): string {
-  const date = new Date(iso);
+  const date = lastFullDay(iso);
   return `${WEEKDAYS[date.getUTCDay()]} ${formatDayMonth(date)}`;
 }
 
-/** "Tue 1 Dec", in UTC, for tight spaces like the sidebar. */
+/** "Tue 1 Dec", like formatPromoEnd, for tight spaces like the sidebar. */
 export function formatPromoEndShort(iso: string): string {
-  const date = new Date(iso);
+  const date = lastFullDay(iso);
   return `${WEEKDAYS[date.getUTCDay()]!.slice(0, 3)} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]!.slice(0, 3)}`;
 }
 

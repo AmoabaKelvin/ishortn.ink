@@ -66,25 +66,25 @@ describe("event usage alert email", () => {
 
   test("no promo line outside a promo", async () => {
     const { html } = await renderAlert("free", 100);
-    expect(html).not.toContain("Black Friday");
+    expect(html).not.toContain("Launch week");
   });
 
   test("a Free user inside the promo gets the offer", async () => {
     const { html, url } = await renderAlert("free", 90, ACTIVE_PROMO);
     expect(html).toContain(
-      "Black Friday: Pro is 20% off your first year until Tuesday 1 December.",
+      "Launch week: Pro is 20% off your first year until Wednesday 9 December.",
     );
     expect(url.searchParams.get("source")).toBe("events_email_90");
   });
 });
 
 describe("eventUsagePromo", () => {
-  const inside = new Date("2026-11-27T10:00:00Z");
+  const inside = new Date("2026-12-09T10:00:00Z");
 
   test("only Free accounts starting a new checkout get the promo, only inside the window", () => {
     expect(eventUsagePromo("free", "checkout", inside)).toBe(ACTIVE_PROMO);
-    expect(eventUsagePromo("free", "checkout", new Date("2026-11-24T10:00:00Z"))).toBeNull();
-    expect(eventUsagePromo("free", "checkout", new Date("2026-12-02T10:00:00Z"))).toBeNull();
+    expect(eventUsagePromo("free", "checkout", new Date("2026-12-08T07:00:00Z"))).toBeNull();
+    expect(eventUsagePromo("free", "checkout", new Date("2026-12-10T10:00:00Z"))).toBeNull();
     expect(eventUsagePromo("free", "resume", inside)).toBeNull();
     expect(eventUsagePromo("pro", "update", inside)).toBeNull();
   });

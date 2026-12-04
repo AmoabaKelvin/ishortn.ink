@@ -17,19 +17,20 @@ import {
 
 describe("getActivePromo", () => {
   test("is null before the window", () => {
-    expect(getActivePromo(new Date("2026-11-21T12:00:00Z"))).toBeNull();
-    expect(getActivePromo(new Date("2026-11-24T23:59:59.999Z"))).toBeNull();
+    expect(getActivePromo(new Date("2026-12-04T12:00:00Z"))).toBeNull();
+    expect(getActivePromo(new Date("2026-12-08T07:59:59Z"))).toBeNull();
+    expect(getActivePromo(new Date("2026-12-08T07:59:59.999Z"))).toBeNull();
   });
 
   test("returns the promo inside the window, including both boundaries", () => {
-    expect(getActivePromo(new Date("2026-11-25T00:00:00Z"))).toBe(ACTIVE_PROMO);
-    expect(getActivePromo(new Date("2026-11-28T15:30:00Z"))).toBe(ACTIVE_PROMO);
-    expect(getActivePromo(new Date("2026-12-01T23:59:59Z"))).toBe(ACTIVE_PROMO);
+    expect(getActivePromo(new Date("2026-12-08T08:00:00Z"))).toBe(ACTIVE_PROMO);
+    expect(getActivePromo(new Date("2026-12-09T15:30:00Z"))).toBe(ACTIVE_PROMO);
+    expect(getActivePromo(new Date("2026-12-10T07:59:59Z"))).toBe(ACTIVE_PROMO);
   });
 
   test("is null after the window", () => {
-    expect(getActivePromo(new Date("2026-12-01T23:59:59.001Z"))).toBeNull();
-    expect(getActivePromo(new Date("2026-12-02T00:00:00Z"))).toBeNull();
+    expect(getActivePromo(new Date("2026-12-10T07:59:59.001Z"))).toBeNull();
+    expect(getActivePromo(new Date("2026-12-10T08:00:00Z"))).toBeNull();
     expect(getActivePromo(new Date("2027-01-15T00:00:00Z"))).toBeNull();
   });
 });
@@ -86,9 +87,10 @@ describe("isLaunchStripActive", () => {
 
 describe("checkoutDiscountCode", () => {
   test("applies the code only inside the window", () => {
-    expect(checkoutDiscountCode(new Date("2026-11-26T09:00:00Z"))).toBe("BFCM20");
-    expect(checkoutDiscountCode(new Date("2026-11-24T09:00:00Z"))).toBeUndefined();
-    expect(checkoutDiscountCode(new Date("2026-12-02T09:00:00Z"))).toBeUndefined();
+    expect(checkoutDiscountCode(new Date("2026-12-08T08:00:00Z"))).toBe("PRODUCTHUNT20");
+    expect(checkoutDiscountCode(new Date("2026-12-10T07:59:59Z"))).toBe("PRODUCTHUNT20");
+    expect(checkoutDiscountCode(new Date("2026-12-08T07:59:59Z"))).toBeUndefined();
+    expect(checkoutDiscountCode(new Date("2026-12-10T08:00:00Z"))).toBeUndefined();
   });
 });
 
@@ -109,7 +111,7 @@ describe("promoPrice", () => {
 describe("promoBannerText", () => {
   test("names the end as a UTC date", () => {
     expect(promoBannerText(ACTIVE_PROMO)).toBe(
-      "Black Friday: 20% off your first year of Pro or Ultra. Applied at checkout, until Tuesday 1 December.",
+      "Launch week: 20% off your first year of Pro or Ultra. Applied at checkout, until Wednesday 9 December.",
     );
   });
 });
@@ -117,14 +119,24 @@ describe("promoBannerText", () => {
 describe("promoOfferLine", () => {
   test("names the plan, the discount and the last day", () => {
     expect(promoOfferLine(ACTIVE_PROMO, "Pro")).toBe(
-      "Black Friday: Pro is 20% off your first year until Tuesday 1 December.",
+      "Launch week: Pro is 20% off your first year until Wednesday 9 December.",
     );
   });
 });
 
 describe("formatPromoEnd", () => {
   test("long and short forms of the last day, in UTC", () => {
-    expect(formatPromoEnd(ACTIVE_PROMO.endsAt)).toBe("Tuesday 1 December");
-    expect(formatPromoEndShort(ACTIVE_PROMO.endsAt)).toBe("Tue 1 Dec");
+    expect(formatPromoEnd(ACTIVE_PROMO.endsAt)).toBe("Wednesday 9 December");
+    expect(formatPromoEndShort(ACTIVE_PROMO.endsAt)).toBe("Wed 9 Dec");
+  });
+
+  test("a window ending at the close of a UTC day names that day", () => {
+    expect(formatPromoEnd("2026-12-01T23:59:59Z")).toBe("Tuesday 1 December");
+    expect(formatPromoEndShort("2026-12-01T23:59:59Z")).toBe("Tue 1 Dec");
+  });
+
+  test("a window ending partway through a UTC day names the day before, its last full day", () => {
+    expect(formatPromoEnd("2026-12-10T07:59:59Z")).toBe("Wednesday 9 December");
+    expect(formatPromoEnd("2026-12-10T00:00:00Z")).toBe("Wednesday 9 December");
   });
 });
