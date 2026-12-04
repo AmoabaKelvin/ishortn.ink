@@ -10,6 +10,7 @@ import {
   extractShortenIntent,
   getPostAuthUrl,
   isShortenIntentLanding,
+  readAutoCreateIntent,
   readShortenIntent,
   serializeShortenIntentCookie,
 } from "./shorten-intent";
@@ -103,9 +104,9 @@ describe("getPostAuthUrl", () => {
     );
   });
 
-  test("sends a shorten intent to the link editor, prefilled", () => {
+  test("sends a shorten intent to the link editor, prefilled and marked for auto-create", () => {
     expect(getPostAuthUrl({ ...noRedirect, next: undefined, intent: tagged })).toBe(
-      `/dashboard/link/new?url=${encodeURIComponent(tagged)}`,
+      `/dashboard/link/new?url=${encodeURIComponent(tagged)}&from=intent`,
     );
   });
 
@@ -234,6 +235,29 @@ describe("serializeShortenIntentCookie", () => {
       expect(cookie).toContain("Max-Age=0");
       expect(read(cookie)).toBe("");
     }
+  });
+});
+
+describe("readAutoCreateIntent", () => {
+  const params = (path: string) => new URL(path, "https://ishortn.ink").searchParams;
+
+  test("reads the URL from the post-auth link landing", () => {
+    const landing = getPostAuthUrl({ ...noRedirect, next: undefined, intent: tagged });
+    expect(readAutoCreateIntent(params(landing))).toBe(tagged);
+  });
+
+  test("ignores a plain ?url= (tool CTAs, extension, campaign pages)", () => {
+    expect(
+      readAutoCreateIntent(params(`/dashboard/link/new?url=${encodeURIComponent(tagged)}`)),
+    ).toBe(null);
+    expect(readAutoCreateIntent(params("/dashboard/link/new?url=x&from=extension"))).toBe(null);
+  });
+
+  test("ignores the QR intent landing and a marker without a URL", () => {
+    const qrLanding = getPostAuthUrl({ ...noRedirect, next: undefined, intent: `qr ${tagged}` });
+    expect(readAutoCreateIntent(params(qrLanding))).toBe(null);
+    expect(readAutoCreateIntent(params("/dashboard/link/new?from=intent"))).toBe(null);
+    expect(readAutoCreateIntent(params("/dashboard/link/new?url=%20&from=intent"))).toBe(null);
   });
 });
 

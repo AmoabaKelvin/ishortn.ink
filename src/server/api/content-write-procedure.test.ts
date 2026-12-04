@@ -22,6 +22,7 @@ const WRITE_PATHS = [
   "link.create",
   "link.update",
   "link.quickShorten",
+  "link.createFromIntent",
   "link.toggleLinkStatus",
   "link.changeLinkPassword",
   "link.bulkUpload",

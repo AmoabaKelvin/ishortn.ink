@@ -55,9 +55,11 @@ type LinkReadyDialogProps = {
   link: CreatedLink | null;
   onDone: () => void;
   onCreateAnother: () => void;
+  /** Where "Edit link" opens this link's editor; replaces "Create another link" when set. */
+  editHref?: string;
 };
 
-export function LinkReadyDialog({ link, onDone, onCreateAnother }: LinkReadyDialogProps) {
+export function LinkReadyDialog({ link, onDone, onCreateAnother, editHref }: LinkReadyDialogProps) {
   const [copied, setCopied] = useState(false);
   // Keep the last link rendered while the dialog animates out after `link` becomes null.
   const [shownLink, setShownLink] = useState(link);
@@ -354,14 +356,22 @@ export function LinkReadyDialog({ link, onDone, onCreateAnother }: LinkReadyDial
         )}
 
         <DialogFooter>
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={close(onCreateAnother)}
-            className="h-10 text-[13px] sm:h-9"
-          >
-            Create another link
-          </Button>
+          {editHref ? (
+            <Button asChild variant="ghost" className="h-10 text-[13px] sm:h-9">
+              <Link href={editHref} onClick={close(() => {})}>
+                Edit link
+              </Link>
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={close(onCreateAnother)}
+              className="h-10 text-[13px] sm:h-9"
+            >
+              Create another link
+            </Button>
+          )}
           <Button
             type="button"
             variant="outline"
