@@ -55,7 +55,7 @@ Across the whole sample, 44% of clicks were on a phone or tablet. We'd be carefu
 ## What to do with this
 
 1. **Wait a week before you judge a link.** Day-one clicks were 16% of six-month clicks in our data, so a 24-hour check shows a small part of the result. Compare campaigns at the same age, such as 7 or 30 days after launch, and give printed or saved links a month.
-2. **Never delete or repoint an old link without checking its clicks.** Six in ten links were still being clicked after three months. If a campaign has ended, send the link to a useful page instead of a dead one.
+2. **Never delete or repoint an old link without checking its clicks.** Six in ten links were still being clicked after three months. If a campaign has ended, send the link to a useful page instead of a dead one. Short links rarely expire on their own; [do short links expire?](/blog/do-short-links-expire) covers the ways they do stop working.
 3. **Look past the total.** Check the [location and device breakdown](/blog/how-to-track-link-clicks) to see where and on what a link's clicks happen before you report the number.
 4. **Use one link per placement.** A separate link for the newsletter, the bio and the flyer, each with its own [UTM tags](/blog/utm-naming-convention), lets you see which ones keep sending clicks after launch week.
 5. **Build the landing page for the device the channel sends.** Social traffic is mobile. Website referrals are often desktop.
