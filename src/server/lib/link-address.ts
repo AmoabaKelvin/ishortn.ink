@@ -104,18 +104,20 @@ export async function recordAddressChange(
       ),
     );
 
+  // Link aliases can be longer than LinkPreviousAddress.alias and ReservedAlias.alias
+  // (still varchar(20) in production). INSERT IGNORE would store a truncated prefix,
+  // so the old address is not kept rather than kept wrong.
+  const previousAlias = normalizeAlias(from.alias);
+  const aliasTooLong = previousAlias.length > ADDRESS_ALIAS_MAX_LENGTH;
+  if (aliasTooLong) {
+    log.warn(
+      { linkId, domain: from.domain, aliasLength: previousAlias.length, movesDomain },
+      "old address not recorded: alias longer than the column",
+    );
+  }
+
   if (movesDomain) {
-    // Link aliases can be longer than this column (still varchar(20) in production).
-    // INSERT IGNORE would store a truncated prefix that then redirects here, so
-    // the old address is not kept rather than kept wrong.
-    const previousAlias = normalizeAlias(from.alias);
-    if (previousAlias.length > ADDRESS_ALIAS_MAX_LENGTH) {
-      log.warn(
-        { linkId, domain: from.domain, aliasLength: previousAlias.length },
-        "previous address not recorded: alias longer than the column",
-      );
-      return;
-    }
+    if (aliasTooLong) return;
     await tx
       .insert(linkPreviousAddress)
       .ignore()
