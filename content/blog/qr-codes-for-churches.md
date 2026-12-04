@@ -96,7 +96,7 @@ Five codes covers a bulletin code, a giving code, a visitor card code and a coup
 
 ## Seeing which codes people scan
 
-A dynamic code counts each scan and records the day, the approximate location (country and city, worked out from the IP address) and the device type. It doesn't record who scanned, and people don't need an account or have to sign in to anything.
+A dynamic code counts each scan and records the day, the approximate location (country and city, worked out from the IP address) and the device type. It doesn't record who scanned, and people don't need an account or have to sign in to anything. The free [QR code tracker](/qr-code-tracker) makes this kind of code from any page address.
 
 To compare placements, give each one its own code, for example one in the bulletin and one on the lobby poster, each pointing at the same page. After a few weeks you'll know which one people use. If the page is on your own website and you use Google Analytics, our guide to [tracking QR code scans](/blog/how-to-track-qr-code-scans) shows how to tag each code so the visits show up in your reports.
 

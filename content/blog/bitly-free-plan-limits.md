@@ -90,7 +90,7 @@ One honest caveat: on iShortn every QR code also uses a link from your monthly a
 
 ### If you need QR codes you can edit, with scan counts
 
-This is where Bitly Free is weakest. On iShortn Free you get 5 dynamic QR codes. You can change where each one points after it's printed, they don't expire, scans show in your analytics, and the code has no ad page in front of it. You can make one with the [free QR code generator](/qr-code-generator).
+This is where Bitly Free is weakest. On iShortn Free you get 5 dynamic QR codes. You can change where each one points after it's printed, they don't expire, scans show in your analytics, and the code has no ad page in front of it. You can make one with the free [QR code tracker](/qr-code-tracker). The [free QR code generator](/qr-code-generator) makes static codes, which can't be edited or counted.
 
 The trade-off is volume. Bitly lets you make 2 new QR codes every month, so after three months you'd have made 6 there. iShortn Free stops at 5 in total, and more needs Pro.
 

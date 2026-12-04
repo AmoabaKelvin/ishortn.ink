@@ -116,7 +116,7 @@ Glossy paper reflects light into the camera. If scans are patchy on the test pri
 
 ## Step 7: Track which flyers work
 
-Say you print 500 flyers, hand them out in five places, and a few people sign up. Which places worked? Without tracking you can't tell, so the next print run is a guess too.
+Say you print 500 flyers, hand them out in five places, and a few people sign up. Which places worked? Without tracking you can't tell, so the next print run is a guess too. The free [QR code tracker](/qr-code-tracker) makes a code that counts each scan by day, place and device.
 
 Use **one code per place or batch you want to compare**, for example:
 

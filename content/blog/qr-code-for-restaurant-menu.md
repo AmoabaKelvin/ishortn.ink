@@ -116,7 +116,7 @@ Every scan of a dynamic code is counted, so you can answer questions that used t
 - **When do people scan?** Scans over time show your busy periods.
 - **Which placement works?** Use separate codes for separate places: one for tables, one for the front window ("See our menu"), one on takeaway bags ("Order again"). Five free codes are enough for most cafes.
 
-The analytics show totals, time, location and device, not who scanned. For more on reading scan numbers and tagging menu links for Google Analytics, see [how to track QR code scans](/blog/how-to-track-qr-code-scans).
+The analytics show totals, time, location and device, not who scanned. For more on reading scan numbers and tagging menu links for Google Analytics, see [how to track QR code scans](/blog/how-to-track-qr-code-scans). To start from just the menu link, paste it into the free [QR code tracker](/qr-code-tracker).
 
 If you run several venues, or want a separate code for every table or delivery partner, you don't have to make them one by one. On Pro, import the menu links from a CSV, tick **Also create QR codes**, and download every code as a ZIP of SVG and PNG files, up to 100 at a time.
 
