@@ -9,8 +9,6 @@ import {
   serializePdf,
 } from "@/lib/qr-generator/pdf";
 
-import type { SignText } from "./utils";
-
 // An A5 portrait sign, laid out in millimetres from the top-left corner. Text is sized with
 // Helvetica's metrics, which Arial shares, so the PDF, the SVG preview and the PNG (drawn from the
 // SVG) break and fit the same way.
@@ -36,10 +34,15 @@ export type SignLayout = {
   lines: TextLine[];
 };
 
+/** A line under the code: a regular label followed by a bold value. Either may be empty. */
+export type SignText = { label: string; value: string };
+
 export type SignContent = {
   /** What the code encodes. */
   encoded: string;
   heading: string;
+  /** A regular-weight line between the heading and the code; the heading moves up to make room. */
+  subheading?: string;
   lines: SignText[];
   footer: string;
 };
@@ -62,7 +65,9 @@ const fitted = (parts: TextLine["parts"], baseline: number, maxPt: number): Text
 export const layoutSign = (content: SignContent): SignLayout => {
   const lines: TextLine[] = [];
   const heading = content.heading.trim();
-  if (heading) lines.push(fitted([{ text: heading, bold: true }], 30, 26));
+  const subheading = content.subheading?.trim();
+  if (heading) lines.push(fitted([{ text: heading, bold: true }], subheading ? 22 : 30, 26));
+  if (subheading) lines.push(fitted([{ text: subheading, bold: false }], 33, 18));
   content.lines.forEach((line, i) => {
     lines.push(
       fitted(
@@ -86,13 +91,15 @@ export const layoutSign = (content: SignContent): SignLayout => {
 /** Every printed string, for the PDF's standard-font check. */
 export const signTexts = (content: SignContent): string[] => [
   content.heading,
+  content.subheading ?? "",
   content.footer,
   ...content.lines.flatMap((line) => [line.label, line.value]),
 ];
 
 /**
  * Whether the PDF can print the sign: its standard fonts only cover Latin-1, and leaving a
- * character out of a network name or password would print the wrong one. The PNG covers the rest.
+ * character out of a network name, password or business name would print the wrong one. The PNG
+ * covers the rest.
  */
 export const canPrintPdf = (content: SignContent): boolean =>
   signTexts(content).every((text) => PDF_PRINTABLE_TEXT.test(text.normalize("NFC")));
@@ -185,4 +192,18 @@ export const signPdf = (layout: SignLayout): Uint8Array => {
   objects[5] = font("Helvetica");
   objects[6] = font("Helvetica-Bold");
   return serializePdf(objects);
+};
+
+/** Draws the sign's SVG on a canvas at 300 dpi. Browser only. */
+export const renderSignPng = async (svg: string): Promise<Blob> => {
+  const image = new Image();
+  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  await image.decode();
+  const canvas = document.createElement("canvas");
+  canvas.width = SIGN_PNG_SIZE.width;
+  canvas.height = SIGN_PNG_SIZE.height;
+  canvas.getContext("2d")?.drawImage(image, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+  if (!blob) throw new Error("Canvas export failed");
+  return blob;
 };

@@ -76,6 +76,7 @@ export function buildLlmsTxt({
 - [URL expander: see where a short link goes, with a Google Safe Browsing check](${SITE}/url-expander)
 - [Free link tracker: count clicks on any link by day, country, device and referrer](${SITE}/link-tracker)
 - [Free QR code tracker: count scans on a QR code by day, country and device](${SITE}/qr-code-tracker)
+- [Free Google review QR code: turn your review link into a QR code and printable sign, and count scans](${SITE}/google-review-qr-code)
 - [Free Instagram link shortener: tracked short links for an Instagram bio, Story link stickers and DMs](${SITE}/instagram-link-shortener)
 - [Free TikTok link shortener: a tracked short link for your TikTok bio and the TikToks you share](${SITE}/tiktok-link-shortener)
 - [Chrome extension](${SITE}/extension)

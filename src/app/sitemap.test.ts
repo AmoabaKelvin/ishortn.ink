@@ -88,6 +88,15 @@ describe("sitemap", () => {
     expect(entry?.lastModified).toBe("2026-12-04");
   });
 
+  it("lists the Google review QR code page", async () => {
+    const entry = (await entries()).find(
+      (e) => e.url === "https://ishortn.ink/google-review-qr-code",
+    );
+    expect(entry?.priority).toBe(0.9);
+    expect(entry?.changeFrequency).toBe("monthly");
+    expect(entry?.lastModified).toBe("2026-12-04");
+  });
+
   it("lists the Instagram link shortener", async () => {
     const entry = (await entries()).find(
       (e) => e.url === "https://ishortn.ink/instagram-link-shortener",

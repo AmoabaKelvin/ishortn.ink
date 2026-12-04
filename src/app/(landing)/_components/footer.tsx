@@ -20,6 +20,7 @@ const columns: { title: string; links: { label: string; href: string; lang?: str
       { label: "URL expander", href: "/url-expander" },
       { label: "Link tracker", href: "/link-tracker" },
       { label: "QR code tracker", href: "/qr-code-tracker" },
+      { label: "Google review QR code", href: "/google-review-qr-code" },
       { label: "Instagram link shortener", href: "/instagram-link-shortener" },
       { label: "TikTok link shortener", href: "/tiktok-link-shortener" },
       { label: "Chrome extension", href: "/extension" },

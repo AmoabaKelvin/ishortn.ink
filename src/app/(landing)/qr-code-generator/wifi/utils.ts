@@ -1,6 +1,7 @@
 import { Paths } from "@/lib/constants/app";
 import { encodeWifi, staticQrPayloadSchema } from "@/lib/qr-generator/payload";
 
+import type { SignText } from "./sign";
 import type { WifiSecurity } from "@/lib/qr-generator/payload";
 
 export type WifiFields = {
@@ -67,8 +68,6 @@ export const buildWifi = (fields: WifiFields): WifiResult => {
 export const SIGN_HEADING_DEFAULT = "Scan to join our Wi-Fi";
 export const SIGN_HEADING_MAX_LENGTH = 40;
 export const SIGN_FOOTER = "Made with ishortn.ink";
-
-export type SignText = { label: string; value: string };
 
 /** The text lines under the code on the printable sign. */
 export const signLines = (network: WifiNetwork, showPassword: boolean): SignText[] => {

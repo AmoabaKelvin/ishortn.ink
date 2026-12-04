@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { createHash } from "node:crypto";
 
 import {
   canPrintPdf,
@@ -23,6 +24,61 @@ const content: SignContent = {
   footer: "Made with ishortn.ink",
 };
 const pdfText = (bytes: Uint8Array) => new TextDecoder("latin1").decode(bytes);
+const sha256 = (data: string | Uint8Array) => createHash("sha256").update(data).digest("hex");
+
+const review: SignContent = {
+  encoded: "https://search.google.com/local/writereview?placeid=ChIJN1t_tDeuEmsRUsoyG83frY4",
+  heading: "Enjoyed your visit?",
+  subheading: "Scan to leave us a Google review",
+  lines: [{ label: "", value: "Cafe Lumen" }],
+  footer: "Made with ishortn.ink",
+};
+
+describe("Wi-Fi sign output", () => {
+  // Pinned from the renderer before it took a subheading: the Wi-Fi sign must not change.
+  it("is byte-identical to the Wi-Fi sign before the generalisation", () => {
+    const layout = layoutSign(content);
+    expect(sha256(signSvg(layout))).toBe(
+      "fae0dd1c75ce67fa137773b45ff85e43aa296b5cd3fc74fb841b0979dd15a441",
+    );
+    expect(sha256(signPdf(layout))).toBe(
+      "f6084d877c32e73437b9c43ad8cb7c0471151435d9de21f82f63e9afc01a32b3",
+    );
+  });
+});
+
+describe("layoutSign with a subheading", () => {
+  it("puts the heading, then the subheading, above the code with a quiet zone", () => {
+    const layout = layoutSign(review);
+    const moduleMm = SIGN_QR_SIZE_MM / layout.modules.length;
+    const [heading, subheading, name] = layout.lines;
+    expect(heading!.parts[0]).toEqual({ text: "Enjoyed your visit?", bold: true });
+    expect(subheading!.parts[0]).toEqual({ text: "Scan to leave us a Google review", bold: false });
+    expect(heading!.baseline).toBeLessThan(subheading!.baseline);
+    // Descenders reach about 0.25 em below the baseline.
+    expect(heading!.baseline + heading!.size * 0.25).toBeLessThan(
+      subheading!.baseline - subheading!.size * 0.75,
+    );
+    expect(layout.qr.y - (subheading!.baseline + subheading!.size * 0.25)).toBeGreaterThan(
+      4 * moduleMm,
+    );
+    expect(name!.baseline - name!.size * 0.75 - (layout.qr.y + layout.qr.size)).toBeGreaterThan(
+      4 * moduleMm,
+    );
+    expect(name!.parts.map((part) => part.text)).toEqual(["", "Cafe Lumen"]);
+  });
+
+  it("prints the subheading in the PDF and the SVG", () => {
+    const layout = layoutSign(review);
+    expect(pdfText(signPdf(layout))).toContain("(Scan to leave us a Google review)");
+    expect(signSvg(layout)).toContain(">Scan to leave us a Google review<");
+  });
+
+  it("checks the subheading for the PDF fonts", () => {
+    expect(canPrintPdf(review)).toBe(true);
+    expect(canPrintPdf({ ...review, subheading: "Scan ⭐" })).toBe(false);
+  });
+});
 
 describe("layoutSign", () => {
   it("puts a code at least 8 cm wide in the middle of an A5 page", () => {

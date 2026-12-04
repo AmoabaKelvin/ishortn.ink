@@ -122,6 +122,7 @@ describe("card copy", () => {
     urlExpander: "url-expander/page.tsx",
     linkTracker: "link-tracker/page.tsx",
     qrCodeTracker: "qr-code-tracker/page.tsx",
+    googleReviewQrCode: "google-review-qr-code/page.tsx",
     instagramLinkShortener: "instagram-link-shortener/page.tsx",
     tiktokLinkShortener: "tiktok-link-shortener/page.tsx",
     extension: "extension/page.tsx",
@@ -139,12 +140,14 @@ describe("card copy", () => {
   // The logo card leads with the outcome too ("Your logo in the middle of the code").
   // The Instagram card leads with where the link goes; its eyebrow is the page's H1.
   // The TikTok card leads with the outcome and uses the page's H1 as its eyebrow.
+  // The Google review QR card leads with the outcome; it repeats the page's eyebrow.
   const ownCopy = [
     "bulkQr",
     "multiLinkQr",
     "qrLogo",
     "instagramLinkShortener",
     "tiktokLinkShortener",
+    "googleReviewQrCode",
   ];
 
   it("gives the QR code for multiple links page its own card copy", () => {
@@ -180,6 +183,14 @@ describe("card copy", () => {
     expect(card.title).toBe("One link in your TikTok bio, tracked");
     expect(card.subtitle).toBe("Clicks by country, device and app.");
     expect(landing(sources.tiktokLinkShortener)).toContain(`>${card.eyebrow}<`);
+  });
+
+  it("gives the Google review QR code page its own card copy", () => {
+    const card = pageCards.googleReviewQrCode;
+    expect(card.title).toBe("A QR code for your Google reviews");
+    expect(card.subtitle).toBe("Print it, then count the scans.");
+    expect(card.visualLabel).toBe("Scan to review us · 38 scans");
+    expect(landing(sources.googleReviewQrCode)).toContain(`>${card.eyebrow}<`);
   });
 
   for (const [key, file] of Object.entries(sources)) {
