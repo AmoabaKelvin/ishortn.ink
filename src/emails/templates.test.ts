@@ -50,7 +50,7 @@ const files = readdirSync(import.meta.dir).filter(
 
 describe("email templates", () => {
   test("every template is covered", () => {
-    expect(files.length).toBe(24);
+    expect(files.length).toBe(25);
   });
 
   for (const file of files) {

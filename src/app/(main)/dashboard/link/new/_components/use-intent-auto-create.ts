@@ -7,17 +7,22 @@ import { editLinkHash } from "@/lib/link-health";
 import { INVALID_URL_MESSAGE, normalizeDestinationUrl } from "@/lib/utils/destination-url";
 import { api } from "@/trpc/react";
 
+import {
+  safetyRejectionOutcome,
+  trackLinkCreateFailed,
+} from "../../../_components/safety-review-request";
 import { useUpgradeOffer } from "../../../_components/upgrade-offer";
 import { revalidateHomepage } from "../../../revalidate-homepage";
 
 import type { CreatedLink } from "../../../_components/links/link-ready-dialog";
+import type { SafetyRejection } from "../../../_components/safety-review-request";
 
 const PAGE = "/dashboard/link/new";
 
 type IntentState =
   | { phase: "creating" }
   | { phase: "created" }
-  | { phase: "editor"; error: string | null };
+  | { phase: "editor"; error: string | null; safetyRejection: SafetyRejection | null };
 
 /**
  * The post-sign-up shorten intent (`readAutoCreateIntent`): creates the link once on arrival, or
@@ -30,12 +35,16 @@ export function useIntentAutoCreate(
   onCreated: (link: CreatedLink, editHref: string) => void,
 ): IntentState {
   const [state, setState] = useState<IntentState>(
-    intentUrl ? { phase: "creating" } : { phase: "editor", error: null },
+    intentUrl ? { phase: "creating" } : { phase: "editor", error: null, safetyRejection: null },
   );
   const started = useRef(false);
   const upgradeOffer = useUpgradeOffer();
 
-  const toEditor = (error: string | null, failureCode: string | null) => {
+  const toEditor = (
+    error: string | null,
+    failureCode: string | null,
+    safetyRejection: SafetyRejection | null = null,
+  ) => {
     const query = intentUrl ? `?${new URLSearchParams({ url: intentUrl }).toString()}` : "";
     window.history.replaceState(window.history.state, "", `${PAGE}${query}`);
     if (failureCode) {
@@ -44,7 +53,7 @@ export function useIntentAutoCreate(
         code: failureCode,
       });
     }
-    setState({ phase: "editor", error });
+    setState({ phase: "editor", error, safetyRejection });
   };
 
   // Callbacks on the hook, not on `mutate`: React Query drops per-call callbacks when the observer
@@ -74,8 +83,16 @@ export function useIntentAutoCreate(
         `/dashboard${editLinkHash(result.id, result.alias)}`,
       );
     },
-    onError: (error) => {
-      toEditor(error.message, error.data?.code ?? "UNKNOWN");
+    onError: (error, variables) => {
+      trackLinkCreateFailed("intent", error.data);
+      const outcome = safetyRejectionOutcome(error.data);
+      const code = error.data?.code ?? "UNKNOWN";
+      if (outcome) {
+        // The editor shows the review request at the field instead of the bare message.
+        toEditor(null, code, { url: variables.url, outcome });
+        return;
+      }
+      toEditor(error.message, code);
       if (isPlanLimitError(error)) {
         notifyPlanLimit(
           error.message,

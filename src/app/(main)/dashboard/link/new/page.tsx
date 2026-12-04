@@ -70,6 +70,12 @@ import { DateTimePicker } from "../../_components/date-time-picker";
 import { checkIframeable } from "../../_components/links/check-iframeable";
 import { LinkExpirationDatePicker } from "../../_components/links/link-card/update-modal";
 import { LinkReadyDialog } from "../../_components/links/link-ready-dialog";
+import {
+  SafetyReviewRequest,
+  safetyRejectionOutcome,
+  trackLinkCreateFailed,
+  type SafetyRejection,
+} from "../../_components/safety-review-request";
 import { PlanBadge, SectionToggle } from "../../_components/section-toggle";
 import { useUpgradeOffer } from "../../_components/upgrade-offer";
 import { UtmParamsForm } from "../../_components/utm-params-form";
@@ -110,6 +116,9 @@ export default function CreateLinkPage() {
           key={formKey}
           ignoreUrlParam={formKey > 0 || intent.phase === "created"}
           urlError={formKey === 0 && intent.phase === "editor" ? intent.error : null}
+          intentSafetyRejection={
+            formKey === 0 && intent.phase === "editor" ? intent.safetyRejection : null
+          }
           onCreated={(link, returnTo) => setCreated({ link, returnTo })}
         />
       )}
@@ -132,10 +141,17 @@ type CreateLinkFormProps = {
   ignoreUrlParam: boolean;
   /** Shown at the destination field on arrival: why the link couldn't be made from the intent. */
   urlError: string | null;
+  /** The phishing filter refused the arrival link: open with the review request at the field. */
+  intentSafetyRejection: SafetyRejection | null;
   onCreated: (link: CreatedLink, returnTo: string) => void;
 };
 
-function CreateLinkForm({ ignoreUrlParam, urlError, onCreated }: CreateLinkFormProps) {
+function CreateLinkForm({
+  ignoreUrlParam,
+  urlError,
+  intentSafetyRejection,
+  onCreated,
+}: CreateLinkFormProps) {
   const searchParams = useSearchParams();
   const initialUrl = ignoreUrlParam ? undefined : (searchParams.get("url") ?? undefined);
   const campaignIdParam = Number(searchParams.get("campaignId"));
@@ -274,6 +290,9 @@ function CreateLinkForm({ ignoreUrlParam, urlError, onCreated }: CreateLinkFormP
   };
 
   const upgradeOffer = useUpgradeOffer();
+  const [safetyRejection, setSafetyRejection] = useState<SafetyRejection | null>(
+    intentSafetyRejection,
+  );
   const formUpdateMutation = api.link.create.useMutation({
     onSuccess: async (created) => {
       await revalidateHomepage();
@@ -282,8 +301,12 @@ function CreateLinkForm({ ignoreUrlParam, urlError, onCreated }: CreateLinkFormP
         originCampaign ? `/dashboard/campaigns/${originCampaign.slug}` : "/dashboard",
       );
     },
-    onError: (error) => {
-      if (error.data?.code === "FORBIDDEN" || /upgrade/i.test(error.message)) {
+    onError: (error, variables) => {
+      trackLinkCreateFailed("editor", error.data);
+      const outcome = safetyRejectionOutcome(error.data);
+      if (outcome) {
+        setSafetyRejection({ url: variables.url, outcome });
+      } else if (error.data?.code === "FORBIDDEN" || /upgrade/i.test(error.message)) {
         notifyPlanLimit(
           error.message,
           "link_create",
@@ -526,11 +549,15 @@ function CreateLinkForm({ ignoreUrlParam, urlError, onCreated }: CreateLinkFormP
                         {...field}
                         onChange={(e) => {
                           setDestinationURL(e.target.value);
+                          setSafetyRejection(null);
                           field.onChange(e);
                         }}
                       />
                     </FormControl>
                     <FormMessage />
+                    {safetyRejection && (
+                      <SafetyReviewRequest id="link-url-safety" {...safetyRejection} />
+                    )}
                   </FormItem>
                 )}
               />

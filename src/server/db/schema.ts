@@ -747,10 +747,35 @@ export const linkCreationFailure = mysqlTable(
     step: mysqlEnum("step", ["validation", "safety", "metadata", "db"]).notNull(),
     code: varchar("code", { length: 64 }).notNull(),
     serverError: boolean("serverError").notNull(),
+    userId: varchar("userId", { length: 32 }),
+    // Safety-check rejections only: the destination's hostname (never the full URL) and the
+    // check's outcome, so false positives can be told apart from real blocks.
+    host: varchar("host", { length: 255 }),
+    outcome: varchar("outcome", { length: 32 }),
     createdAt: timestamp("createdAt").defaultNow().notNull(),
   },
   (table) => ({
     createdAtIdx: index("createdAt_idx").on(table.createdAt),
+  }),
+);
+
+// A user's request to have a destination the safety check refused looked at again. An admin
+// approves (the user is emailed) or rejects it; approving doesn't change any rule.
+export const linkSafetyReview = mysqlTable(
+  "LinkSafetyReview",
+  {
+    id: serial("id").primaryKey(),
+    userId: varchar("userId", { length: 32 }).notNull(),
+    url: text("url").notNull(),
+    outcome: varchar("outcome", { length: 32 }).notNull(),
+    status: mysqlEnum("status", ["pending", "approved", "rejected"]).notNull().default("pending"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    resolvedAt: timestamp("resolvedAt"),
+    resolvedByUserId: varchar("resolvedByUserId", { length: 32 }),
+  },
+  (table) => ({
+    userCreatedAtIdx: index("userId_createdAt_idx").on(table.userId, table.createdAt),
+    statusCreatedAtIdx: index("status_createdAt_idx").on(table.status, table.createdAt),
   }),
 );
 

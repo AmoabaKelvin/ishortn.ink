@@ -379,3 +379,30 @@ export async function sendDuplicateSubscriptionAlert(params: {
 
   return sendDiscordNotification({ embeds: [embed] });
 }
+
+/** A user asked us to review a destination the safety check refused. No email address or URL path. */
+export function sendSafetyReviewRequestNotification(params: {
+  reviewId: number;
+  host: string;
+  outcome: string;
+  accountAge: string;
+  plan: string;
+}): Promise<boolean> {
+  return sendDiscordNotification({
+    embeds: [
+      {
+        title: "Safety review requested",
+        color: DISCORD_COLORS.warning,
+        fields: [
+          { name: "Host", value: truncateDiscordField(params.host), inline: true },
+          { name: "Outcome", value: params.outcome, inline: true },
+          { name: "Account age", value: params.accountAge, inline: true },
+          { name: "Plan", value: params.plan, inline: true },
+          { name: "Review", value: `#${params.reviewId}`, inline: true },
+        ],
+        timestamp: new Date().toISOString(),
+        footer: { text: "iShortn Safety Reviews" },
+      },
+    ],
+  });
+}

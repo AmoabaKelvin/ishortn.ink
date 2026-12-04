@@ -792,6 +792,13 @@
       "when": 1796048686901,
       "tag": "0112_natural_hellfire_club",
       "breakpoints": true
+    },
+    {
+      "idx": 113,
+      "version": "5",
+      "when": 1796373815189,
+      "tag": "0113_brief_nuke",
+      "breakpoints": true
     }
   ]
 }

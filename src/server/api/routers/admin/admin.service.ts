@@ -27,11 +27,13 @@ import {
   feedback,
   flaggedLink,
   link,
+  linkSafetyReview,
   linkVisit,
   subscription,
   user,
   userAttribution,
 } from "@/server/db/schema";
+import { sendSafetyReviewApprovedEmail } from "@/server/lib/notifications/safety-review";
 
 import {
   addCustomHostname,
@@ -59,6 +61,7 @@ import type {
   GetActivityChartInput,
   GetAnalyticsInput,
   GetFlaggedLinksInput,
+  GetSafetyReviewsInput,
   GetMonthlyBreakdownInput,
   GetPeakPeriodsInput,
   GetRecentSubscriptionsInput,
@@ -69,6 +72,7 @@ import type {
   RejectHeldDomainInput,
   RemoveBlockedDomainInput,
   ResolveFlaggedLinkInput,
+  ResolveSafetyReviewInput,
   RestrictUserInput,
   SearchLinksInput,
   SearchUsersInput,
@@ -814,6 +818,76 @@ export async function resolveFlaggedLink(
       reason: flagged.reason ?? "Flagged and blocked by admin",
     });
   }
+}
+
+export async function getSafetyReviews(ctx: ProtectedTRPCContext, input: GetSafetyReviewsInput) {
+  const where = input.status ? eq(linkSafetyReview.status, input.status) : undefined;
+
+  const [reviews, [total]] = await Promise.all([
+    ctx.db
+      .select({
+        id: linkSafetyReview.id,
+        url: linkSafetyReview.url,
+        outcome: linkSafetyReview.outcome,
+        status: linkSafetyReview.status,
+        createdAt: linkSafetyReview.createdAt,
+        resolvedAt: linkSafetyReview.resolvedAt,
+        userId: linkSafetyReview.userId,
+        userEmail: user.email,
+        userCreatedAt: user.createdAt,
+      })
+      .from(linkSafetyReview)
+      .leftJoin(user, eq(linkSafetyReview.userId, user.id))
+      .where(where)
+      .orderBy(desc(linkSafetyReview.createdAt))
+      .limit(input.pageSize)
+      .offset((input.page - 1) * input.pageSize),
+    ctx.db.select({ count: count() }).from(linkSafetyReview).where(where),
+  ]);
+
+  return { reviews, total: total?.count ?? 0, page: input.page, pageSize: input.pageSize };
+}
+
+/**
+ * Approves or rejects a pending review. Approving emails the user that the link is ready; it
+ * changes no safety rule, so the reviewer adjusts the rule separately when the check was wrong.
+ */
+export async function resolveSafetyReview(
+  ctx: ProtectedTRPCContext,
+  input: ResolveSafetyReviewInput,
+): Promise<{ emailed: boolean }> {
+  const review = await ctx.db.query.linkSafetyReview.findFirst({
+    where: eq(linkSafetyReview.id, input.id),
+  });
+  if (!review) {
+    throw new TRPCError({ code: "NOT_FOUND", message: "Safety review not found" });
+  }
+
+  // Conditional on still being pending, so two admins can't both resolve it (or email twice).
+  const [updated] = await ctx.db
+    .update(linkSafetyReview)
+    .set({ status: input.action, resolvedAt: new Date(), resolvedByUserId: ctx.auth.userId })
+    .where(and(eq(linkSafetyReview.id, input.id), eq(linkSafetyReview.status, "pending")));
+  if (updated.affectedRows === 0) {
+    throw new TRPCError({ code: "CONFLICT", message: "This review was already resolved" });
+  }
+
+  if (input.action !== "approved") return { emailed: false };
+
+  const owner = await ctx.db.query.user.findFirst({
+    where: eq(user.id, review.userId),
+    columns: { email: true, name: true },
+  });
+  if (!owner?.email) return { emailed: false };
+
+  const emailed = await sendSafetyReviewApprovedEmail({
+    reviewId: review.id,
+    userId: review.userId,
+    toEmail: owner.email,
+    toName: owner.name,
+    url: review.url,
+  });
+  return { emailed };
 }
 
 // ---------------------------------------------------------------------------

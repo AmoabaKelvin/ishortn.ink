@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { isValidTargetingValue } from "@/lib/constants/targeting";
 import { destinationUrlSchema } from "@/lib/utils/destination-url";
+import { SAFETY_REJECTION_OUTCOMES } from "@/server/lib/phishing/safety-error";
 
 // OG image validator: accepts either a URL or a base64 data URI (PNG/JPEG/GIF) under 2MB
 const MAX_OG_IMAGE_SIZE_BYTES = 2 * 1024 * 1024; // 2MB
@@ -160,6 +161,14 @@ export const quickLinkShorteningSchema = z.object({
   url: destinationUrlSchema,
   tags: z.array(z.string().max(50, "Tags can be at most 50 characters")).optional(),
 });
+
+export const requestSafetyReviewInput = z.object({
+  url: z.string().max(8192).pipe(destinationUrlSchema),
+  // As the rejection reported it to the client (`safetyOutcome` in the error data).
+  outcome: z.enum(SAFETY_REJECTION_OUTCOMES),
+});
+
+export type RequestSafetyReviewInput = z.infer<typeof requestSafetyReviewInput>;
 
 export const updateLinkSchema = createLinkSchema.partial().extend({
   id: z.number(),

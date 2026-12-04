@@ -9,6 +9,7 @@ import {
 import * as clickExportServices from "./click-export.service";
 import * as inputs from "./link.input";
 import * as services from "./link.service";
+import * as safetyReviewServices from "./safety-review.service";
 import * as transferServices from "./transfer.service";
 
 import type { PublicTRPCContext } from "../../trpc";
@@ -45,6 +46,10 @@ export const linkRouter = createTRPCRouter({
     .mutation(({ ctx, input }) => {
       return services.shortenLinkWithAutoAlias(ctx, input);
     }),
+
+  requestSafetyReview: contentWriteProcedure
+    .input(inputs.requestSafetyReviewInput)
+    .mutation(({ ctx, input }) => safetyReviewServices.requestSafetyReview(ctx, input)),
 
   // The post-sign-up shorten intent (`readAutoCreateIntent`): quickShorten for an empty workspace.
   createFromIntent: contentWriteProcedure

@@ -1,5 +1,3 @@
-import { TRPCError } from "@trpc/server";
-
 import { logger } from "@/lib/logger";
 import { runBackgroundTask } from "@/lib/utils/background";
 import { INVALID_URL_MESSAGE } from "@/lib/utils/destination-url";
@@ -11,6 +9,12 @@ import { checkGoogleSafeBrowsing } from "./google-safe-browsing";
 import { INVALID_URL_REASON, runHeuristicChecks } from "./heuristics";
 import { findLookalikeBrand } from "./lookalike-host";
 import { PAYING_NOTE } from "./rescan/utils";
+import {
+  INVALID_URL_OUTCOME,
+  UrlSafetyError,
+  type SafetyOutcome,
+  type SafetyRejectionOutcome,
+} from "./safety-error";
 import { isSharedHostTenant } from "./shared-hosts";
 import { hasSafeVerdict, storeSafeVerdict } from "./verdict-cache";
 import { checkGoogleWebRisk } from "./web-risk";
@@ -260,7 +264,9 @@ export async function canDeferLlmCheck(account: SafetyAccount, now = new Date())
 type UnsafeVerdict = { reason: string; details: string; userMessage: string };
 
 /** What the page rules and the LLM made of a URL that passed the pre-LLM checks. */
-type PageVerdict = { outcome: string; unsafe?: UnsafeVerdict; followUp?: SafetyFollowUp };
+type PageVerdict =
+  | { outcome: SafetyRejectionOutcome; unsafe: UnsafeVerdict; followUp?: undefined }
+  | { outcome: string; unsafe?: undefined; followUp?: SafetyFollowUp };
 
 type PageCheckDeps = Required<Pick<UrlSafetyDeps, "detect" | "rememberVerdict" | "now">> & {
   account?: SafetyAccount;
@@ -362,6 +368,10 @@ function safetyLogger(
   };
 }
 
+function preLLMOutcome(reason: string): SafetyOutcome {
+  return reason === INVALID_URL_REASON ? INVALID_URL_OUTCOME : "blocked-pre-llm";
+}
+
 function withDefaults(options: UrlSafetyOptions) {
   return {
     preChecks: options.preChecks ?? runPreLLMChecks,
@@ -393,9 +403,9 @@ export async function assertUrlSafe(
   const deps = withDefaults(options);
   const timings: SafetyTimings = {};
   const done = safetyLogger(url, "full", timings, serverTiming);
-  const reject = (outcome: string, message: string): never => {
+  const reject = (outcome: SafetyOutcome, message: string): never => {
     done(outcome);
-    throw new TRPCError({ code: "BAD_REQUEST", message });
+    throw new UrlSafetyError(outcome, url, message);
   };
 
   // The page fetch doesn't depend on the pre-LLM checks, so it runs alongside them. Its result
@@ -406,7 +416,7 @@ export async function assertUrlSafe(
   const preLLMResult = await deps.preChecks(url, timings);
   if (preLLMResult.blocked) {
     log.warn({ url, reason: preLLMResult.reason }, "link blocked (pre-LLM)");
-    return reject("blocked-pre-llm", preLLMResult.userMessage);
+    return reject(preLLMOutcome(preLLMResult.reason), preLLMResult.userMessage);
   }
 
   // Free accounts can't create a lookalike link; anyone else (or an unknown account) gets it
@@ -454,8 +464,9 @@ export async function assertUrlSafeFast(
   const preLLMResult = await preChecks(url, timings);
   if (preLLMResult.blocked) {
     log.warn({ url, reason: preLLMResult.reason }, "link blocked (pre-LLM)");
-    done("blocked-pre-llm");
-    throw new TRPCError({ code: "BAD_REQUEST", message: preLLMResult.userMessage });
+    const outcome = preLLMOutcome(preLLMResult.reason);
+    done(outcome);
+    throw new UrlSafetyError(outcome, url, preLLMResult.userMessage);
   }
   done("passed-fast");
 }

@@ -91,6 +91,21 @@ export const resolveFlaggedLinkSchema = z.object({
 
 export type ResolveFlaggedLinkInput = z.infer<typeof resolveFlaggedLinkSchema>;
 
+export const getSafetyReviewsSchema = z.object({
+  status: z.enum(["pending", "approved", "rejected"]).optional(),
+  page: z.number().int().positive().default(1),
+  pageSize: z.number().int().positive().max(100).default(20),
+});
+
+export type GetSafetyReviewsInput = z.infer<typeof getSafetyReviewsSchema>;
+
+export const resolveSafetyReviewSchema = z.object({
+  id: z.number().int().positive(),
+  action: z.enum(["approved", "rejected"]),
+});
+
+export type ResolveSafetyReviewInput = z.infer<typeof resolveSafetyReviewSchema>;
+
 // --- Analytics inputs ---
 
 export const dateRangeSchema = z

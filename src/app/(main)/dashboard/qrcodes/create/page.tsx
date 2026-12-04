@@ -56,6 +56,12 @@ import { cn } from "@/lib/utils";
 import { INVALID_URL_MESSAGE, normalizeDestinationUrl } from "@/lib/utils/destination-url";
 import { api } from "@/trpc/react";
 
+import {
+  SafetyReviewRequest,
+  safetyRejectionOutcome,
+  trackLinkCreateFailed,
+  type SafetyRejection,
+} from "../../_components/safety-review-request";
 import { PromoOfferSuffix, useUpgradeOffer } from "../../_components/upgrade-offer";
 import { StaticPayloadFields } from "../_components/static-payload-fields";
 import UpgradeText from "../_components/upgrade-text";
@@ -99,6 +105,9 @@ const QR_TYPES: { value: QrType; label: string }[] = [
   })),
 ];
 
+/** The phishing filter refused the destination; the page shows it under the field. */
+class SafetyRejectedError extends Error {}
+
 function createErrorMessage(err: Error): string {
   if (err instanceof TRPCClientError) {
     // SAFETY: every error from this router carries the zodError field added by errorFormatter
@@ -131,6 +140,7 @@ function QRCodeCreationPage() {
   const [destinationUrl, setDestinationUrl] = useState<string>(
     () => destinationFromSearch(searchParams.get("url")) ?? "",
   );
+  const [safetyRejection, setSafetyRejection] = useState<SafetyRejection | null>(null);
   const [selectedDomain, setSelectedDomain] = useState<string>(DEFAULT_PLATFORM_DOMAIN);
   const [downloadFormat, setDownloadFormat] = useState<"png" | "svg">("png");
   // `?type=vcard` (or any other type) opens the form on that type, for links from elsewhere.
@@ -417,7 +427,20 @@ function QRCodeCreationPage() {
               .then(({ id, trackingUrl }) => ({ id, text: trackingUrl }))
           : await qrCodeCreateMutation
               .mutateAsync({ ...fields, content: linkContent, domain: selectedDomain })
-              .then(({ id, trackingUrl }) => ({ id, text: trackingUrl }));
+              .then(({ id, trackingUrl }) => ({ id, text: trackingUrl }))
+              .catch((err: Error) => {
+                if (err instanceof TRPCClientError) {
+                  // SAFETY: errors from this router carry the data shaped by errorFormatter.
+                  const { data } = err as TRPCClientError<AppRouter>;
+                  trackLinkCreateFailed("qr", data);
+                  const outcome = safetyRejectionOutcome(data);
+                  if (outcome) {
+                    setSafetyRejection({ url: linkContent, outcome });
+                    throw new SafetyRejectedError();
+                  }
+                }
+                throw err;
+              });
 
       try {
         // Step 2: Update the live preview so it matches the final output
@@ -485,6 +508,11 @@ function QRCodeCreationPage() {
     promise.then(
       () => toast.success("QR Code created successfully", { id: toastId }),
       (err: Error) => {
+        // Explained under the destination field instead.
+        if (err instanceof SafetyRejectedError) {
+          toast.dismiss(toastId);
+          return;
+        }
         // The QR cap and the monthly link cap (each QR code needs a tracking link) are plan
         // limits: offer the upgrade instead of a dead-end error.
         if (
@@ -641,12 +669,21 @@ function QRCodeCreationPage() {
                 <Input
                   placeholder="https://example.com"
                   value={destinationUrl}
-                  onChange={(e) => setDestinationUrl(e.target.value)}
+                  onChange={(e) => {
+                    setDestinationUrl(e.target.value);
+                    setSafetyRejection(null);
+                  }}
+                  aria-invalid={safetyRejection !== null}
+                  aria-describedby={safetyRejection ? "qr-destination-safety" : undefined}
                   className="h-9 border-neutral-200 dark:border-border bg-white dark:bg-card text-[13px] placeholder:text-neutral-400"
                 />
-                <p className="text-[12px] text-neutral-400 dark:text-muted-foreground">
-                  The URL people will be redirected to when scanning the QR code
-                </p>
+                {safetyRejection ? (
+                  <SafetyReviewRequest id="qr-destination-safety" {...safetyRejection} />
+                ) : (
+                  <p className="text-[12px] text-neutral-400 dark:text-muted-foreground">
+                    The URL people will be redirected to when scanning the QR code
+                  </p>
+                )}
               </div>
             )}
 

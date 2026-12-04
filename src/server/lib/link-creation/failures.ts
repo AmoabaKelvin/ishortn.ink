@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { logger } from "@/lib/logger";
 import { linkCreationFailure } from "@/server/db/schema";
+import { UrlSafetyError } from "@/server/lib/phishing/safety-error";
 
 import type { db as Database } from "@/server/db";
 
@@ -19,6 +20,10 @@ export type LinkCreationFailure = {
   step: LinkCreationStep;
   code: string;
   serverError: boolean;
+  /** The refused destination's hostname; set only for a safety-check rejection. */
+  host: string | null;
+  /** The safety check's outcome (`blocked-pre-llm`, `blocked-llm`, …); safety rejections only. */
+  outcome: string | null;
 };
 
 const ERROR_CODE_PATTERN = /^[A-Z][A-Z0-9_]{0,63}$/;
@@ -54,22 +59,29 @@ export function classifyLinkCreationError(
   step: LinkCreationStep,
   cause: unknown,
 ): LinkCreationFailure {
+  if (cause instanceof UrlSafetyError) {
+    return { step, code: cause.code, serverError: false, host: cause.host, outcome: cause.outcome };
+  }
+  const unrelated = { host: null, outcome: null };
   if (cause instanceof TRPCError) {
-    return { step, code: cause.code, serverError: getHTTPStatusCodeFromError(cause) >= 500 };
+    const serverError = getHTTPStatusCodeFromError(cause) >= 500;
+    return { step, code: cause.code, serverError, ...unrelated };
   }
   // AbortSignal.timeout rejects with a DOMException, which is not an Error subclass everywhere.
   const parsed = thrownSchema.safeParse(cause);
   const name = parsed.success ? parsed.data.name : undefined;
   if (name === "TimeoutError" || name === "AbortError") {
-    return { step, code: "TIMEOUT", serverError: true };
+    return { step, code: "TIMEOUT", serverError: true, ...unrelated };
   }
-  return { step, code: driverErrorCode(cause) ?? "INTERNAL_SERVER_ERROR", serverError: true };
+  const code = driverErrorCode(cause) ?? "INTERNAL_SERVER_ERROR";
+  return { step, code, serverError: true, ...unrelated };
 }
 
 /**
  * Logs failed link creations and stores them for the link-creation-health
  * cron. Never throws: recording must not replace the error the caller is
- * about to surface. Deliberately carries no destination URL or user email.
+ * about to surface. Deliberately carries no destination URL or user email: a
+ * safety rejection stores only the destination's hostname.
  */
 export async function recordLinkCreationFailures(
   db: typeof Database,
@@ -88,7 +100,7 @@ export async function recordLinkCreationFailures(
     const storedSource = source === "extension" ? "api" : source;
     await db
       .insert(linkCreationFailure)
-      .values(failures.map((f) => ({ source: storedSource, ...f })));
+      .values(failures.map((f) => ({ source: storedSource, userId, ...f })));
   } catch (error) {
     log.error({ err: error, source }, "failed to record link creation failure");
   }

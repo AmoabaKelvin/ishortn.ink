@@ -13,6 +13,12 @@ import { isPlanLimitError, requiredPlanForLimit } from "@/lib/billing/required-p
 import { INVALID_URL_MESSAGE, normalizeDestinationUrl } from "@/lib/utils/destination-url";
 import { api } from "@/trpc/react";
 
+import {
+  SafetyReviewRequest,
+  safetyRejectionOutcome,
+  trackLinkCreateFailed,
+  type SafetyRejection,
+} from "../safety-review-request";
 import { useUpgradeOffer } from "../upgrade-offer";
 
 import type { CreatedLink } from "./link-ready-dialog";
@@ -28,6 +34,7 @@ export function QuickCreateLink({ onCreated }: QuickCreateLinkProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [url, setUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [safetyRejection, setSafetyRejection] = useState<SafetyRejection | null>(null);
 
   // Shares the cache entry the dashboard banner fills, so this adds no request.
   const { data: notice } = api.subscriptions.entitlementNotice.useQuery(undefined, {
@@ -54,7 +61,13 @@ export function QuickCreateLink({ onCreated }: QuickCreateLinkProps) {
       });
       router.refresh();
     },
-    onError: (mutationError) => {
+    onError: (mutationError, variables) => {
+      trackLinkCreateFailed("quick", mutationError.data);
+      const outcome = safetyRejectionOutcome(mutationError.data);
+      if (outcome) {
+        setSafetyRejection({ url: variables.url, outcome });
+        return;
+      }
       setError(mutationError.message);
       if (isPlanLimitError(mutationError)) {
         notifyPlanLimit(
@@ -76,6 +89,7 @@ export function QuickCreateLink({ onCreated }: QuickCreateLinkProps) {
       return;
     }
     setError(null);
+    setSafetyRejection(null);
     quickShorten.mutate({ url: normalized });
   };
 
@@ -109,12 +123,15 @@ export function QuickCreateLink({ onCreated }: QuickCreateLinkProps) {
                 spellCheck={false}
                 placeholder="Paste a long link"
                 aria-label="Long link to shorten"
-                aria-invalid={error !== null}
-                aria-describedby={error ? "quick-create-error" : undefined}
+                aria-invalid={error !== null || safetyRejection !== null}
+                aria-describedby={
+                  error ? "quick-create-error" : safetyRejection ? "quick-create-safety" : undefined
+                }
                 value={url}
                 onChange={(event) => {
                   setUrl(event.target.value);
                   if (error) setError(null);
+                  if (safetyRejection) setSafetyRejection(null);
                 }}
                 className="h-9 border-neutral-200 bg-white text-[13px] placeholder:text-neutral-400 dark:border-border dark:bg-card"
               />
@@ -126,6 +143,9 @@ export function QuickCreateLink({ onCreated }: QuickCreateLinkProps) {
                 >
                   {error}
                 </p>
+              )}
+              {safetyRejection && (
+                <SafetyReviewRequest id="quick-create-safety" {...safetyRejection} />
               )}
             </div>
             <Button
