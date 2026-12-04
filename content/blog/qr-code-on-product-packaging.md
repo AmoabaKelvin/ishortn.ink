@@ -56,7 +56,7 @@ Keep the page light. People scan packaging in warehouses, plant rooms and baseme
 
 If you also print instructions in the box, our guide to [QR codes for instruction manuals](/blog/qr-code-for-instruction-manuals) covers manual codes in more detail, including the EU's 2027 rules for digital machinery instructions.
 
-For safety data sheet and warranty registration codes, including what OSHA allows for electronic SDS access, see [SDS QR codes](/blog/sds-qr-code).
+For safety data sheet and warranty registration codes, including what OSHA allows for electronic SDS access, see [SDS QR codes](/blog/sds-qr-code). If the product has a companion app, [one QR code for the App Store and Google Play](/blog/one-qr-code-for-app-store-and-google-play) sends each phone to the right store.
 
 ## One code per product, per SKU or per batch?
 
