@@ -45,7 +45,9 @@ describe.skipIf(!testDatabaseUrl)("moving a link to another domain (MySQL)", () 
   const OTHER = "link_address_other";
   const USERS = [OWNER, OTHER];
   const CUSTOM_DOMAIN = "go.link-address.test";
-  const ALIASES = ["move-me", "move-taken", "move-renamed"];
+  // 40 characters: wider than the old varchar(20) alias columns.
+  const LONG_ALIAS = "launch-campaign-for-the-winter-sale-2026";
+  const ALIASES = ["move-me", "move-taken", "move-renamed", LONG_ALIAS];
 
   function workspaceCtx(userId: string): WorkspaceTRPCContext {
     // SAFETY: updateLink and deleteLink read only db, auth.userId, restrictedAt
@@ -159,6 +161,27 @@ describe.skipIf(!testDatabaseUrl)("moving a link to another domain (MySQL)", () 
     await deleteLink(workspaceCtx(OWNER), { id });
     expect(await resolveLink(CUSTOM_DOMAIN, "move-me")).toBeNull();
     expect(await isAliasReserved(db, "move-me", CUSTOM_DOMAIN)).toBe(true);
+  });
+
+  test("moving a link with a 40-character alias records the full previous address", async () => {
+    expect(LONG_ALIAS).toHaveLength(40);
+    const id = await insertLink(LONG_ALIAS, "isht.ink");
+    await updateLink(workspaceCtx(OWNER), { id, domain: "ishortn.ink", alias: "move-renamed" });
+
+    const previous = await db
+      .select()
+      .from(schema.linkPreviousAddress)
+      .where(eq(schema.linkPreviousAddress.linkId, id));
+    expect(previous.map((row) => `${row.domain}/${row.alias}`)).toEqual([`isht.ink/${LONG_ALIAS}`]);
+    expect((await resolveLink("isht.ink", LONG_ALIAS))?.id).toBe(id);
+  });
+
+  test("renaming a link with a 40-character alias reserves the full old alias", async () => {
+    const id = await insertLink(LONG_ALIAS, "ishortn.ink");
+    await updateLink(workspaceCtx(OWNER), { id, alias: "move-renamed" });
+
+    expect(await isAliasReserved(db, LONG_ALIAS, "ishortn.ink")).toBe(true);
+    expect(await isAliasReserved(db, LONG_ALIAS.slice(0, 20), "ishortn.ink")).toBe(false);
   });
 
   test("moving onto a domain where the alias is taken fails with a clear error", async () => {
