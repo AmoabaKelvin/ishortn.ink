@@ -1,7 +1,11 @@
 import { describe, expect, it } from "bun:test";
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
 import nextConfig from "../../../../next.config.js";
 import { metadata as enMetadata } from "../whatsapp-link-generator/page";
+import { HeroLead, WHATSAPP_HELP_URL } from "./hero-lead";
 import { metadata as ptMetadata } from "./page";
 
 // Both language versions of the WhatsApp link generator list the same hreflang set (Google ignores
@@ -38,5 +42,28 @@ describe("WhatsApp link generator Content-Language", () => {
         headers: [{ key: "Content-Language", value: "pt-BR" }],
       },
     ]);
+  });
+});
+
+describe("WhatsApp link generator hero lead", () => {
+  const html = renderToStaticMarkup(createElement(HeroLead));
+
+  it("defines the wa.me format and names iShortn", () => {
+    expect(html).toContain("https://wa.me/55DDDNÚMERO");
+    expect(html).toContain("iShortn");
+  });
+
+  it("cites the WhatsApp help centre and shows the review date in pt-BR", () => {
+    expect(html).toContain(`href="${WHATSAPP_HELP_URL}"`);
+    expect(html).toContain('rel="noopener noreferrer"');
+    expect(html).toContain("Central de Ajuda do WhatsApp");
+    expect(html).toContain("Revisado em");
+    expect(html).toContain("4 de dezembro de 2026");
+  });
+
+  it('puts "grátis" in the page title', () => {
+    expect(ptMetadata.title).toBe(
+      "Gerador de link do WhatsApp grátis: mensagem, QR code e link curto",
+    );
   });
 });

@@ -33,7 +33,6 @@ import {
   Eyebrow,
   h1Class,
   h3Class,
-  leadClass,
   Section,
   SectionHeading,
   StepChip,
@@ -41,6 +40,7 @@ import {
 import { IconCardGrid } from "../whatsapp-link-generator/icon-card-grid";
 import { featuresSignupHref } from "../whatsapp-link-generator/utils";
 import { WhatsAppLinkGenerator } from "../whatsapp-link-generator/whatsapp-link-generator";
+import { HeroLead } from "./hero-lead";
 
 import type { IconCard } from "../whatsapp-link-generator/icon-card-grid";
 import type { Metadata } from "next";
@@ -55,7 +55,7 @@ const description =
   "Crie um link wa.me com mensagem pronta e um QR code em PNG ou SVG. Grátis, no seu navegador, sem cadastro. Depois encurte o link e veja os cliques no iShortn.";
 
 export const metadata: Metadata = {
-  title: "Gerar link do WhatsApp: mensagem, QR code e link curto",
+  title: "Gerador de link do WhatsApp grátis: mensagem, QR code e link curto",
   description,
   keywords: [
     "gerar link whatsapp",
@@ -231,10 +231,7 @@ export default function WhatsAppLinkGeneratorPtBrPage() {
               Gerador de link do WhatsApp
             </Eyebrow>
             <h1 className={cn(h1Class, "mt-5 max-w-[20ch]")}>Gerador de link do WhatsApp grátis</h1>
-            <p className={cn(leadClass, "mt-5 max-w-[52ch]")}>
-              Crie um link wa.me com a mensagem já escrita e um QR code para imprimir. Funciona no
-              seu navegador e não precisa de cadastro.
-            </p>
+            <HeroLead />
           </div>
           <div className="mt-12 sm:mt-14">
             <WhatsAppLinkGenerator locale="pt-BR" defaultRegion="BR" campaign={CAMPAIGN} />
