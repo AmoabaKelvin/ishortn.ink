@@ -80,6 +80,15 @@ describe("sitemap", () => {
     expect(entry?.lastModified).toBe("2026-12-04");
   });
 
+  it("lists the Instagram link shortener", async () => {
+    const entry = (await entries()).find(
+      (e) => e.url === "https://ishortn.ink/instagram-link-shortener",
+    );
+    expect(entry?.priority).toBe(0.9);
+    expect(entry?.changeFrequency).toBe("monthly");
+    expect(entry?.lastModified).toBe("2026-12-04");
+  });
+
   it("lists the open-source URL shortener page", async () => {
     const urls = (await entries()).map((entry) => entry.url);
     expect(urls).toContain("https://ishortn.ink/open-source-url-shortener");

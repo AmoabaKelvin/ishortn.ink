@@ -236,6 +236,7 @@ describe("reserved app route aliases", () => {
       "url-expander",
       "link-tracker",
       "qr-code-tracker",
+      "instagram-link-shortener",
       "qr-code-generator",
       "whatsapp-link-generator",
       "gerador-de-link-whatsapp",
