@@ -388,7 +388,7 @@ export const reservedAlias = mysqlTable(
   {
     id: serial("id").primaryKey(),
     domain: varchar("domain", { length: 255 }).notNull(),
-    alias: varchar("alias", { length: 255 }).notNull(), // normalizeAlias()d
+    alias: varchar("alias", { length: 20 }).notNull(), // normalizeAlias()d
     reason: mysqlEnum("reason", ["deleted", "purged", "blocked"]).notNull(),
     createdAt: timestamp("createdAt").defaultNow().notNull(),
   },
@@ -406,7 +406,7 @@ export const linkPreviousAddress = mysqlTable(
     id: serial("id").primaryKey(),
     linkId: int("linkId").notNull(),
     domain: varchar("domain", { length: 255 }).notNull(), // lowercase
-    alias: varchar("alias", { length: 255 }).notNull(), // normalizeAlias()d
+    alias: varchar("alias", { length: 20 }).notNull(), // normalizeAlias()d
     createdAt: timestamp("createdAt").defaultNow().notNull(),
   },
   (table) => ({

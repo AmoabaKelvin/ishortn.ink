@@ -5,6 +5,7 @@ import { buildCacheKey, deleteFromCache } from "@/lib/core/cache";
 import { logger } from "@/lib/logger";
 import { normalizeAlias } from "@/lib/utils";
 import { destinationUrlSchema } from "@/lib/utils/destination-url";
+import { LINK_ALIAS_MAX_LENGTH } from "@/server/api/routers/link/link.input";
 import { removeLink } from "@/server/api/routers/link/link.service";
 import { checkAliasAvailability, validateAlias } from "@/server/api/routers/link/utils";
 import { db } from "@/server/db";
@@ -40,7 +41,7 @@ const updateLinkSchema = z
     alias: z
       .string()
       .min(1)
-      .max(20)
+      .max(LINK_ALIAS_MAX_LENGTH, `Alias can be at most ${LINK_ALIAS_MAX_LENGTH} characters`)
       .regex(
         /^[a-zA-Z0-9-_]+$/,
         "Alias can only contain alphanumeric characters, dashes, and underscores",

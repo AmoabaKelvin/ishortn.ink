@@ -2,10 +2,11 @@ import { and, eq, getTableColumns, inArray, isNull, or, sql } from "drizzle-orm"
 import { unionAll } from "drizzle-orm/mysql-core";
 
 import { buildCacheKey } from "@/lib/core/cache";
+import { logger } from "@/lib/logger";
 import { normalizeAlias } from "@/lib/utils";
 import { link, linkPreviousAddress } from "@/server/db/schema";
 
-import { reserveLinkAliases } from "./reserved-alias";
+import { ADDRESS_ALIAS_MAX_LENGTH, reserveLinkAliases } from "./reserved-alias";
 
 import type { db } from "@/server/db";
 import type { Link } from "@/server/db/schema";
@@ -13,6 +14,8 @@ import type { SQL } from "drizzle-orm";
 
 type TransactionClient = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type DbClient = typeof db | TransactionClient;
+
+const log = logger.child({ component: "link-address" });
 
 const normalizeDomain = (domain: string) => domain.trim().toLowerCase();
 
@@ -102,13 +105,24 @@ export async function recordAddressChange(
     );
 
   if (movesDomain) {
+    // Link aliases can be longer than this column (still varchar(20) in production).
+    // INSERT IGNORE would store a truncated prefix that then redirects here, so
+    // the old address is not kept rather than kept wrong.
+    const previousAlias = normalizeAlias(from.alias);
+    if (previousAlias.length > ADDRESS_ALIAS_MAX_LENGTH) {
+      log.warn(
+        { linkId, domain: from.domain, aliasLength: previousAlias.length },
+        "previous address not recorded: alias longer than the column",
+      );
+      return;
+    }
     await tx
       .insert(linkPreviousAddress)
       .ignore()
       .values({
         linkId,
         domain: normalizeDomain(from.domain),
-        alias: normalizeAlias(from.alias),
+        alias: previousAlias,
       });
   } else {
     await reserveLinkAliases(tx, eq(link.id, linkId), "deleted");

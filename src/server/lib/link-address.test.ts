@@ -45,7 +45,9 @@ describe.skipIf(!testDatabaseUrl)("moving a link to another domain (MySQL)", () 
   const OTHER = "link_address_other";
   const USERS = [OWNER, OTHER];
   const CUSTOM_DOMAIN = "go.link-address.test";
-  const ALIASES = ["move-me", "move-taken", "move-renamed"];
+  // Longer than LinkPreviousAddress.alias and ReservedAlias.alias (varchar(20)).
+  const LONG_ALIAS = "summer-sale-2026-landing-pg1";
+  const ALIASES = ["move-me", "move-taken", "move-renamed", LONG_ALIAS, LONG_ALIAS.slice(0, 20)];
 
   function workspaceCtx(userId: string): WorkspaceTRPCContext {
     // SAFETY: updateLink and deleteLink read only db, auth.userId, restrictedAt
@@ -240,6 +242,35 @@ describe.skipIf(!testDatabaseUrl)("moving a link to another domain (MySQL)", () 
       .from(schema.flaggedLink)
       .where(eq(schema.flaggedLink.linkId, id));
     expect(flags).toEqual([{ linkId: id }]);
+  });
+
+  test("a link whose alias is longer than the previous-address column can still move", async () => {
+    const id = await insertLink(LONG_ALIAS, "isht.ink");
+    await updateLink(workspaceCtx(OWNER), { id, domain: "ishortn.ink", alias: LONG_ALIAS });
+
+    expect((await resolveLink("ishortn.ink", LONG_ALIAS))?.id).toBe(id);
+    // Not recorded, rather than recorded under a truncated alias.
+    const previous = await db
+      .select()
+      .from(schema.linkPreviousAddress)
+      .where(eq(schema.linkPreviousAddress.linkId, id));
+    expect(previous).toEqual([]);
+    expect(await resolveLink("isht.ink", LONG_ALIAS.slice(0, 20))).toBeNull();
+  });
+
+  test("renaming or deleting a link with a long alias doesn't tombstone a truncated one", async () => {
+    const renamedId = await insertLink(LONG_ALIAS, "ishortn.ink");
+    await updateLink(workspaceCtx(OWNER), { id: renamedId, alias: "move-renamed" });
+    expect((await resolveLink("ishortn.ink", "move-renamed"))?.id).toBe(renamedId);
+
+    const deletedId = await insertLink(LONG_ALIAS, "isht.ink");
+    await deleteLink(workspaceCtx(OWNER), { id: deletedId });
+
+    const tombstones = await db
+      .select({ alias: schema.reservedAlias.alias })
+      .from(schema.reservedAlias)
+      .where(eq(schema.reservedAlias.alias, LONG_ALIAS.slice(0, 20)));
+    expect(tombstones).toEqual([]);
   });
 
   test("the create-page alias preview matches the alias check create uses", async () => {
