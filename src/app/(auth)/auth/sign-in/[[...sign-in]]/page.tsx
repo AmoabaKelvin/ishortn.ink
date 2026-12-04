@@ -3,7 +3,12 @@ import { cookies } from "next/headers";
 
 import { env } from "@/env.mjs";
 import { readPlanIntent } from "@/lib/auth/plan-intent";
-import { SHORTEN_INTENT_COOKIE, getPostAuthUrl, toSameOriginPath } from "@/lib/auth/shorten-intent";
+import {
+  SHORTEN_INTENT_COOKIE,
+  getPostAuthUrl,
+  readShortenIntent,
+  toSameOriginPath,
+} from "@/lib/auth/shorten-intent";
 import { formatShortenIntentForDisplay } from "@/lib/auth/shorten-intent-display";
 import { getActivePromo } from "@/lib/billing/promo";
 
@@ -34,6 +39,7 @@ export default async function Page({
   // A paid plan's checkout is where sign-in leads, so it wins over a shorten intent.
   const planIntent = readPlanIntent(afterSignInUrl);
   const intentLabel = planIntent ? null : formatShortenIntentForDisplay(intent);
+  const intentTarget = readShortenIntent(intent)?.target ?? "link";
   const isStart = !step?.length;
   const planHeading = isStart && !!planIntent;
 
@@ -43,9 +49,7 @@ export default async function Page({
       {planHeading && planIntent && (
         <PlanIntentHeading intent={planIntent} promo={getActivePromo()} page="sign-in" />
       )}
-      {intentLabel && (
-        <ShortenIntentNotice lead="Sign in to get your short link for" url={intentLabel} />
-      )}
+      {intentLabel && <ShortenIntentNotice target={intentTarget} url={intentLabel} />}
       <SignIn
         path="/auth/sign-in"
         appearance={siteClerkAppearance}
