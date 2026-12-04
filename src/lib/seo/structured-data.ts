@@ -124,6 +124,8 @@ export function createWebApplicationSchema(app: {
   /** BCP 47 tag, for pages not in English. */
   inLanguage?: string;
   applicationCategory?: string;
+  /** ISO date the page was last updated. */
+  dateModified?: string;
 }) {
   return {
     "@context": "https://schema.org",
@@ -132,6 +134,7 @@ export function createWebApplicationSchema(app: {
     url: app.url,
     description: app.description,
     ...(app.inLanguage && { inLanguage: app.inLanguage }),
+    ...(app.dateModified && { dateModified: app.dateModified }),
     applicationCategory: app.applicationCategory ?? "BusinessApplication",
     operatingSystem: "Any",
     browserRequirements: "Requires JavaScript",
