@@ -112,7 +112,7 @@ Then test one printed copy before you make thirty. Our guide on [how to check if
 
 ## Privacy and student safety
 
-Scanning a code doesn't require students to have an account with us or sign in to anything. For a dynamic code, iShortn records the time of each scan, the approximate location (country and city, worked out from the IP address) and the device type. Unique visitors are counted with a one-way hash of the IP address, and we don't store the address itself. We don't know who scanned.
+Scanning a code doesn't require students to have an account with us or sign in to anything. For a dynamic code, iShortn records the time of each scan, the approximate location (country and city, worked out from the IP address) and the device type. Unique visitors are counted with a one-way hash of the IP address, and we don't store the address itself. We don't know who scanned. You can make a code like this from any page with the [QR code tracker](/qr-code-tracker).
 
 A few habits worth keeping:
 

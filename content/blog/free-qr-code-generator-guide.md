@@ -110,7 +110,7 @@ One of the biggest advantages of dynamic QR codes is scan tracking. QR code anal
 - **Device information** — which operating systems and devices your audience uses.
 - **Time-based trends** — when scans happen, helping you identify peak engagement periods.
 
-This data is invaluable for measuring the effectiveness of print campaigns, in-store promotions, or event materials. If a flyer in one location gets twice the scans of the same flyer elsewhere, you gain actionable insight into where your audience is most engaged.
+This data is invaluable for measuring the effectiveness of print campaigns, in-store promotions, or event materials. If a flyer in one location gets twice the scans of the same flyer elsewhere, you gain actionable insight into where your audience is most engaged. To make a code that counts its scans, paste your page into the free [QR code tracker](/qr-code-tracker).
 
 ## QR Codes and Short Links: The Perfect Combination
 

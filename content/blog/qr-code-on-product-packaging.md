@@ -111,7 +111,7 @@ Scans won't identify the person, so warranty registration still needs a form. Th
 - Whether scans jump after a batch goes out, which can flag a setup problem early.
 - Which inserts or channels produce scans, if you used different codes.
 
-If you also use Google Analytics, add UTM tags to the destination so scans show as their own source there. [How to track QR code scans](/blog/how-to-track-qr-code-scans) shows the tagging scheme.
+If you also use Google Analytics, add UTM tags to the destination so scans show as their own source there. [How to track QR code scans](/blog/how-to-track-qr-code-scans) shows the tagging scheme. To make a code that counts scans from the first print run, paste the product page into the [QR code tracker](/qr-code-tracker).
 
 ## Doing this with iShortn
 
