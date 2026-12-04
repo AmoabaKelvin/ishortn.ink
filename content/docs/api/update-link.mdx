@@ -20,7 +20,7 @@ The JSON body takes at least one of these fields:
 | Field | Type | Description |
 | --- | --- | --- |
 | `url` | string | New destination. Must be a valid absolute URL. It goes through the [link safety check](/docs/abuse#link-safety-checks) again. |
-| `alias` | string | New alias, 1 to 20 characters: letters, numbers, `-` and `_`, and at least 6 characters on the Free plan. Must not already exist on the link's domain (checked case-insensitively), the same rules as [Create a link](/docs/api/create-link). Changing only the letter case of the current alias skips these checks. The old alias stops working. |
+| `alias` | string | New alias, 1 to 255 characters: letters, numbers, `-` and `_`, and at least 6 characters on the Free plan. Must not already exist on the link's domain (checked case-insensitively), the same rules as [Create a link](/docs/api/create-link). Changing only the letter case of the current alias skips these checks. The old alias stops working. |
 | `domain` | string | Moves the link to another domain: a platform domain or an active custom domain in the key's workspace, as for [Create a link](/docs/api/create-link). The alias (or the new `alias`, if sent) must be free on that domain. The old short URL keeps redirecting to the link, and its clicks count toward the same link. |
 | `expiresAt` | string \| null | Expiry date as ISO 8601 with a time zone, such as `2026-12-31T23:59:59Z`. `null` removes it. |
 | `activatesAt` | string \| null | Activation time as ISO 8601 with a time zone. Setting a time requires Pro or Ultra; `null` removes it on any plan. |
@@ -114,7 +114,7 @@ Error bodies use the [standard error shape](/docs/api#responses-and-errors), exc
 | Status | Code | Message | Cause |
 | --- | --- | --- | --- |
 | `400` | `invalid_json` | `Request body must be valid JSON` | The body isn't valid JSON. |
-| `400` | `validation_failed` | `Request body is invalid` | A field has the wrong type or format, such as an alias with other characters or over 20 characters, or the body has a field that isn't listed above. `details` lists the fields. |
+| `400` | `validation_failed` | `Request body is invalid` | A field has the wrong type or format, such as an alias with other characters or over 255 characters, or the body has a field that isn't listed above. `details` lists the fields. |
 | `400` | `bad_request` | `No update fields provided` | The body is an empty object. |
 | `400` | `bad_request` | `This alias is reserved. Choose another one.` | The new alias matches an iShortn app route on that domain. |
 | `400` | `bad_request` | `Custom aliases must be at least 6 characters on the free plan. Upgrade to Pro for shorter aliases.` | Free plan with a short new alias. |

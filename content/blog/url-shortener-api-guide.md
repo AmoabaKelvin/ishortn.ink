@@ -89,7 +89,7 @@ Only `url` is required. Everything else is optional:
 | Field | What it does |
 | --- | --- |
 | `url` | The destination, a full URL including `https://` |
-| `alias` | Your own back-half: letters, numbers, `-` and `_`, up to 20 characters. Leave it out for a random 9-character alias |
+| `alias` | Your own back-half: letters, numbers, `-` and `_`, up to 255 characters. Leave it out for a random 9-character alias |
 | `domain` | An iShortn domain such as `isht.app`, or one of your active custom domains |
 | `expiresAt` | ISO 8601 date-time after which the link stops redirecting |
 | `expiresAfter` | Number of clicks after which the link stops redirecting |

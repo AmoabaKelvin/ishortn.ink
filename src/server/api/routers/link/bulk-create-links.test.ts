@@ -335,17 +335,21 @@ describe("bulkCreateLinks", () => {
       ctx,
       csv(
         `https://a.example,,,${"n".repeat(256)}`,
-        `https://b.example,${"a".repeat(21)},,`,
+        `https://b.example,${"a".repeat(256)},,`,
         `https://c.example,,,${"n".repeat(255)}`,
+        `https://d.example,${"a".repeat(30)},,`,
       ),
       allowUrl,
     );
 
     expect(result.failures).toEqual([
       { row: 2, reason: "Note can be at most 255 characters" },
-      { row: 3, reason: "Alias can be at most 20 characters" },
+      { row: 3, reason: "Alias can be at most 255 characters" },
     ]);
-    expect(inserted.map((row) => row.url)).toEqual(["https://c.example"]);
+    expect(inserted.map((row) => [row.url, row.alias]).sort()).toEqual([
+      ["https://c.example", expect.any(String)],
+      ["https://d.example", "a".repeat(30)],
+    ]);
   });
 
   test("reports rows that fail the URL safety check or have no url", async () => {
