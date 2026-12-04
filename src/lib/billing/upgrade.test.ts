@@ -28,7 +28,7 @@ describe("buildUpgradeUrl", () => {
       "/dashboard/pricing?highlight=pro&source=sidebar_free",
     );
     expect(buildUpgradeUrl("pro", "sidebar_free", ACTIVE_PROMO)).toBe(
-      "/dashboard/pricing?highlight=pro&source=sidebar_free&utm_source=app&utm_medium=upgrade_prompt&utm_campaign=bfcm2026&utm_content=sidebar_free",
+      "/dashboard/pricing?highlight=pro&source=sidebar_free&utm_source=app&utm_medium=upgrade_prompt&utm_campaign=producthunt_2026_12&utm_content=sidebar_free",
     );
   });
 });
@@ -45,7 +45,7 @@ describe("buildCheckoutUrl", () => {
 
   test("adds the same promo UTMs as the pricing link", () => {
     expect(buildCheckoutUrl("pro", "annual", "api_access", ACTIVE_PROMO)).toBe(
-      "/dashboard/pricing?plan=pro&interval=annual&source=api_access&utm_source=app&utm_medium=upgrade_prompt&utm_campaign=bfcm2026&utm_content=api_access",
+      "/dashboard/pricing?plan=pro&interval=annual&source=api_access&utm_source=app&utm_medium=upgrade_prompt&utm_campaign=producthunt_2026_12&utm_content=api_access",
     );
   });
 
