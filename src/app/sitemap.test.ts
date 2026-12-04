@@ -73,6 +73,14 @@ describe("sitemap", () => {
     expect(urls).toContain("https://ishortn.ink/link-tracker");
   });
 
+  it("lists the TikTok link shortener", async () => {
+    const entry = (await entries()).find(
+      (e) => e.url === "https://ishortn.ink/tiktok-link-shortener",
+    );
+    expect(entry?.priority).toBe(0.9);
+    expect(entry?.lastModified).toBe("2026-12-04");
+  });
+
   it("lists the QR code tracker", async () => {
     const entry = (await entries()).find((e) => e.url === "https://ishortn.ink/qr-code-tracker");
     expect(entry?.priority).toBe(0.9);
