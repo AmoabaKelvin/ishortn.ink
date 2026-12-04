@@ -16,8 +16,6 @@ import { Link } from "next-view-transitions";
 
 import { JsonLd } from "@/components/seo/json-ld";
 import { PLAN_CAPS } from "@/lib/billing/plans";
-import { formatUsd } from "@/lib/billing/pricing";
-import { PLAN_PRICES_USD } from "@/lib/constants/plan-pricing";
 import { livePostLinks } from "@/lib/seo/related-links";
 import {
   createBreadcrumbSchema,
@@ -44,8 +42,9 @@ import {
   SectionHeading,
   StepChip,
 } from "../_components/site-primitives";
-import { TiktokLinkShortenerForm } from "./tiktok-link-shortener-form";
-import { CTA_SIGNUP_HREF } from "./utils";
+import { SocialLinkShortenerForm } from "../_components/social-link-shortener-form";
+import { socialPlanRows } from "../_components/social-plan-rows";
+import { CAMPAIGN, CTA_SIGNUP_HREF } from "./utils";
 
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
@@ -55,7 +54,6 @@ const count = (value: number | undefined) =>
 
 const free = PLAN_CAPS.free;
 const pro = PLAN_CAPS.pro;
-const ultra = PLAN_CAPS.ultra;
 const freeLinks = count(free.linksLimit);
 const freeClicks = count(free.eventsLimit);
 const freeBioLinkBlocks = count(free.bioLinkBlocksPerPageLimit);
@@ -148,55 +146,6 @@ const steps = [
   "In TikTok, open Edit profile and add it under Links as your website.",
 ];
 
-const price = (plan: keyof typeof PLAN_PRICES_USD) =>
-  plan === "free" ? "$0" : `$${formatUsd(PLAN_PRICES_USD[plan])} a month`;
-const dateRange = (days: number | undefined) =>
-  days === undefined ? "All ranges" : `Last ${days} days`;
-const optionalCount = (value: number | undefined, none: string) =>
-  value === 0 ? none : count(value);
-
-const planRows: { label: string; values: [string, string, string] }[] = [
-  { label: "Price", values: [price("free"), price("pro"), price("ultra")] },
-  {
-    label: "New short links per month",
-    values: [freeLinks, count(pro.linksLimit), count(ultra.linksLimit)],
-  },
-  {
-    label: "Tracked clicks per month",
-    values: [freeClicks, count(pro.eventsLimit), count(ultra.eventsLimit)],
-  },
-  {
-    label: "Date range in the dashboard",
-    values: [
-      dateRange(free.analyticsRangeLimitDays),
-      dateRange(pro.analyticsRangeLimitDays),
-      dateRange(ultra.analyticsRangeLimitDays),
-    ],
-  },
-  {
-    label: "Bio pages",
-    values: [count(free.bioPageLimit), count(pro.bioPageLimit), count(ultra.bioPageLimit)],
-  },
-  {
-    label: "Link blocks per bio page",
-    values: [
-      freeBioLinkBlocks,
-      count(pro.bioLinkBlocksPerPageLimit),
-      count(ultra.bioLinkBlocksPerPageLimit),
-    ],
-  },
-  {
-    label: "Custom domains",
-    values: [
-      optionalCount(free.domainLimit, "None"),
-      optionalCount(pro.domainLimit, "None"),
-      optionalCount(ultra.domainLimit, "None"),
-    ],
-  },
-  // Custom social previews are Pro and up (updateLink in link.service.ts).
-  { label: "Custom preview card in DMs and chats", values: ["No", "Yes", "Yes"] },
-];
-
 const tiktokFaqs = [
   {
     q: "How many followers do you need to put a link in your TikTok bio?",
@@ -260,7 +209,7 @@ export default function TiktokLinkShortenerPage() {
           </p>
         </div>
         <div className="mt-12 sm:mt-14">
-          <TiktokLinkShortenerForm />
+          <SocialLinkShortenerForm platform="TikTok" campaign={CAMPAIGN} />
         </div>
       </Section>
 
@@ -446,7 +395,7 @@ export default function TiktokLinkShortenerPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-950/[0.07] text-neutral-600">
-                {planRows.map((row) => (
+                {socialPlanRows.map((row) => (
                   <tr key={row.label}>
                     <th scope="row" className="px-5 py-4 font-normal text-neutral-900 sm:px-6">
                       {row.label}

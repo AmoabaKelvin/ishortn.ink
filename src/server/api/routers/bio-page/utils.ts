@@ -46,6 +46,7 @@ export const RESERVED_BIO_SLUGS = new Set([
   "url-expander",
   "link-tracker",
   "qr-code-tracker",
+  "instagram-link-shortener",
   "tiktok-link-shortener",
   "whatsapp-link-generator",
   "gerador-de-link-whatsapp",

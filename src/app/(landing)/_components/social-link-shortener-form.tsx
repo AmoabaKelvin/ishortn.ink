@@ -7,14 +7,21 @@ import { useId, useState } from "react";
 import { serializeShortenIntentCookie } from "@/lib/auth/shorten-intent";
 import { cn } from "@/lib/utils";
 
-import { useSignedIn } from "../_components/header";
-import { buttonClass, cardClass, fieldClass } from "../_components/site-primitives";
 import { MAX_URL_LENGTH, parseUrl } from "../_lib/parse-url";
-import { getTiktokShortenHref } from "./utils";
+import { getShortenHref } from "../whatsapp-link-generator/utils";
+import { useSignedIn } from "./header";
+import { buttonClass, cardClass, fieldClass } from "./site-primitives";
 
 const INVALID_MESSAGE = "Enter a full web address, like https://example.com/page.";
 
-export function TiktokLinkShortenerForm() {
+/** The "Shorten for <platform>" form on the social link shortener pages. */
+export function SocialLinkShortenerForm({
+  platform,
+  campaign,
+}: {
+  platform: string;
+  campaign: string;
+}) {
   const [value, setValue] = useState("");
   const [showError, setShowError] = useState(false);
   const signedIn = useSignedIn();
@@ -23,7 +30,7 @@ export function TiktokLinkShortenerForm() {
 
   const parsed = parseUrl(value);
   const url = parsed.ok ? parsed.url : null;
-  const href = getTiktokShortenHref(url, signedIn);
+  const href = getShortenHref(url, signedIn, campaign);
   const error = parsed.ok
     ? null
     : value.trim().length > MAX_URL_LENGTH
@@ -53,7 +60,7 @@ export function TiktokLinkShortenerForm() {
         }}
       >
         <label htmlFor={inputId} className="sr-only">
-          Link to shorten for TikTok
+          Link to shorten for {platform}
         </label>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
           <input
@@ -91,7 +98,7 @@ export function TiktokLinkShortenerForm() {
               !url && "opacity-60",
             )}
           >
-            {signedIn ? "Shorten for TikTok" : "Shorten for TikTok, free"}
+            {signedIn ? `Shorten for ${platform}` : `Shorten for ${platform}, free`}
             <IconChevronRight aria-hidden="true" className="size-4 shrink-0 opacity-70" />
           </NextLink>
         </div>

@@ -11,6 +11,11 @@ import type { SQL } from "drizzle-orm";
 type TransactionClient = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type DbClient = typeof db | TransactionClient;
 
+// Width of ReservedAlias.alias and LinkPreviousAddress.alias in schema.ts, narrower
+// than Link.alias. Longer aliases are left out of both tables. Keep in step with
+// schema.ts when those columns are widened.
+export const ADDRESS_ALIAS_MAX_LENGTH = 20;
+
 export type ReservedAliasReason = (typeof reservedAlias.$inferInsert)["reason"];
 
 /**
@@ -24,13 +29,20 @@ export async function reserveLinkAliases(
   where: SQL | undefined,
   reason: ReservedAliasReason,
 ): Promise<void> {
-  // One INSERT ... SELECT so callers don't need to load the rows first.
+  // One INSERT ... SELECT so callers don't need to load the rows first. Aliases
+  // longer than the column are left out: INSERT IGNORE would tombstone a
+  // truncated prefix that the link never used.
   await tx.execute(sql`
     insert ignore into ${reservedAlias}
       (${sql.identifier(reservedAlias.domain.name)}, ${sql.identifier(reservedAlias.alias.name)}, ${sql.identifier(reservedAlias.reason.name)})
     select lower(${link.domain}), lower(${link.alias}), ${reason}
     from ${link}
-    where ${and(where, isNotNull(link.alias), inArray(link.domain, [...PLATFORM_DOMAINS]))}
+    where ${and(
+      where,
+      isNotNull(link.alias),
+      inArray(link.domain, [...PLATFORM_DOMAINS]),
+      sql`char_length(${link.alias}) <= ${ADDRESS_ALIAS_MAX_LENGTH}`,
+    )}
   `);
 }
 

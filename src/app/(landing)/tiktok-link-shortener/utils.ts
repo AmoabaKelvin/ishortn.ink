@@ -1,6 +1,6 @@
 import { getShortenHref } from "../whatsapp-link-generator/utils";
 
-const CAMPAIGN = "tiktok-link-shortener";
+export const CAMPAIGN = "tiktok-link-shortener";
 
 /**
  * Where "Shorten for TikTok" goes: the link editor with the URL filled in when signed in, else

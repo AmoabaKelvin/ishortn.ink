@@ -2093,7 +2093,7 @@
         },
         "alias": {
           "name": "alias",
-          "type": "varchar(20)",
+          "type": "varchar(255)",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false

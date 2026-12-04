@@ -116,7 +116,7 @@ If you also use Google Analytics, add UTM tags to the destination so scans show 
 ## Doing this with iShortn
 
 1. Add a subdomain such as `qr.yourcompany.com` under **Domains** and create the DNS records it shows. iShortn issues the SSL certificate. Your website and email aren't affected. The [custom domain guide](/docs/custom-domains) has the steps.
-2. For each product, create a short link on that domain with a readable alias, such as the model or SKU (`/x200`). Aliases can be up to 20 characters of letters, numbers, dashes and underscores. Download the link's QR code from its menu.
+2. For each product, create a short link on that domain with a readable alias, such as the model or SKU (`/x200`). Aliases can be up to 255 characters of letters, numbers, dashes and underscores. Download the link's QR code from its menu.
 3. For styled codes with your logo and colours, use **QR Codes** and pick your subdomain as the link domain. Styled codes get a short random path instead of a readable one. Download PNG or SVG; the [QR code docs](/docs/qr-codes) cover the options.
 4. When a page moves, edit the destination. Every printed code follows straight away.
 

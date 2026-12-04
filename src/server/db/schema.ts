@@ -314,7 +314,7 @@ export const link = mysqlTable(
     name: varchar("name", { length: 255 }),
     url: text("url"),
     alias: varchar("alias", {
-      length: 20,
+      length: 255,
     }),
     domain: varchar("domain", { length: 255 }).notNull().default("ishortn.ink"),
     createdAt: timestamp("createdAt").defaultNow(),

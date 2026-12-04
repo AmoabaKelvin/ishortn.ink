@@ -56,7 +56,7 @@ A bio page suits you if you have more than 5 links, change them often or want th
 
 ## Option 3: Keep Instagram's 5 links, and track each one
 
-If 5 links are enough and you just want to know which ones work, you don't need a bio page. Turn each of your 5 links into a tracked short link and paste those into Instagram instead.
+If 5 links are enough and you just want to know which ones work, you don't need a bio page. Turn each of your 5 links into a tracked short link and paste those into Instagram instead. The [Instagram link shortener](/instagram-link-shortener) makes one in a few seconds.
 
 With a short link, you can:
 
