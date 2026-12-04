@@ -84,7 +84,7 @@ Which alternative fits depends on why Bitly Free stopped working for you. Our lo
 
 ### If you need more than 5 links a month
 
-Most free plans give you more. iShortn Free gives you 30 new links a month with no ad page, on our `isht.app` short domain. You can set a custom alias and change a link's destination at any time.
+Most free plans give you more. iShortn Free gives you 30 new links a month with no ad page, on our `ishortn.ink` short domain. You can set a custom alias and change a link's destination at any time.
 
 One honest caveat: on iShortn every QR code also uses a link from your monthly allowance, the same way Bitly counts them.
 
@@ -127,7 +127,7 @@ Before you pick any shortener, check what happens to a link after you stop using
 
 - **Deleted links are never reassigned.** When you delete or rename a short link on iShortn's shared domains, its old address is retired. No other account can claim it, so an old printed or shared link can't start pointing somewhere new.
 - **QR codes never expire.** They keep redirecting on every plan, including after a paid plan ends. A code only switches off if you set an expiry date or scan limit yourself.
-- **You can check a link before you open it.** Add `!` to the end of any iShortn short link, such as `isht.app/spring-sale!`, to see where it goes.
+- **You can check a link before you open it.** Add `!` to the end of any iShortn short link, such as `ishortn.ink/spring-sale!`, to see where it goes.
 - **On your own custom domain, the links are yours.** Only your workspaces can create links on it, and because you own the domain, its addresses go with you.
 
 ## FAQ

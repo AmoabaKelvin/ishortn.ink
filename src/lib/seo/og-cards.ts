@@ -159,6 +159,13 @@ export const pageCards = {
     visual: "links",
     visualLabel: "isht.app/summer-drop · 86 clicks",
   }),
+  tiktokLinkShortener: card({
+    eyebrow: "TikTok link shortener",
+    title: "One link in your TikTok bio, tracked",
+    subtitle: "Clicks by country, device and app.",
+    visual: "links",
+    visualLabel: "isht.app/new-drop · 142 clicks",
+  }),
   extension: card({
     eyebrow: "Browser extension",
     title: "iShortn for Chrome",

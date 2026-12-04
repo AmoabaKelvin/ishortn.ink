@@ -45,7 +45,7 @@ Our post on [Bitly's free plan limits](/blog/bitly-free-plan-limits) covers each
 
 [iShortn](/) is a URL shortener with click analytics, custom domains, QR codes you can edit, bio pages and an API. It's the one we build.
 
-The free plan gives you 30 new links a month on our `isht.app` domain, 1,000 tracked clicks a month and 7 days of analytics with location, device, browser and referrer. You can change a link's destination at any time, and there's no ad page in front of your links. You also get 5 dynamic QR codes that never expire. Each QR code uses one of your 30 monthly links, the same way Bitly counts them.
+The free plan gives you 30 new links a month on our `ishortn.ink` domain, 1,000 tracked clicks a month and 7 days of analytics with location, device, browser and referrer. You can change a link's destination at any time, and there's no ad page in front of your links. You also get 5 dynamic QR codes that never expire. Each QR code uses one of your 30 monthly links, the same way Bitly counts them.
 
 Pro is $8 a month or $80 a year. It adds 1,000 links and 10,000 tracked clicks a month, a full year of detailed analytics, 3 custom domains, password-protected links, geo and device targeting, CSV import and the REST API. Ultra is $15 a month for unlimited links, tracked clicks and domains, plus team workspaces. The [pricing page](/pricing) lists every limit.
 
@@ -162,7 +162,7 @@ Before you pick any shortener, check what happens to a link after you stop using
 
 - **Deleted links are never reassigned.** When you delete or rename a short link on iShortn's shared domains, its old address is retired. No other account can claim it, so an old printed or shared link can't start pointing somewhere new.
 - **QR codes never expire.** They keep redirecting on every plan, including after a paid plan ends. A code only switches off if you set an expiry date or scan limit yourself.
-- **You can check a link before you open it.** Add `!` to the end of any iShortn short link, such as `isht.app/spring-sale!`, to see where it goes.
+- **You can check a link before you open it.** Add `!` to the end of any iShortn short link, such as `ishortn.ink/spring-sale!`, to see where it goes.
 - **On your own custom domain, the links are yours.** Only your workspaces can create links on it, and because you own the domain, its addresses go with you.
 
 ## How to choose

@@ -39,7 +39,7 @@ We make iShortn, so weigh our view accordingly. Every competitor limit below com
 
 ### iShortn
 
-iShortn puts click analytics on the free plan instead of behind a paywall. You get 30 new links a month on the `isht.app` domain, 1,000 tracked clicks a month and 7 days of history, broken down by location, device, browser and referrer. You can change where a link points at any time, set an expiry date or click limit, and there's no ad page in front of your links.
+iShortn puts click analytics on the free plan instead of behind a paywall. You get 30 new links a month on the `ishortn.ink` domain, 1,000 tracked clicks a month and 7 days of history, broken down by location, device, browser and referrer. You can change where a link points at any time, set an expiry date or click limit, and there's no ad page in front of your links.
 
 The free plan also includes 5 dynamic QR codes with colour and style options. They never expire, and you can change the destination after printing. Each QR code uses one of your 30 monthly links.
 
@@ -151,7 +151,7 @@ TinyURL. Paste a link on its homepage and you get a short one with no account, t
 
 ### Can I choose a custom name for a free short link?
 
-On iShortn Free, yes: you can set your own alias of 6 characters or more, such as `isht.app/spring-menu`. Aliases shorter than 6 characters need Pro.
+On iShortn Free, yes: you can set your own alias of 6 characters or more, such as `ishortn.ink/spring-menu`. Aliases shorter than 6 characters need Pro.
 
 ### Is there a free URL shortener with an API?
 

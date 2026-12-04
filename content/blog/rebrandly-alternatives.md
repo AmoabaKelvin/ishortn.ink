@@ -1,14 +1,14 @@
 ---
 title: "Rebrandly Alternatives in 2026: Bigger Free Plans and Cheaper Custom Domains"
-seoTitle: "Rebrandly Alternatives With Bigger Free Plans"
-description: "Rebrandly Free gives you 10 links a month and detailed stats on 100 clicks. Compare Rebrandly alternatives with bigger free plans and cheaper custom domains, and how to move your links."
+seoTitle: "Rebrandly Alternatives (2026): Free and Cheaper"
+description: "Rebrandly Free gives you 10 links a month and no link edits. Four alternatives compared on free plans, domain prices and editing, and how to switch."
 date: "2026-11-30"
 author: "Kelvin Amoaba"
 tags: ["rebrandly alternative", "url shortener", "comparison", "branded links"]
 published: true
 ---
 
-Rebrandly did a lot to make branded short links normal. If you wanted `go.yourbrand.com/offer` instead of a random string on someone else's domain, it was the tool people recommended. Its free plan is small now: 10 new links a month, detailed stats on 100 clicks a month, and no way to change where a link points after you create it. The first paid plan that lets you edit links caps you at 10 edits a month.
+The main Rebrandly alternatives are iShortn, Short.io, Bitly and TinyURL. Rebrandly did a lot to make branded short links normal, and for years it was the tool people recommended for links like `go.yourbrand.com/offer`. Its free plan is small now: 10 new links a month, detailed stats on 100 clicks a month, and no way to change where a link points after you create it. The first paid plan that lets you edit links caps you at 10 edits a month.
 
 If you share links every week, or print QR codes you might need to update, you'll hit those limits quickly. This guide covers what Rebrandly's plans include today, four alternatives with what each gives you for free and what it costs when you need more, and how to move your links.
 
@@ -56,7 +56,7 @@ Sources: [Short.io pricing](https://short.io/pricing), [Bitly pricing](https://b
 [iShortn](/pricing) is a link shortener with custom domains, dynamic QR codes, bio pages and click analytics, priced for small businesses, creators and freelancers.
 
 **Free plan:**
-- 30 new links a month on our `isht.app` short domain, with no ad page
+- 30 new links a month on our `ishortn.ink` short domain, with no ad page
 - 1,000 tracked clicks a month (clicks, QR scans and bio page views), with a 7-day analytics view
 - 5 dynamic QR codes with no watermark. You can change where they point at any time, and they don't expire.
 - Edit any link's destination as often as you like

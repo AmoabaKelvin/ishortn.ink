@@ -21,7 +21,7 @@ curl https://ishortn.ink/api/v1/links \
 ```json
 {
   "id": 4907,
-  "shortLink": "https://isht.app/launch-day",
+  "shortLink": "https://ishortn.ink/launch-day",
   "url": "https://example.com/blog/launch-day",
   "alias": "launch-day",
   "createdAt": "2026-11-21T18:45:12.000Z",
@@ -76,7 +76,7 @@ curl https://ishortn.ink/api/v1/me -H "x-api-key: $ISHORTN_API_KEY"
   "email": "ada@example.com",
   "name": "Ada Lovelace",
   "plan": "pro",
-  "defaultDomain": "isht.app"
+  "defaultDomain": "ishortn.ink"
 }
 ```
 
@@ -90,7 +90,7 @@ Only `url` is required. Everything else is optional:
 | --- | --- |
 | `url` | The destination, a full URL including `https://` |
 | `alias` | Your own back-half: letters, numbers, `-` and `_`, up to 255 characters. Leave it out for a random 9-character alias |
-| `domain` | An iShortn domain such as `isht.app`, or one of your active custom domains |
+| `domain` | An iShortn domain such as `ishortn.ink`, or one of your active custom domains |
 | `expiresAt` | ISO 8601 date-time after which the link stops redirecting |
 | `expiresAfter` | Number of clicks after which the link stops redirecting |
 | `activatesAt` | ISO 8601 date-time (with time zone) when the link starts working (Pro and Ultra) |
@@ -133,7 +133,7 @@ if (!response.ok) {
 }
 
 const link = await response.json();
-console.log(link.shortLink); // e.g. https://isht.app/k3x9Qm2Zp
+console.log(link.shortLink); // e.g. https://ishortn.ink/k3x9Qm2Zp
 ```
 
 And in Python:
@@ -167,7 +167,7 @@ curl "https://ishortn.ink/api/v1/links?limit=2" -H "x-api-key: $ISHORTN_API_KEY"
   "data": [
     {
       "id": 4907,
-      "shortLink": "https://isht.app/launch-day",
+      "shortLink": "https://ishortn.ink/launch-day",
       "url": "https://example.com/blog/launch-day",
       "alias": "launch-day",
       "createdAt": "2026-11-21T18:45:12.000Z",
@@ -215,7 +215,7 @@ Add `domain=go.example.com` to list one domain only.
 
 ### 4. Read, update and delete one link
 
-A link is identified by alias and domain together: `isht.app/sale` and `go.example.com/sale` are different links. Pass `?domain=` when the link isn't on your default domain.
+A link is identified by alias and domain together: `ishortn.ink/sale` and `go.example.com/sale` are different links. Pass `?domain=` when the link isn't on your default domain.
 
 ```bash
 # Read it
