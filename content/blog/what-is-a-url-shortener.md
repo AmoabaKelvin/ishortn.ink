@@ -1,6 +1,6 @@
 ---
 title: "What Is a URL Shortener and How Does It Work?"
-description: "A URL shortener maps a short code to a long URL and redirects visitors to it. How redirects work, 301 vs 302 vs 307, what gets tracked, custom domains, and the risks."
+description: "A URL shortener stores a short code and redirects anyone who opens it to your long URL. How it works, 301 vs 302, what gets tracked, and the risks."
 date: "2026-03-08"
 updated: "2026-11-28"
 tags: ["url shortener", "link management", "guide", "redirects"]
