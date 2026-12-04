@@ -18,13 +18,13 @@ Returns the click analytics for one short link in the key's workspace, over the 
 <CodeGroup>
 
 ```bash title="cURL"
-curl "https://ishortn.ink/api/v1/analytics/launch-day?domain=isht.app" \
+curl "https://ishortn.ink/api/v1/analytics/launch-day?domain=ishortn.ink" \
   -H "x-api-key: YOUR_API_KEY"
 ```
 
 ```javascript title="JavaScript"
 const response = await fetch(
-  "https://ishortn.ink/api/v1/analytics/launch-day?domain=isht.app",
+  "https://ishortn.ink/api/v1/analytics/launch-day?domain=ishortn.ink",
   { headers: { "x-api-key": process.env.ISHORTN_API_KEY } },
 );
 
@@ -44,7 +44,7 @@ import requests
 
 response = requests.get(
     "https://ishortn.ink/api/v1/analytics/launch-day",
-    params={"domain": "isht.app"},
+    params={"domain": "ishortn.ink"},
     headers={"x-api-key": os.environ["ISHORTN_API_KEY"]},
 )
 response.raise_for_status()

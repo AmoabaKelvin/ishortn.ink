@@ -56,7 +56,7 @@ Sources: [Short.io pricing](https://short.io/pricing), [Bitly pricing](https://b
 [iShortn](/pricing) is a link shortener with custom domains, dynamic QR codes, bio pages and click analytics, priced for small businesses, creators and freelancers.
 
 **Free plan:**
-- 30 new links a month on our `isht.app` short domain, with no ad page
+- 30 new links a month on our `ishortn.ink` short domain, with no ad page
 - 1,000 tracked clicks a month (clicks, QR scans and bio page views), with a 7-day analytics view
 - 5 dynamic QR codes with no watermark. You can change where they point at any time, and they don't expire.
 - Edit any link's destination as often as you like

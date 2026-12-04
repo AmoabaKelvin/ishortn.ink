@@ -52,7 +52,7 @@ Your own domain changes this. If your links live on `go.yourbrand.com`, nobody e
 
 We shipped a fix for the reissue problem on 21 November, a few days after this story broke. Here's exactly what it covers, and what else already worked this way.
 
-- **Deleted links on our shared domains are never reissued.** Since 21 November 2026, when you delete or rename a link on our shared short domains, such as `ishortn.ink` and `isht.app`, we retire that ending permanently. Nobody can create a new link with it later, and the same applies when an account or team workspace is removed. Links deleted before that date aren't covered by the rule.
+- **Deleted links on our shared domains are never reissued.** Since 21 November 2026, when you delete or rename a link on our shared short domains, such as `ishortn.ink`, we retire that ending permanently. Nobody can create a new link with it later, and the same applies when an account or team workspace is removed. Links deleted before that date aren't covered by the rule.
 - **On your own domain, the links are yours.** Only the domain's owner can create links on a custom domain. You can export your links as CSV or JSON at any time, so if you leave iShortn you can point the domain at another service and recreate the same addresses there.
 - **Previews before clicking.** Add `!` to any iShortn short link to see the destination without being redirected, and the visit doesn't count as a click.
 - **QR codes don't expire.** Free includes 5 dynamic QR codes that you can edit at any time, and they keep working if you never upgrade.

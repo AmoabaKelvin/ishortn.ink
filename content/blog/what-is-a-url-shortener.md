@@ -7,7 +7,7 @@ tags: ["url shortener", "link management", "guide", "redirects"]
 published: true
 ---
 
-A URL shortener is a service that gives a long web address a short alias, such as `isht.app/launch-day`, and sends anyone who opens the short version on to the original page. It doesn't compress the URL. It stores a pair (short code, long URL) in a database, and when someone requests the short code, its server answers with an HTTP redirect that points the browser at the long URL.
+A URL shortener is a service that gives a long web address a short alias, such as `ishortn.ink/launch-day`, and sends anyone who opens the short version on to the original page. It doesn't compress the URL. It stores a pair (short code, long URL) in a database, and when someone requests the short code, its server answers with an HTTP redirect that points the browser at the long URL.
 
 Because every click passes through the shortener's server on the way, the service can count clicks, change where the link goes after you've shared it, and put the link on your own domain. That's why people use them, and it's also where the risks come from.
 
@@ -18,7 +18,7 @@ This guide covers how a short link works step by step, which redirect codes shor
 | | Example |
 | --- | --- |
 | Long URL | `https://example.com/products/winter-2026/limited-edition?utm_source=newsletter&utm_medium=email&utm_campaign=launch` |
-| Short link | `https://isht.app/winter26` |
+| Short link | `https://ishortn.ink/winter26` |
 | Branded short link | `https://go.example.com/winter26` |
 
 All three open the same page. The short ones fit in a text message, read out loud on a podcast, and print cleanly on a flyer.
@@ -44,7 +44,7 @@ All three open the same page. The short ones fit in a text message, read out lou
 You can watch this happen with `curl`. Here is the response for an iShortn link, with the destination cut short to fit:
 
 ```bash
-$ curl -I https://isht.app/winter26
+$ curl -I https://ishortn.ink/winter26
 HTTP/2 307
 location: https://example.com/products/winter-2026/limited-edition?...
 cache-control: private, no-cache, no-store, max-age=0, must-revalidate
@@ -89,7 +89,7 @@ On iShortn, the Free plan shows a 7-day analytics window. Pro and Ultra show a l
 
 ## Custom domains: short links on your own brand
 
-By default, your links live on the shortener's domain (`isht.app/winter26`, `bit.ly/...`). With a custom domain they read `go.yourbrand.com/winter26`. Setting one up means adding a DNS record, usually a `CNAME`, that points a subdomain at the shortener. The shortener then issues an SSL certificate for it. The [custom domain docs](/docs/custom-domains) walk through it.
+By default, your links live on the shortener's domain (`ishortn.ink/winter26`, `bit.ly/...`). With a custom domain they read `go.yourbrand.com/winter26`. Setting one up means adding a DNS record, usually a `CNAME`, that points a subdomain at the shortener. The shortener then issues an SSL certificate for it. The [custom domain docs](/docs/custom-domains) walk through it.
 
 Why bother:
 
@@ -126,7 +126,7 @@ The thing that makes short links tidy also makes them useful to scammers: you ca
 
 As a reader, before you click a short link from someone you don't know:
 
-- Preview it. Many shorteners show the destination if you change the URL slightly. On iShortn, add `!` to the end of the link (`isht.app/winter26!`) to see where it goes without being redirected or counted as a click. For links from any other shortener, paste them into our free [URL expander](/url-expander), which lists every redirect and the final page and runs a Google Safe Browsing check.
+- Preview it. Many shorteners show the destination if you change the URL slightly. On iShortn, add `!` to the end of the link (`ishortn.ink/winter26!`) to see where it goes without being redirected or counted as a click. For links from any other shortener, paste them into our free [URL expander](/url-expander), which lists every redirect and the final page and runs a Google Safe Browsing check.
 - Prefer links on a domain you recognise, which is another argument for branded links.
 
 As a shortener user, pick a service that scans destinations. iShortn checks every destination when a link is created or edited, including Google Safe Browsing and its own blocklists, and re-checks live links against threat feeds several times a day ([details](/docs/abuse#link-safety-checks)). No scanner catches everything. A brand-new phishing page can get through until a threat list picks it up.
