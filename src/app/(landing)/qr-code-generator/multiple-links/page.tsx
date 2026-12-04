@@ -73,8 +73,7 @@ const freeLinkButtons = count(free.bioLinkBlocksPerPageLimit);
 const freeQrCodes = count(FREE_QR_CODE_LIMIT);
 const proDomains = count(pro.domainLimit);
 
-const description =
-  "Put several links behind one QR code. Build a free page with your menu, shop, socials and review links, then print one code that opens it. Change the links any time without reprinting.";
+const description = `Put several links behind one QR code with iShortn. The free plan gives you a page with ${freeLinkButtons} link buttons and unlimited social icons, plus the QR code that opens it. Edit the links after printing, see clicks per button, no expiry.`;
 
 // Hourly, so a related blog post scheduled for a future date shows up on that day.
 export const revalidate = 3600;
@@ -244,6 +243,25 @@ const faqs = [
     a: `Yes. The free plan includes one page with up to ${freeLinkButtons} link buttons, plus unlimited social icons, text and headings, and the page's QR code. No credit card.`,
   },
   {
+    q: "Do I need an account?",
+    a: "Yes, a free one, with no credit card. The page lives in your account, which is what lets you change the links after the code is printed. If you only need one link and never want to change it, the free website QR code generator needs no account.",
+    body: (
+      <>
+        Yes, a free one, with no credit card. The page lives in your account, which is what lets you
+        change the links after the code is printed. If you only need one link and never want to
+        change it, the free{" "}
+        <Link href="/qr-code-generator" className={inlineLinkClass}>
+          website QR code generator
+        </Link>{" "}
+        needs no account.
+      </>
+    ),
+  },
+  {
+    q: "Does the QR code expire?",
+    a: "No. The code holds your page's address, and free pages and codes have no expiry date. It keeps working for as long as the page is published.",
+  },
+  {
     q: "Can I change the links after I print the code?",
     a: "Yes. Edit the page in your dashboard and the printed code shows the new links straight away, because the code only holds the page's address.",
   },
@@ -301,10 +319,11 @@ export default function MultipleLinksQrCodePage() {
           <Eyebrow icon={<IconQrcode aria-hidden="true" />}>QR code for multiple links</Eyebrow>
           <h1 className={cn(h1Class, "mt-5 max-w-[20ch]")}>One QR code for all your links</h1>
           <p className={cn(leadClass, "mt-5 max-w-[60ch]")}>
-            A QR code can only open one address. So point it at a small page that lists every link
-            you need: your menu, your shop, your socials, a review link. Build the page below, and
-            the code that opens it is free. You can change the links whenever you like, and the
-            printed code keeps working.
+            A QR code can only open one address, so to put several links behind one code you point
+            it at a page that lists them. With iShortn that page is free: up to {freeLinkButtons}{" "}
+            link buttons plus unlimited social icons, text and headings, and a QR code you can
+            download as PNG or SVG. It takes a free account. Change the links whenever you like, the
+            printed code keeps working, and every tap on a button is counted.
           </p>
         </div>
         <div className="mt-12 sm:mt-14">

@@ -47,6 +47,21 @@ describe("QR code for multiple links page", () => {
     expect(metadata.alternates?.canonical).toBe("/qr-code-generator/multiple-links");
   });
 
+  it("names the product, the free link buttons and no expiry in the description", () => {
+    const freeButtons = PLAN_CAPS.free.bioLinkBlocksPerPageLimit ?? 0;
+    expect(metadata.description).toContain("iShortn");
+    expect(metadata.description).toContain(`${freeButtons} link buttons`);
+    expect(metadata.description).toContain("no expiry");
+    expect(metadata.openGraph?.description).toBe(metadata.description);
+  });
+
+  it("states the free limit and the account requirement in the lead", () => {
+    const freeButtons = PLAN_CAPS.free.bioLinkBlocksPerPageLimit ?? 0;
+    const lead = /<\/h1>\s*<p[^>]*>(.*?)<\/p>/s.exec(main)?.[1] ?? "";
+    expect(lead).toContain(`up to ${freeButtons} link buttons`);
+    expect(lead).toContain("It takes a free account.");
+  });
+
   it("renders the H1", () => {
     expect(main).toMatch(/<h1[^>]*>One QR code for all your links<\/h1>/);
   });
@@ -86,7 +101,10 @@ describe("QR code for multiple links page", () => {
 
   it("puts the visible FAQ into FAQPage JSON-LD", () => {
     const faq = jsonLd.find((data) => data["@type"] === "FAQPage");
-    expect(faq?.mainEntity).toHaveLength(7);
+    expect(faq?.mainEntity).toHaveLength(9);
+    const questions = faq?.mainEntity?.map((entry) => entry.name);
+    expect(questions).toContain("Do I need an account?");
+    expect(questions).toContain("Does the QR code expire?");
     for (const entry of faq?.mainEntity ?? []) {
       expect(main).toContain(entry.name.replaceAll("'", "&#x27;"));
     }
@@ -102,5 +120,6 @@ describe("QR code for multiple links page", () => {
   it("links to the other QR code types, not itself", () => {
     expect(main).toContain('href="/qr-code-generator/wifi"');
     expect(main).not.toContain('href="/qr-code-generator/multiple-links"');
+    expect(main).toContain('href="/qr-code-generator"');
   });
 });
