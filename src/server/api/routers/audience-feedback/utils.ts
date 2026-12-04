@@ -1,14 +1,13 @@
 import type { SubmitAcquisitionInput } from "./audience-feedback.input";
 import type { Plan } from "@/lib/billing/plans";
 
-// "Not now" on the dashboard card hides it for 14 days, and it comes back at most once.
+// After checkout the question is skipped once it has been dismissed this many times.
 export const ACQUISITION_PROMPT_MAX_DISMISSALS = 2;
-export const ACQUISITION_PROMPT_COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000;
 // A "Not now" this recent also holds after checkout, so a plan change right after dismissing
 // (often a second checkout on the same billing screen) doesn't ask again.
 export const ACQUISITION_PROMPT_CHECKOUT_QUIET_MS = 24 * 60 * 60 * 1000;
-// Free accounts are asked only if they signed up from this date on, so accounts that existed
-// before free accounts were asked don't get the card.
+// The dashboard card asks free accounts only if they signed up from this date on, so accounts that
+// existed before free accounts were asked don't get it.
 export const ACQUISITION_PROMPT_FREE_SINCE = new Date("2026-12-01T00:00:00Z");
 
 type AcquisitionPromptRow = {
@@ -30,13 +29,24 @@ export type AcquisitionPromptState = {
   showAfterCheckout: boolean;
 };
 
+/** Answered here or in the full survey, which asks the same question. */
+const isAnswered = (row: AcquisitionPromptRow | null | undefined) =>
+  Boolean(row?.acquisitionAnsweredAt ?? row?.submittedAt);
+
 /**
- * Whether an account should be asked how it found iShortn. Paid accounts always are; free ones
- * only once they have a link (so the first-link flow is never interrupted) and only if they
- * signed up on or after ACQUISITION_PROMPT_FREE_SINCE. The full survey asks the same question,
- * so submitting it counts as an answer. Right after checkout the cooldown is skipped, as that is
- * the moment worth asking at, unless it was dismissed within the last day; the dismissal cap
- * still applies.
+ * Whether the link-ready dialog asks after a Free account's first link: never answered and never
+ * dismissed. Closing that dialog without answering records a dismissal, so it is asked once.
+ */
+export function shouldAskAfterFirstLink(row: AcquisitionPromptRow | null | undefined): boolean {
+  return !isAnswered(row) && (row?.acquisitionDismissCount ?? 0) === 0;
+}
+
+/**
+ * Whether an account should be asked how it found iShortn. The dashboard card is the fallback for
+ * accounts that have links but were never asked after their first one: paid accounts, and free
+ * ones that signed up on or after ACQUISITION_PROMPT_FREE_SINCE. Any dismissal ends it. Right
+ * after checkout a paid account is asked again unless it dismissed within the last day or has
+ * dismissed ACQUISITION_PROMPT_MAX_DISMISSALS times.
  */
 export function acquisitionPromptState(
   account: AcquisitionPromptAccount,
@@ -44,7 +54,7 @@ export function acquisitionPromptState(
   now = new Date(),
 ): AcquisitionPromptState {
   const { plan } = account;
-  const answered = Boolean(row?.acquisitionAnsweredAt ?? row?.submittedAt);
+  const answered = isAnswered(row);
   const dismissCount = row?.acquisitionDismissCount ?? 0;
   const isPaid = plan !== "free";
   const askable =
@@ -52,15 +62,17 @@ export function acquisitionPromptState(
     (account.hasLinks &&
       account.createdAt !== null &&
       account.createdAt >= ACQUISITION_PROMPT_FREE_SINCE);
-  const eligible = askable && !answered && dismissCount < ACQUISITION_PROMPT_MAX_DISMISSALS;
   const dismissedAt = row?.acquisitionDismissedAt;
   const dismissedAgo = dismissedAt ? now.getTime() - dismissedAt.getTime() : Infinity;
-  const cooledDown = dismissedAgo >= ACQUISITION_PROMPT_COOLDOWN_MS;
 
   return {
     plan,
-    showOnDashboard: eligible && cooledDown,
-    showAfterCheckout: isPaid && eligible && dismissedAgo >= ACQUISITION_PROMPT_CHECKOUT_QUIET_MS,
+    showOnDashboard: askable && shouldAskAfterFirstLink(row),
+    showAfterCheckout:
+      isPaid &&
+      !answered &&
+      dismissCount < ACQUISITION_PROMPT_MAX_DISMISSALS &&
+      dismissedAgo >= ACQUISITION_PROMPT_CHECKOUT_QUIET_MS,
   };
 }
 

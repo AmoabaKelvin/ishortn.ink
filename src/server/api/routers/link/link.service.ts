@@ -110,6 +110,7 @@ import {
   workspaceUsagePlan,
 } from "@/server/lib/workspace";
 
+import { askAcquisitionAfterFirstLink } from "../audience-feedback/audience-feedback.service";
 import { mergeCampaignUtm } from "../campaign/utils";
 import {
   createBulkQrCodes,
@@ -746,7 +747,7 @@ const createLinkSteps = async (
     },
   ]);
 
-  return { id: linkId, alias, domain, isFirstLink: await isFirstLink(ctx, plan, linkId) };
+  return { id: linkId, alias, domain, ...(await firstLinkState(ctx, plan, linkId)) };
 };
 
 /**
@@ -773,6 +774,15 @@ const isFirstLink = async (ctx: WorkspaceTRPCContext, plan: Plan, linkId: number
       return null;
     });
   return otherLinks?.length === 0;
+};
+
+/**
+ * The link-ready dialog's first-link extras: the own-domain offer flag, and whether to ask how the
+ * person found iShortn (only on that first link, so other creates pay for neither lookup).
+ */
+const firstLinkState = async (ctx: WorkspaceTRPCContext, plan: Plan, linkId: number) => {
+  const first = await isFirstLink(ctx, plan, linkId);
+  return { isFirstLink: first, askAcquisition: first && (await askAcquisitionAfterFirstLink(ctx)) };
 };
 
 export const updateLink = async (
@@ -1405,7 +1415,7 @@ const shortenLinkSteps = async (
     id: result.insertId,
     alias,
     domain,
-    isFirstLink: await isFirstLink(ctx, plan, Number(result.insertId)),
+    ...(await firstLinkState(ctx, plan, Number(result.insertId))),
   };
 };
 

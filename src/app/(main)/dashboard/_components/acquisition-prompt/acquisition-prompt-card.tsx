@@ -4,19 +4,26 @@ import { IconSpeakerphone } from "@tabler/icons-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 
+import { Button } from "@/components/ui/button";
 import { POSTHOG_EVENTS, trackEvent } from "@/lib/analytics/events";
 
-import { AcquisitionForm } from "./acquisition-form";
+import { AcquisitionChips, wasAskedAfterFirstLink } from "./acquisition-chips";
+import { useDismissAcquisition } from "./acquisition-form";
 
 import type { Plan } from "@/lib/billing/plans";
 
 const CARD_EASE = [0.32, 0.72, 0, 1] as const;
 
+/** Fallback for accounts that have links but were never asked after their first one. */
 export function AcquisitionPromptCard({ plan }: { plan: Plan }) {
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(() => !wasAskedAfterFirstLink());
+  const [answered, setAnswered] = useState(false);
+  const dismiss = useDismissAcquisition("dashboard", plan);
 
   useEffect(() => {
-    trackEvent(POSTHOG_EVENTS.ACQUISITION_PROMPT_SHOWN, { source: "dashboard", plan });
+    if (!wasAskedAfterFirstLink()) {
+      trackEvent(POSTHOG_EVENTS.ACQUISITION_PROMPT_SHOWN, { source: "dashboard", plan });
+    }
   }, [plan]);
 
   return (
@@ -39,7 +46,7 @@ export function AcquisitionPromptCard({ plan }: { plan: Plan }) {
                     className="text-neutral-700 dark:text-neutral-300"
                   />
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <h3
                     id="acquisition-prompt-title"
                     className="text-[14px] font-medium text-neutral-900 dark:text-foreground"
@@ -47,15 +54,26 @@ export function AcquisitionPromptCard({ plan }: { plan: Plan }) {
                     How did you find iShortn?
                   </h3>
                   <p className="mt-0.5 text-[13px] text-neutral-500 dark:text-neutral-400">
-                    Two quick questions that help us reach more people like you.
+                    One tap. It tells us where to reach more people like you.
                   </p>
                 </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => {
+                    if (!answered) dismiss();
+                    setIsOpen(false);
+                  }}
+                  className="h-9 shrink-0 text-[13px]"
+                >
+                  {answered ? "Close" : "Skip"}
+                </Button>
               </div>
-              <AcquisitionForm
+              <AcquisitionChips
                 source="dashboard"
                 plan={plan}
-                variant="card"
-                onDone={() => setIsOpen(false)}
+                labelledBy="acquisition-prompt-title"
+                onAnsweredChange={setAnswered}
               />
             </div>
           </div>

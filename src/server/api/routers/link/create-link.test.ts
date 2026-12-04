@@ -26,6 +26,8 @@ type FakeContextOptions = {
   otherLinks?: { id: number }[];
   failFirstLinkCheck?: boolean;
   team?: boolean;
+  /** The person's acquisition answer state; none (never asked) by default. */
+  acquisitionRow?: { acquisitionAnsweredAt: Date | null; acquisitionDismissCount: number };
 };
 
 // In-memory stand-in for the queries createLink and shortenLinkWithAutoAlias make:
@@ -41,10 +43,12 @@ function fakeContext({
   otherLinks = [],
   failFirstLinkCheck = false,
   team = false,
+  acquisitionRow,
 }: FakeContextOptions = {}) {
   const inserted: InsertedLink[] = [];
   const recordedFailures: LinkCreationFailure[] = [];
   const firstLinkChecks: number[] = [];
+  const acquisitionChecks: number[] = [];
   const db = {
     query: {
       user: {
@@ -60,6 +64,14 @@ function fakeContext({
         }),
       },
       team: { findFirst: async () => ({ id: 3, defaultDomain: null }) },
+      audienceFeedback: {
+        findFirst: async () => {
+          acquisitionChecks.push(1);
+          return (
+            acquisitionRow && { submittedAt: null, acquisitionDismissedAt: null, ...acquisitionRow }
+          );
+        },
+      },
     },
     select: () => ({
       from: (table: MySqlTable) => ({
@@ -104,7 +116,7 @@ function fakeContext({
   // SAFETY: link creation without tags, geo rules, campaign or image only reaches
   // the db methods stubbed above, plus ctx.workspace and ctx.auth.userId.
   const ctx = { db, auth: { userId: "user_1" }, workspace } as WorkspaceTRPCContext;
-  return { ctx, inserted, recordedFailures, firstLinkChecks };
+  return { ctx, inserted, recordedFailures, firstLinkChecks, acquisitionChecks };
 }
 
 // Safety layers that pass the URL without network or database calls.
@@ -138,6 +150,7 @@ describe("createLink", () => {
       alias: expect.any(String),
       domain: DEFAULT_PLATFORM_DOMAIN,
       isFirstLink: true,
+      askAcquisition: true,
     });
     expect(inserted).toHaveLength(1);
     expect(inserted[0]).toMatchObject({ url: URL, name: "Untitled Link" });
@@ -156,6 +169,7 @@ describe("createLink", () => {
       alias: inserted[0]!.alias,
       domain: DEFAULT_PLATFORM_DOMAIN,
       isFirstLink: true,
+      askAcquisition: true,
     });
     expect(generated.alias).not.toBe("");
 
@@ -169,6 +183,7 @@ describe("createLink", () => {
       alias: "spring-sale",
       domain: DEFAULT_PLATFORM_DOMAIN,
       isFirstLink: true,
+      askAcquisition: true,
     });
     expect(inserted[1]).toMatchObject({ alias: "spring-sale", domain: DEFAULT_PLATFORM_DOMAIN });
   });
@@ -236,6 +251,7 @@ describe("first-link flag", () => {
       alias: inserted[0]!.alias,
       domain: DEFAULT_PLATFORM_DOMAIN,
       isFirstLink: true,
+      askAcquisition: true,
     });
   });
 
@@ -246,6 +262,29 @@ describe("first-link flag", () => {
       isFirstLink: false,
     });
     expect(firstLinkChecks).toEqual([]);
+  });
+
+  test("asks the acquisition question only on a first link with no answer or dismissal", async () => {
+    const { ctx, acquisitionChecks } = fakeContext({ otherLinks: [{ id: 3 }] });
+    expect(await createLink(ctx, { url: URL }, deps)).toMatchObject({ askAcquisition: false });
+    // Not a first link, so the answer isn't looked up.
+    expect(acquisitionChecks).toEqual([]);
+
+    const answered = fakeContext({
+      acquisitionRow: { acquisitionAnsweredAt: new Date(), acquisitionDismissCount: 0 },
+    });
+    expect(await createLink(answered.ctx, { url: URL }, deps)).toMatchObject({
+      isFirstLink: true,
+      askAcquisition: false,
+    });
+
+    const dismissed = fakeContext({
+      acquisitionRow: { acquisitionAnsweredAt: null, acquisitionDismissCount: 1 },
+    });
+    expect(await shortenLinkWithAutoAlias(dismissed.ctx, { url: URL }, deps)).toMatchObject({
+      isFirstLink: true,
+      askAcquisition: false,
+    });
   });
 
   test("is false when the lookup fails, without failing link creation", async () => {

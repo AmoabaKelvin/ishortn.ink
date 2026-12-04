@@ -28,6 +28,8 @@ import {
 import { copyToClipboard } from "@/lib/utils/clipboard";
 import { api } from "@/trpc/react";
 
+import { AcquisitionChips, markAskedAfterFirstLink } from "../acquisition-prompt/acquisition-chips";
+import { useDismissAcquisition } from "../acquisition-prompt/acquisition-form";
 import { downloadQRCodePng, renderQRCodePreview } from "./link-card/qrcode-export";
 import {
   FIRST_LINK_OWN_DOMAIN_SOURCE,
@@ -35,8 +37,19 @@ import {
   ownDomainOffer,
 } from "./link-ready-offer";
 
-/** `isFirstLink`: the only link in a Free personal workspace (see `isFirstLink` in link.service). */
-export type CreatedLink = { alias: string; domain: string; isFirstLink?: boolean };
+/**
+ * `isFirstLink`: the only link in a Free personal workspace (see `isFirstLink` in link.service).
+ * `askAcquisition`: that first link, for someone who never answered or dismissed "How did you find
+ * iShortn?".
+ */
+export type CreatedLink = {
+  alias: string;
+  domain: string;
+  isFirstLink?: boolean;
+  askAcquisition?: boolean;
+};
+
+type AcquisitionStatus = "asking" | "answered" | "closed" | "skipped";
 
 type LinkReadyDialogProps = {
   link: CreatedLink | null;
@@ -75,8 +88,38 @@ export function LinkReadyDialog({ link, onDone, onCreateAnother }: LinkReadyDial
     );
   }, [link, showDomainOffer, domainOfferPromo]);
 
-  // Browser extension note: desktop Chromium only, never next to the own-domain offer, and only for
-  // accounts with no connected browser. Both server snapshots are "hidden" so hydration matches.
+  // "How did you find iShortn?", once, on the first link. Leaving the dialog any way without an
+  // answer (Done, Create another, close button, Escape, the overlay) records a dismissal.
+  const [acquisition, setAcquisition] = useState<{
+    link: CreatedLink;
+    status: AcquisitionStatus;
+  } | null>(null);
+  if (link?.askAcquisition && acquisition?.link !== link) {
+    setAcquisition({ link, status: "asking" });
+  }
+  // Only Free accounts are asked here (askAcquisition needs a Free first link).
+  const dismissAcquisition = useDismissAcquisition("first_link", "free");
+  const acquisitionLink = acquisition?.link;
+  useEffect(() => {
+    if (!acquisitionLink) return;
+    markAskedAfterFirstLink();
+    trackEvent(POSTHOG_EVENTS.ACQUISITION_PROMPT_SHOWN, { source: "first_link", plan: "free" });
+  }, [acquisitionLink]);
+  const showAcquisition =
+    shownLink !== null && acquisition?.link === shownLink && acquisition.status !== "skipped";
+  const leaveAcquisition = (status: "closed" | "skipped") => {
+    if (acquisition?.status !== "asking") return;
+    dismissAcquisition();
+    setAcquisition({ ...acquisition, status });
+  };
+  const close = (then: () => void) => () => {
+    leaveAcquisition("closed");
+    then();
+  };
+
+  // Browser extension note: desktop Chromium only, never next to the own-domain offer or the
+  // acquisition question, and only for accounts with no connected browser. Both server snapshots
+  // are "hidden" so hydration matches.
   const canPromptExtension = useSyncExternalStore(
     subscribeExtensionPromptDismissed,
     canShowLinkReadyPrompt,
@@ -99,6 +142,7 @@ export function LinkReadyDialog({ link, onDone, onCreateAnother }: LinkReadyDial
     link &&
     link !== extensionPromptLink &&
     !showDomainOffer &&
+    !link.askAcquisition &&
     canPromptExtension &&
     extensions?.length === 0
   ) {
@@ -137,10 +181,10 @@ export function LinkReadyDialog({ link, onDone, onCreateAnother }: LinkReadyDial
     <Dialog
       open={link !== null}
       onOpenChange={(open) => {
-        if (!open) onDone();
+        if (!open) close(onDone)();
       }}
     >
-      <DialogContent className="sm:max-w-[440px]">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[440px]">
         <DialogHeader>
           <DialogTitle>Your link is ready</DialogTitle>
           <DialogDescription>Copy it, share it, or download its QR code.</DialogDescription>
@@ -234,6 +278,45 @@ export function LinkReadyDialog({ link, onDone, onCreateAnother }: LinkReadyDial
               </div>
             )}
 
+            {/* Acquisition question (first link, never answered or dismissed) */}
+            {showAcquisition && (
+              <div className="space-y-3 border-t border-neutral-100 pt-4 dark:border-border/50">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p
+                      id="link-ready-acquisition-title"
+                      className="text-[13px] font-medium text-neutral-900 dark:text-foreground"
+                    >
+                      How did you find iShortn?
+                    </p>
+                    <p className="text-[12px] text-neutral-500 dark:text-neutral-400">
+                      One tap. It tells us where to reach more people like you.
+                    </p>
+                  </div>
+                  {acquisition?.status === "asking" && (
+                    <button
+                      type="button"
+                      onClick={() => leaveAcquisition("skipped")}
+                      className="shrink-0 text-[12px] font-medium text-neutral-500 hover:text-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-300"
+                    >
+                      Skip
+                    </button>
+                  )}
+                </div>
+                <AcquisitionChips
+                  source="first_link"
+                  plan="free"
+                  labelledBy="link-ready-acquisition-title"
+                  onAnsweredChange={(answered) =>
+                    setAcquisition(
+                      (current) =>
+                        current && { ...current, status: answered ? "answered" : "asking" },
+                    )
+                  }
+                />
+              </div>
+            )}
+
             {/* Browser extension note (desktop Chromium, no connected browser) */}
             {showExtensionPrompt && (
               <p className="border-t border-neutral-100 pt-4 text-[12px] text-neutral-500 dark:border-border/50 dark:text-neutral-400">
@@ -274,7 +357,7 @@ export function LinkReadyDialog({ link, onDone, onCreateAnother }: LinkReadyDial
           <Button
             type="button"
             variant="ghost"
-            onClick={onCreateAnother}
+            onClick={close(onCreateAnother)}
             className="h-10 text-[13px] sm:h-9"
           >
             Create another link
@@ -282,7 +365,7 @@ export function LinkReadyDialog({ link, onDone, onCreateAnother }: LinkReadyDial
           <Button
             type="button"
             variant="outline"
-            onClick={onDone}
+            onClick={close(onDone)}
             className="h-10 text-[13px] sm:h-9"
           >
             Done
