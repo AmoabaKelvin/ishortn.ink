@@ -152,6 +152,13 @@ export const pageCards = {
     visual: "qr",
     visualLabel: "isht.app/menu · 214 scans",
   }),
+  instagramLinkShortener: card({
+    eyebrow: "Instagram link shortener",
+    title: "Short links for your Instagram bio",
+    subtitle: "Clicks by country, device and app.",
+    visual: "links",
+    visualLabel: "isht.app/summer-drop · 86 clicks",
+  }),
   extension: card({
     eyebrow: "Browser extension",
     title: "iShortn for Chrome",
