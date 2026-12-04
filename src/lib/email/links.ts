@@ -3,7 +3,7 @@ import { APP_BASE_DOMAIN } from "@/lib/constants/domains";
 import type { UpgradePlan } from "@/lib/billing/upgrade";
 
 export type EmailLink = {
-  /** Alias on APP_BASE_DOMAIN. Link.alias is varchar(20), so this stays within 20 characters. */
+  /** Alias on APP_BASE_DOMAIN, kept within 20 characters so the link stays short. */
   alias: string;
   /** Destination path on the app; UTM tags live on the link, never in this path. */
   path: string;

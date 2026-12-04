@@ -5,6 +5,7 @@ import { TRPCError } from "@trpc/server";
 import { LINK_UTM_PLAN_MESSAGE } from "@/lib/billing/plans";
 import { assertUrlSafe } from "@/server/lib/phishing";
 
+import { updateLinkSchema } from "./link.input";
 import { getAllUserAnalytics, updateLink } from "./link.service";
 
 import type { WorkspaceTRPCContext } from "../../trpc";
@@ -16,7 +17,7 @@ const EXISTING_URL = "https://example.com/landing";
 // pre-write check without touching a real database.
 class ReachedWrite extends Error {}
 
-function fakeContext(plan: "free" | "pro" | "ultra" = "free") {
+function fakeContext(plan: "free" | "pro" | "ultra" = "free", alias = "abc") {
   const update = mock(() => {
     throw new ReachedWrite();
   });
@@ -28,7 +29,7 @@ function fakeContext(plan: "free" | "pro" | "ultra" = "free") {
         findFirst: async () => ({
           id: 1,
           url: EXISTING_URL,
-          alias: "abc",
+          alias,
           domain: "ishortn.ink",
           folderId: null,
         }),
@@ -105,6 +106,22 @@ describe("updateLink phishing check", () => {
       updateLink(ctx, { id: 1, url: EXISTING_URL, name: "Renamed" }),
     ).rejects.toBeInstanceOf(ReachedWrite);
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("updateLink alias", () => {
+  test("saves a new URL on a link whose unchanged alias is longer than the old 20-character limit", async () => {
+    const alias = "summer-sale-2026-landing-pg1";
+    expect(alias).toHaveLength(28);
+    const { ctx } = fakeContext("free", alias);
+    // The edit form resends the alias it loaded.
+    const input = updateLinkSchema.parse({ id: 1, alias, url: "https://example.com/new" });
+    await expect(
+      updateLink(ctx, input, {
+        preChecks: async () => ({ blocked: false, reason: "", userMessage: "" }),
+        readVerdict: async () => true,
+      }),
+    ).rejects.toBeInstanceOf(ReachedWrite);
   });
 });
 

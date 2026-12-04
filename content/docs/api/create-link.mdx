@@ -15,7 +15,7 @@ Send a JSON body with `Content-Type: application/json` and your key in `x-api-ke
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
 | `url` | string | Yes | The destination. Must be a valid absolute URL, such as `https://example.com/page`. |
-| `alias` | string | No | The path after the domain. Letters, numbers, `-` and `_`, up to 20 characters, and at least 6 characters on the Free plan. Must not already exist on the domain (checked case-insensitively). Defaults to a random 9-character alias. |
+| `alias` | string | No | The path after the domain. Letters, numbers, `-` and `_`, up to 255 characters, and at least 6 characters on the Free plan. Must not already exist on the domain (checked case-insensitively). Defaults to a random 9-character alias. |
 | `domain` | string | No | The domain for the link. Defaults to your default domain, or `isht.app`. See [Domains](/docs/api#domains). |
 | `expiresAt` | string | No | Date and time after which the link stops redirecting, as an ISO 8601 string such as `2026-12-31T23:59:59Z`. |
 | `expiresAfter` | number | No | Number of clicks after which the link stops redirecting. |
@@ -126,7 +126,7 @@ Error bodies use the [standard error shape](/docs/api#responses-and-errors), exc
 | Status | Code | Message | Cause |
 | --- | --- | --- | --- |
 | `400` | `invalid_json` | `Request body must be valid JSON` | The body isn't valid JSON. |
-| `400` | `validation_failed` | `Request body is invalid` | A field has the wrong type, or `url` isn't a valid URL, or `activatesAt` isn't an ISO 8601 date with a time zone. `details` lists the fields. |
+| `400` | `validation_failed` | `Request body is invalid` | A field has the wrong type, `alias` is longer than 255 characters, or `url` isn't a valid URL, or `activatesAt` isn't an ISO 8601 date with a time zone. `details` lists the fields. |
 | `400` | `bad_request` | `Alias can only contain alphanumeric characters, dashes, and underscores` | The alias has other characters. |
 | `400` | `bad_request` | `This alias is reserved. Choose another one.` | The alias matches an iShortn app route on that domain. |
 | `400` | `bad_request` | `Custom aliases must be at least 6 characters on the free plan. Upgrade to Pro for shorter aliases.` | Free plan with a short alias. |
@@ -142,4 +142,4 @@ Error bodies use the [standard error shape](/docs/api#responses-and-errors), exc
 | `403` | `forbidden` | `You've reached your monthly limit of 30 links. Upgrade to Pro for more.` | Free plan monthly limit. On Pro the message names the 1,000-link limit and suggests Ultra. |
 | `409` | `conflict` | `Alias already exists` | The alias is taken on that domain, compared case-insensitively. Aliases of deleted or renamed links on platform domains stay taken. |
 | `429` | `rate_limited` | `Rate limit exceeded. Retry in N seconds.` | See [Rate limits](/docs/api#rate-limits). |
-| `500` | `internal_error` | `An unexpected error occurred` | The alias is longer than 20 characters, or an unexpected server error. |
+| `500` | `internal_error` | `An unexpected error occurred` | An unexpected server error. |
