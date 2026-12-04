@@ -74,7 +74,11 @@ import {
   user,
 } from "@/server/db/schema";
 import { automatedVisitCount } from "@/server/lib/automated-visits";
-import { previousAddressCacheKeys, recordAddressChange } from "@/server/lib/link-address";
+import {
+  isAddressChange,
+  previousAddressCacheKeys,
+  recordAddressChange,
+} from "@/server/lib/link-address";
 import {
   classifyLinkCreationError,
   recordLinkCreationFailures,
@@ -95,6 +99,7 @@ import {
 } from "@/server/lib/phishing/rescan";
 import { recordPlanLimitHit } from "@/server/lib/plan-limit-hits";
 import { generateUnreservedAlias, reserveLinkAliases } from "@/server/lib/reserved-alias";
+import { ServerTiming } from "@/server/lib/server-timing";
 import { assertValidImageInput, deleteImage, uploadImage } from "@/server/lib/storage";
 import {
   assertCanEnableVerifiedClicks,
@@ -118,6 +123,7 @@ import {
   prepareBulkQrCodes,
 } from "../qrcode/qrcode-bulk.service";
 import { associateTagsWithLink, getTagsForLink } from "../tag/tag.service";
+import { sameTagNames } from "../tag/utils";
 import { LINK_ALIAS_MAX_LENGTH, LINK_NOTE_MAX_LENGTH } from "./link.input";
 import {
   assertDomainAllowed,
@@ -791,10 +797,30 @@ export const updateLink = async (
   input: UpdateLinkInput,
   safetyDeps: LinkSafetyDeps = {},
 ) => {
-  // Get existing link first
-  const existingLink = await ctx.db.query.link.findFirst({
-    where: and(eq(link.id, input.id), workspaceFilter(ctx.workspace, link.userId, link.teamId)),
-  });
+  // Step durations, logged once the update is done. Every sequential step here is a database
+  // round trip (or an outbound call), so independent ones run together.
+  const timing = new ServerTiming();
+  const linkWhere = and(
+    eq(link.id, input.id),
+    workspaceFilter(ctx.workspace, link.userId, link.teamId),
+  );
+
+  // The edit form resends every field, so the link's tags and targeting rules load with it and
+  // unchanged ones aren't rewritten. They're read by link id alone, and only used once the
+  // workspace-scoped lookup has found the link.
+  const [existingLink, existingTagNames, existingRules] = await timing.measure("load", () =>
+    Promise.all([
+      ctx.db.query.link.findFirst({ where: linkWhere }),
+      input.tags === undefined ? undefined : linkTagNames(ctx.db, input.id),
+      input.geoRules === undefined
+        ? undefined
+        : ctx.db
+            .select()
+            .from(geoRule)
+            .where(eq(geoRule.linkId, input.id))
+            .orderBy(asc(geoRule.priority)),
+    ]),
+  );
 
   if (!existingLink) {
     throw new Error("Link not found");
@@ -802,7 +828,8 @@ export const updateLink = async (
 
   // Check folder access permission for team members
   if (existingLink.folderId) {
-    await requireFolderAccess(ctx.db, ctx.workspace, existingLink.folderId);
+    const folderId = existingLink.folderId;
+    await timing.measure("folder", () => requireFolderAccess(ctx.db, ctx.workspace, folderId));
   }
 
   // The workspace's live plan (a team's comes from its owner). Settings the link
@@ -811,42 +838,6 @@ export const updateLink = async (
   const workspacePlan = ctx.workspace.plan;
   const usagePlan = workspaceUsagePlan(ctx.workspace);
   const isPaidUser = workspacePlan !== "free";
-
-  // Re-scan only when the destination actually changes: the check can reach
-  // Safe Browsing / Web Risk and an LLM, and the current URL already passed it.
-  const afterUpdate =
-    input.url !== undefined && input.url !== existingLink.url
-      ? await checkLinkUrl(ctx, input.url, safetyDeps)
-      : undefined;
-
-  // If domain is being changed, it must be platform-owned or a verified
-  // custom domain for this workspace. Either way it must be within the plan's
-  // custom-domain allowance: domains past it take no new or edited links.
-  if (input.domain !== undefined && input.domain !== existingLink.domain) {
-    await assertDomainAllowed(ctx, input.domain);
-  } else {
-    await assertDomainWithinPlan(ctx, existingLink.domain);
-  }
-
-  // If alias is being changed, validate it
-  const targetDomain = input.domain ?? existingLink.domain;
-  const movesDomain = targetDomain.toLowerCase() !== existingLink.domain.toLowerCase();
-  try {
-    if (input.alias && input.alias !== existingLink.alias) {
-      await validateAlias(ctx, input.alias, targetDomain, isPaidUser, existingLink.id);
-    } else if (movesDomain && existingLink.alias) {
-      // Moving the alias to another domain claims it there.
-      await assertAliasAvailable(ctx, existingLink.alias, targetDomain, existingLink.id);
-    }
-  } catch (error) {
-    if (movesDomain && error instanceof TRPCError && error.code === "CONFLICT") {
-      throw new TRPCError({
-        code: "CONFLICT",
-        message: `"${input.alias || existingLink.alias}" is already taken on ${targetDomain}. Choose a different alias or domain.`,
-      });
-    }
-    throw error;
-  }
 
   // Paid-only settings can't be added or changed without the plan, but forms
   // resend every field, so a value that is unchanged (or being removed) passes:
@@ -893,18 +884,14 @@ export const updateLink = async (
       );
     };
     if (!rulesWithin(workspacePlan, geoRulesInput.length)) {
-      const existingRules = await ctx.db
-        .select()
-        .from(geoRule)
-        .where(eq(geoRule.linkId, input.id))
-        .orderBy(asc(geoRule.priority));
+      const savedRules = existingRules ?? [];
       // During an over-plan grace a link's rules stay editable, without adding more.
       const editableInGrace =
-        existingRules.length > 0 &&
-        geoRulesInput.length <= existingRules.length &&
+        savedRules.length > 0 &&
+        geoRulesInput.length <= savedRules.length &&
         rulesWithin(usagePlan, geoRulesInput.length);
       if (!editableInGrace) {
-        if (!sameGeoRules(geoRulesInput, existingRules)) {
+        if (!sameGeoRules(geoRulesInput, savedRules)) {
           await recordPlanLimitHit({
             userId: ctx.auth.userId,
             limitKey: "geo_rules",
@@ -922,26 +909,6 @@ export const updateLink = async (
       }
     }
   }
-
-  // If assigning to a campaign, it must belong to this workspace and be
-  // active (null clears membership).
-  if (input.campaignId !== undefined && input.campaignId !== null) {
-    const campaignRow = await ctx.db.query.campaign.findFirst({
-      where: and(
-        eq(campaign.id, input.campaignId),
-        workspaceFilter(ctx.workspace, campaign.userId, campaign.teamId),
-      ),
-    });
-    if (!campaignRow) {
-      throw new Error("Campaign not found");
-    }
-    if (campaignRow.status === "archived") {
-      throw new Error("This campaign is archived. Restore it before adding links.");
-    }
-  }
-
-  // Extract tags and geoRules from input
-  const { tags: tagNames, geoRules: _geoRules, ...linkData } = input;
 
   if (geoRulesInput !== undefined && geoRulesInput.length > 0) {
     if (!canUseGeoRules(workspacePlan)) {
@@ -975,14 +942,84 @@ export const updateLink = async (
     }
   }
 
-  // Upload OG image to R2 if it's base64
-  if (linkData.metadata?.image) {
+  const newUrl = input.url !== undefined && input.url !== existingLink.url ? input.url : undefined;
+  const urlChanged = newUrl !== undefined;
+  const targetDomain = input.domain ?? existingLink.domain;
+  const movesDomain = targetDomain.toLowerCase() !== existingLink.domain.toLowerCase();
+
+  // If domain is being changed, it must be platform-owned or a verified
+  // custom domain for this workspace. Either way it must be within the plan's
+  // custom-domain allowance: domains past it take no new or edited links.
+  const checkAddress = async () => {
+    if (input.domain !== undefined && input.domain !== existingLink.domain) {
+      await assertDomainAllowed(ctx, input.domain);
+    } else {
+      await assertDomainWithinPlan(ctx, existingLink.domain);
+    }
+
     try {
-      const imageUrl = await uploadImage(ctx, {
-        image: linkData.metadata.image,
-        resourceId: input.id,
-        imageType: "og-image",
-      });
+      if (input.alias && input.alias !== existingLink.alias) {
+        await validateAlias(ctx, input.alias, targetDomain, isPaidUser, existingLink.id);
+      } else if (movesDomain && existingLink.alias) {
+        // Moving the alias to another domain claims it there.
+        await assertAliasAvailable(ctx, existingLink.alias, targetDomain, existingLink.id);
+      }
+    } catch (error) {
+      if (movesDomain && error instanceof TRPCError && error.code === "CONFLICT") {
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: `"${input.alias || existingLink.alias}" is already taken on ${targetDomain}. Choose a different alias or domain.`,
+        });
+      }
+      throw error;
+    }
+  };
+
+  // If assigning to a campaign, it must belong to this workspace and be
+  // active (null clears membership).
+  const campaignId = input.campaignId;
+  const checkCampaign = async (id: number) => {
+    const campaignRow = await ctx.db.query.campaign.findFirst({
+      where: and(
+        eq(campaign.id, id),
+        workspaceFilter(ctx.workspace, campaign.userId, campaign.teamId),
+      ),
+    });
+    if (!campaignRow) {
+      throw new Error("Campaign not found");
+    }
+    if (campaignRow.status === "archived") {
+      throw new Error("This campaign is archived. Restore it before adding links.");
+    }
+  };
+
+  // These checks don't depend on each other. Re-scan only when the destination actually
+  // changes: the check can reach Safe Browsing / Web Risk and an LLM, and the current URL
+  // already passed it.
+  const [afterUpdate] = await Promise.all([
+    newUrl === undefined
+      ? undefined
+      : timing.measure("safety", () => checkLinkUrl(ctx, newUrl, safetyDeps)),
+    timing.measure("address", checkAddress),
+    campaignId === undefined || campaignId === null
+      ? undefined
+      : timing.measure("campaign", () => checkCampaign(campaignId)),
+  ]);
+
+  // Extract tags and geoRules from input
+  const { tags: tagNames, geoRules: _geoRules, ...linkData } = input;
+
+  // Upload OG image to R2 if it's base64
+  const image = linkData.metadata?.image;
+  if (image) {
+    try {
+      const imageUrl = await timing.measure("image", () =>
+        uploadImage(ctx, {
+          image,
+          resourceId: input.id,
+          imageType: "og-image",
+        }),
+      );
 
       // Update metadata with the R2 URL if upload was successful
       if (imageUrl) {
@@ -998,90 +1035,109 @@ export const updateLink = async (
     }
   }
 
-  const linkWhere = and(
-    eq(link.id, input.id),
-    workspaceFilter(ctx.workspace, link.userId, link.teamId),
-  );
+  const addressMove = existingLink.alias
+    ? {
+        from: { domain: existingLink.domain, alias: existingLink.alias },
+        to: { domain: targetDomain, alias: input.alias || existingLink.alias },
+      }
+    : undefined;
+  const changesAddress =
+    addressMove !== undefined && isAddressChange(addressMove.from, addressMove.to);
+  const writesTags =
+    tagNames !== undefined &&
+    (existingTagNames === undefined || !sameTagNames(tagNames, existingTagNames));
+  const writesGeoRules =
+    geoRulesInput !== undefined &&
+    (existingRules === undefined || !sameGeoRules(geoRulesInput, existingRules));
 
   // One transaction: tags are replaced by delete-then-insert, so a failure
-  // part-way must not leave the link without its previous tags.
-  await ctx.db.transaction(async (tx) => {
-    if (existingLink.alias) {
-      await recordAddressChange(
-        tx,
-        existingLink.id,
-        { domain: existingLink.domain, alias: existingLink.alias },
-        { domain: targetDomain, alias: input.alias || existingLink.alias },
-      );
+  // part-way must not leave the link without its previous tags. A lone row
+  // update needs none, which saves the BEGIN and COMMIT round trips.
+  await timing.measure("write", async () => {
+    if (!changesAddress && !urlChanged && !writesTags && !writesGeoRules) {
+      await ctx.db.update(link).set(linkData).where(linkWhere);
+      return;
     }
-    await tx.update(link).set(linkData).where(linkWhere);
-    if (linkData.url !== undefined && linkData.url !== existingLink.url) {
-      await resetLinkHealth(tx, input.id);
-    }
-
-    if (tagNames) {
-      await associateTagsWithLink({ ...ctx, db: tx }, input.id, tagNames);
-    }
-
-    if (geoRulesInput !== undefined) {
-      await tx.delete(geoRule).where(eq(geoRule.linkId, input.id));
-
-      if (geoRulesInput.length > 0) {
-        await tx.insert(geoRule).values(
-          geoRulesInput.map((rule, index) => ({
-            linkId: input.id,
-            type: rule.type,
-            condition: rule.condition,
-            values: rule.values,
-            action: rule.action,
-            destination: rule.action === "redirect" ? rule.destination : null,
-            blockMessage: rule.action === "block" ? rule.blockMessage : null,
-            priority: index,
-          })),
-        );
+    await ctx.db.transaction(async (tx) => {
+      if (addressMove && changesAddress) {
+        await recordAddressChange(tx, existingLink.id, addressMove.from, addressMove.to);
       }
-    }
+      await tx.update(link).set(linkData).where(linkWhere);
+      if (urlChanged) {
+        await resetLinkHealth(tx, input.id);
+      }
+
+      if (tagNames && writesTags) {
+        await associateTagsWithLink({ ...ctx, db: tx }, input.id, tagNames);
+      }
+
+      if (geoRulesInput !== undefined && writesGeoRules) {
+        await tx.delete(geoRule).where(eq(geoRule.linkId, input.id));
+
+        if (geoRulesInput.length > 0) {
+          await tx.insert(geoRule).values(
+            geoRulesInput.map((rule, index) => ({
+              linkId: input.id,
+              type: rule.type,
+              condition: rule.condition,
+              values: rule.values,
+              action: rule.action,
+              destination: rule.action === "redirect" ? rule.destination : null,
+              blockMessage: rule.action === "block" ? rule.blockMessage : null,
+              priority: index,
+            })),
+          );
+        }
+      }
+    });
   });
 
-  if (geoRulesInput !== undefined) {
-    await deleteGeoRulesFromCache(input.id);
-  }
-
-  const updatedLink = await ctx.db.query.link.findFirst({
-    where: and(eq(link.id, input.id), workspaceFilter(ctx.workspace, link.userId, link.teamId)),
-  });
+  // Old addresses of a moved link cache the row too, so they are evicted with it.
+  const [updatedLink, tagNamesAfter, staleKeys] = await timing.measure("reload", () =>
+    Promise.all([
+      ctx.db.query.link.findFirst({ where: linkWhere }),
+      writesTags || existingTagNames === undefined
+        ? linkTagNames(ctx.db, input.id)
+        : existingTagNames,
+      previousAddressCacheKeys(ctx.db, input.id),
+    ]),
+  );
 
   if (!updatedLink) {
     throw new Error("Link not found after update");
   }
 
-  // Get tags for the updated link
-  const tagRecords = await getTagsForLink(ctx, input.id);
-  const updatedLinkWithTags = {
-    ...updatedLink,
-    tags: tagRecords.map((tagRecord) => tagRecord.name),
-  };
+  const updatedLinkWithTags = { ...updatedLink, tags: tagNamesAfter };
 
-  // If alias or domain changed, delete the OLD cache key (existingLink has the old values).
-  // Old addresses of a moved link cache the row too.
-  const staleKeys = await previousAddressCacheKeys(ctx.db, input.id);
+  // If alias or domain changed, delete the OLD cache key (existingLink has the old values),
+  // and always set the new entry with the updated values.
   if (existingLink.alias !== updatedLink.alias || existingLink.domain !== updatedLink.domain) {
     staleKeys.push(buildCacheKey(existingLink.domain, existingLink.alias!));
   }
-  await Promise.all(staleKeys.map((key) => deleteFromCache(key)));
-  // Always set the new cache entry with updated values
-  await setInCache(buildCacheKey(updatedLink.domain, updatedLink.alias!), updatedLinkWithTags);
+  const cacheKey = buildCacheKey(updatedLink.domain, updatedLink.alias!);
+  await timing.measure("cache", () =>
+    Promise.all([
+      ...staleKeys.filter((key) => key !== cacheKey).map((key) => deleteFromCache(key)),
+      setInCache(cacheKey, updatedLinkWithTags),
+      writesGeoRules ? deleteGeoRulesFromCache(input.id) : undefined,
+    ]),
+  );
 
   // After the cache write, so a block from these checks isn't overwritten by it.
   afterUpdate?.({ id: input.id, domain: updatedLink.domain, alias: updatedLink.alias! });
-  checkCampaignPatternsAfterResponse(
-    linkDestinations(
-      input.id,
-      input.url !== existingLink.url ? input.url : undefined,
-      geoRulesInput,
-    ),
-  );
+  checkCampaignPatternsAfterResponse(linkDestinations(input.id, newUrl, geoRulesInput));
   emitLinkWebhooks(ctx.db, ctx.workspace, "link.updated", [updatedLink]);
+  log.info({ linkId: input.id, timing: timing.header() }, "link updated");
+};
+
+/** A link's tag names, read by link id alone: callers check the link's workspace first. */
+const linkTagNames = async (dbClient: WorkspaceTRPCContext["db"], linkId: number) => {
+  const rows = await dbClient
+    .select({ name: tag.name })
+    .from(linkTag)
+    .innerJoin(tag, eq(linkTag.tagId, tag.id))
+    .where(eq(linkTag.linkId, linkId));
+  return rows.map((row) => row.name);
 };
 
 export const deleteLink = async (ctx: WorkspaceTRPCContext, input: GetLinkInput) => {

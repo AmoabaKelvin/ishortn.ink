@@ -246,6 +246,36 @@ describe.skipIf(!testDatabaseUrl)("dashboard link URL safety checks (MySQL)", ()
       expect(flags).toMatchObject([{ reason: LLM_CHECK_REASON, status: "pending" }]);
     });
 
+    test("skips every check when the edit resends the URL unchanged", async () => {
+      const ctx = await workspace("free", 2);
+      const created = await existingLink(ctx);
+      const checkAfterResponse = mock(() => Promise.resolve());
+      const { deps, layers } = safety({ checkAfterResponse });
+
+      await updateLink(ctx, { id: created.id, url: URL_, note: "Spring launch" }, deps);
+
+      expect(layers.preChecks).not.toHaveBeenCalled();
+      expect(layers.scrape).not.toHaveBeenCalled();
+      expect(layers.detect).not.toHaveBeenCalled();
+      expect(checkAfterResponse).not.toHaveBeenCalled();
+      const { row } = await stored(created.id);
+      expect(row?.note).toBe("Spring launch");
+    });
+
+    test("runs the full check before the write when the URL changes on a new free account", async () => {
+      const ctx = await workspace("free", 2);
+      const created = await existingLink(ctx);
+      const { deps, layers } = safety();
+
+      await updateLink(ctx, { id: created.id, url: "https://example.com/spring" }, deps);
+
+      expect(layers.preChecks).toHaveBeenCalledTimes(1);
+      expect(layers.scrape).toHaveBeenCalledTimes(1);
+      expect(layers.detect).toHaveBeenCalledTimes(1);
+      const { row } = await stored(created.id);
+      expect(row?.url).toBe("https://example.com/spring");
+    });
+
     test("refuses a phishing URL before the write on a free account younger than 7 days", async () => {
       const ctx = await workspace("free", 2);
       const created = await existingLink(ctx);

@@ -114,4 +114,22 @@ describe.skipIf(!testDatabaseUrl)("link tags (MySQL)", () => {
     const tags = await db.query.tag.findMany({ where: eq(schema.tag.userId, USER) });
     expect(tags.map((t) => t.name).sort()).toEqual(["marketing", "sales"]);
   });
+
+  test("an edit that resends the same tags keeps them and saves the other fields", async () => {
+    await associateTagsWithLink(ctx, linkId, ["marketing", "sales"]);
+
+    await updateLink(ctx, { id: linkId, note: "Spring launch", tags: ["Sales", "marketing"] });
+
+    expect(await linkTagNames()).toEqual(["marketing", "sales"]);
+    const row = await db.query.link.findFirst({ where: eq(schema.link.id, linkId) });
+    expect(row?.note).toBe("Spring launch");
+  });
+
+  test("an edit that changes the tags replaces them", async () => {
+    await associateTagsWithLink(ctx, linkId, ["marketing", "sales"]);
+
+    await updateLink(ctx, { id: linkId, tags: ["marketing", "q4"] });
+
+    expect(await linkTagNames()).toEqual(["marketing", "q4"]);
+  });
 });
