@@ -104,7 +104,7 @@ Custom domains and CSV import need [Pro](/pricing), which costs $8 a month or $8
 
 If several people need to log in and manage links, Ultra ($15 a month or $150 a year) adds team workspaces with no limit on members. Your links stay yours on either plan. They export as CSV or JSON, so if you ever move to another tool, you recreate them there, point the domain at it, and the printed cards keep working.
 
-For a single card, the free plan works with an `isht.app` address, and our free [QR code generator](/qr-code-generator) makes static codes for a link that will never change. You can't edit those or count their scans.
+For a single card, the free plan works with an `ishortn.ink` address, and our free [QR code generator](/qr-code-generator) makes static codes for a link that will never change. You can't edit those or count their scans.
 
 ## Quick answers
 
