@@ -152,6 +152,13 @@ export const pageCards = {
     visual: "qr",
     visualLabel: "isht.app/menu · 214 scans",
   }),
+  googleReviewQrCode: card({
+    eyebrow: "Free Google review QR code",
+    title: "A QR code for your Google reviews",
+    subtitle: "Print it, then count the scans.",
+    visual: "qr",
+    visualLabel: "Scan to review us · 38 scans",
+  }),
   instagramLinkShortener: card({
     eyebrow: "Instagram link shortener",
     title: "Short links for your Instagram bio",

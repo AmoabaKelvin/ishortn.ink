@@ -43,6 +43,12 @@ const tools: { href: string; title: string; body: string; icon: ReactNode }[] = 
     body: "See every redirect and the final page behind a short link, with a safety check.",
     icon: <SiteIcon name="link" />,
   },
+  {
+    href: "/google-review-qr-code",
+    title: "Google review QR code",
+    body: "Turn your Google review link into a QR code and a printable counter sign.",
+    icon: <SiteIcon name="quote-filled" />,
+  },
 ];
 
 const focusRing =
@@ -55,7 +61,7 @@ export const FreeTools = () => (
       title="Free tools, no account needed"
       subtitle="Use them as often as you like. Sign up when you want to track clicks."
     />
-    <ul className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <ul className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
       {tools.map((tool) => (
         <li key={tool.href} className="flex">
           <Link

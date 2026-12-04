@@ -344,11 +344,14 @@ export default function QrCodeTrackerPage() {
       />
 
       <RelatedReading
-        links={livePostLinks([
-          "how-to-track-qr-code-scans",
-          "qr-code-for-flyers",
-          "how-to-check-if-a-qr-code-works",
-        ])}
+        links={[
+          ...livePostLinks([
+            "how-to-track-qr-code-scans",
+            "qr-code-for-flyers",
+            "how-to-check-if-a-qr-code-works",
+          ]),
+          { href: "/google-review-qr-code", label: "Google review QR code" },
+        ]}
       />
 
       <CTA

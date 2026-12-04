@@ -3,7 +3,7 @@ title: "QR Code for Google Reviews: How to Make One, Print It and Track It"
 seoTitle: "How to Create a QR Code for Google Reviews (Free)"
 description: "How to create a QR code for Google reviews: copy your review link, make a free code, download it for print, and count scans for each placement."
 date: "2026-11-23"
-updated: "2026-11-27"
+updated: "2026-12-04"
 author: "Kelvin Amoaba"
 tags: ["qr code", "google reviews", "small business", "local seo", "guide"]
 published: true
@@ -17,7 +17,7 @@ A QR code takes them straight to the "write a review" box. One scan, pick the st
 
 1. On a computer, open your Google Business Profile, click **Read reviews**, then **Get more reviews**, and copy the review link.
 2. If the code is going on one sign and you don't need scan counts, save the QR code Google shows in that same window. You're done.
-3. If it's going in more than one place, or you want to know whether anyone scans it, paste the review link into a dynamic QR code. iShortn's free plan includes 5. The [QR code tracker](/qr-code-tracker) opens the QR code creator with your link filled in.
+3. If it's going in more than one place, or you want to know whether anyone scans it, paste the review link into a dynamic QR code. iShortn's free plan includes 5. The [Google review QR code page](/google-review-qr-code) makes the code and a printable counter sign, and opens a tracked version with your link filled in.
 4. Download a PNG for receipts and screens, or an SVG or print PDF for signs and table tents. Then scan the printed copy with an iPhone and an Android phone.
 
 The rest of this guide goes through each step in detail.

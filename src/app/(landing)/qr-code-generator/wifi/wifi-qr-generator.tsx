@@ -25,7 +25,7 @@ import {
   wellClass,
 } from "../../_components/site-primitives";
 import { toSvgFile } from "../../_lib/qr-export";
-import { canPrintPdf, layoutSign, SIGN_PNG_SIZE, signPdf, signSvg } from "./sign";
+import { canPrintPdf, layoutSign, renderSignPng, signPdf, signSvg } from "./sign";
 import {
   buildWifi,
   EMPTY_WIFI_FIELDS,
@@ -62,20 +62,6 @@ const downloadBlob = (blob: Blob, fileName: string) => {
   const href = URL.createObjectURL(blob);
   download(href, fileName);
   URL.revokeObjectURL(href);
-};
-
-/** Draws the sign's SVG on a canvas at 300 dpi. */
-const renderSignPng = async (svg: string): Promise<Blob> => {
-  const image = new Image();
-  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-  await image.decode();
-  const canvas = document.createElement("canvas");
-  canvas.width = SIGN_PNG_SIZE.width;
-  canvas.height = SIGN_PNG_SIZE.height;
-  canvas.getContext("2d")?.drawImage(image, 0, 0, canvas.width, canvas.height);
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-  if (!blob) throw new Error("Canvas export failed");
-  return blob;
 };
 
 export function WifiQrGenerator() {

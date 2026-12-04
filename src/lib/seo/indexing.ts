@@ -29,6 +29,7 @@ const MARKETING_PATHS = new Set([
   "/url-expander",
   "/link-tracker",
   "/qr-code-tracker",
+  "/google-review-qr-code",
   "/instagram-link-shortener",
   "/tiktok-link-shortener",
   "/extension",
@@ -121,6 +122,7 @@ export const APP_TOP_LEVEL_SEGMENTS = new Set([
   "privacy",
   "qr-code-generator",
   "qr-code-tracker",
+  "google-review-qr-code",
   "robots.txt",
   "sitemap.xml",
   // public/social: marketing images served as static assets, never short links.
