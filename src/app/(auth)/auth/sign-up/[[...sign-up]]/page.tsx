@@ -3,7 +3,12 @@ import { cookies } from "next/headers";
 
 import { env } from "@/env.mjs";
 import { readPlanIntent } from "@/lib/auth/plan-intent";
-import { SHORTEN_INTENT_COOKIE, getPostAuthUrl, toSameOriginPath } from "@/lib/auth/shorten-intent";
+import {
+  SHORTEN_INTENT_COOKIE,
+  getPostAuthUrl,
+  readShortenIntent,
+  toSameOriginPath,
+} from "@/lib/auth/shorten-intent";
 import { formatShortenIntentForDisplay } from "@/lib/auth/shorten-intent-display";
 import { getActivePromo } from "@/lib/billing/promo";
 
@@ -34,6 +39,7 @@ export default async function Page({
   // A paid plan's checkout is where sign-up leads, so it wins over a shorten intent.
   const planIntent = readPlanIntent(afterSignUpUrl);
   const intentLabel = planIntent ? null : formatShortenIntentForDisplay(intent);
+  const intentTarget = readShortenIntent(intent)?.target ?? "link";
   const isStart = !step?.length;
   const ownHeading = isStart && (!!planIntent || !!intentLabel);
 
@@ -43,8 +49,10 @@ export default async function Page({
       {isStart && planIntent && (
         <PlanIntentHeading intent={planIntent} promo={getActivePromo()} page="sign-up" />
       )}
-      {intentLabel && isStart && <ShortenIntentHeading />}
-      {intentLabel && <PendingLinkCard url={intentLabel} showNote={isStart} />}
+      {intentLabel && isStart && <ShortenIntentHeading target={intentTarget} />}
+      {intentLabel && (
+        <PendingLinkCard target={intentTarget} url={intentLabel} showNote={isStart} />
+      )}
       <SignUp
         path="/auth/sign-up"
         appearance={siteClerkAppearance}
