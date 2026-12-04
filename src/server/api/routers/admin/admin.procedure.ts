@@ -75,6 +75,14 @@ export const adminRouter = createTRPCRouter({
     .input(inputs.resolveFlaggedLinkSchema)
     .mutation(({ ctx, input }) => services.resolveFlaggedLink(ctx, input)),
 
+  getSafetyReviews: adminProcedure
+    .input(inputs.getSafetyReviewsSchema)
+    .query(({ ctx, input }) => services.getSafetyReviews(ctx, input)),
+
+  resolveSafetyReview: adminProcedure
+    .input(inputs.resolveSafetyReviewSchema)
+    .mutation(({ ctx, input }) => services.resolveSafetyReview(ctx, input)),
+
   // Analytics
   getAnalytics: adminProcedure
     .input(inputs.getAnalyticsSchema)

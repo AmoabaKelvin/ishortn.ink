@@ -14,6 +14,7 @@ function stats(overrides: Partial<LinkCreationHealthStats> = {}): LinkCreationHe
     failures: [],
     signupsLastDay: 0,
     signupsWithLinks: 0,
+    safetyRejectedNewAccounts: [],
     ...overrides,
   };
 }
@@ -165,5 +166,23 @@ describe("isAlertDebounced", () => {
 
   test("sends again once 6 hours have passed", () => {
     expect(isAlertDebounced(new Date(NOW.getTime() - 6 * HOUR), NOW)).toBe(false);
+  });
+});
+
+describe("new-account-safety-rejection alert", () => {
+  test("lists each refused new account with its host and outcome", () => {
+    const accounts = [{ userId: "user_new", host: "shop.example.com", outcome: "blocked-pre-llm" }];
+    const alerts = evaluateLinkCreationAlerts(stats({ safetyRejectedNewAccounts: accounts }));
+
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toMatchObject({
+      kind: "new-account-safety-rejection",
+      counts: [{ label: "Accounts", value: 1 }],
+      accounts,
+    });
+  });
+
+  test("stays quiet without refused new accounts", () => {
+    expect(evaluateLinkCreationAlerts(stats())).toEqual([]);
   });
 });

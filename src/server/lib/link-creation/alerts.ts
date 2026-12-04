@@ -5,6 +5,10 @@ const HOUR_MS = 60 * 60 * 1000;
 export const FAILURE_WINDOW_MS = HOUR_MS;
 export const SIGNUP_WINDOW_MS = 24 * HOUR_MS;
 export const ALERT_DEBOUNCE_MS = 6 * HOUR_MS;
+/** How long a new account gets to create a link after a safety rejection before we alert. */
+export const SAFETY_REJECTION_GRACE_MS = 30 * 60 * 1000;
+/** Accounts listed in one safety-rejection alert. */
+export const MAX_ALERT_ACCOUNTS = 10;
 
 const FAILURE_RATE_THRESHOLD = 0.2;
 const MIN_ATTEMPTS = 10;
@@ -25,9 +29,19 @@ export type LinkCreationHealthStats = {
   failures: FailureCount[];
   signupsLastDay: number;
   signupsWithLinks: number;
+  /**
+   * Accounts under 24 h old whose link was refused by the safety check in the last day, at
+   * least `SAFETY_REJECTION_GRACE_MS` ago, and that still have no link.
+   */
+  safetyRejectedNewAccounts: SafetyRejectedAccount[];
 };
 
-export type LinkCreationAlertKind = "failure-rate" | "signups-without-links";
+export type SafetyRejectedAccount = { userId: string; host: string | null; outcome: string | null };
+
+export type LinkCreationAlertKind =
+  | "failure-rate"
+  | "signups-without-links"
+  | "new-account-safety-rejection";
 
 export type LinkCreationAlert = {
   kind: LinkCreationAlertKind;
@@ -36,6 +50,8 @@ export type LinkCreationAlert = {
   windowEnd: Date;
   counts: Array<{ label: string; value: number }>;
   topErrorCode: string | null;
+  /** The accounts behind a safety-rejection alert. */
+  accounts?: SafetyRejectedAccount[];
 };
 
 /**
@@ -93,6 +109,18 @@ export function evaluateLinkCreationAlerts(stats: LinkCreationHealthStats): Link
         },
       ],
       topErrorCode: topErrorCode(stats.failures, "lastDay"),
+    });
+  }
+
+  if (stats.safetyRejectedNewAccounts.length > 0) {
+    alerts.push({
+      kind: "new-account-safety-rejection",
+      title: "New accounts were refused a link by the safety check",
+      windowStart: new Date(now.getTime() - SIGNUP_WINDOW_MS),
+      windowEnd: now,
+      counts: [{ label: "Accounts", value: stats.safetyRejectedNewAccounts.length }],
+      topErrorCode: null,
+      accounts: stats.safetyRejectedNewAccounts,
     });
   }
 

@@ -1,4 +1,4 @@
-import { and, count, eq, exists, gte, lt, sql } from "drizzle-orm";
+import { and, count, desc, eq, exists, gte, lt, lte, max, not, sql } from "drizzle-orm";
 
 import { getStringFromCache, setStringInCache } from "@/lib/core/cache";
 import { logger } from "@/lib/logger";
@@ -9,6 +9,8 @@ import { DISCORD_COLORS, sendDiscordNotification } from "@/server/lib/notificati
 import {
   ALERT_DEBOUNCE_MS,
   FAILURE_WINDOW_MS,
+  MAX_ALERT_ACCOUNTS,
+  SAFETY_REJECTION_GRACE_MS,
   SIGNUP_WINDOW_MS,
   evaluateLinkCreationAlerts,
   isAlertDebounced,
@@ -32,7 +34,15 @@ async function loadStats(now: Date): Promise<LinkCreationHealthStats> {
       .where(eq(link.userId, user.id)),
   );
 
-  const [failures, [created], [signups]] = await Promise.all([
+  const graceEnd = new Date(now.getTime() - SAFETY_REJECTION_GRACE_MS);
+  const failureUserHasLink = exists(
+    db
+      .select({ one: sql`1` })
+      .from(link)
+      .where(eq(link.userId, linkCreationFailure.userId)),
+  );
+
+  const [failures, [created], [signups], safetyRejectedNewAccounts] = await Promise.all([
     db
       .select({
         step: linkCreationFailure.step,
@@ -57,6 +67,28 @@ async function loadStats(now: Date): Promise<LinkCreationHealthStats> {
       })
       .from(user)
       .where(gte(user.createdAt, dayAgo)),
+    // Safety rejections at least 30 minutes old, on accounts under a day old at the time, whose
+    // account still has no link.
+    db
+      .select({
+        userId: linkCreationFailure.userId,
+        host: linkCreationFailure.host,
+        outcome: linkCreationFailure.outcome,
+      })
+      .from(linkCreationFailure)
+      .innerJoin(user, eq(user.id, linkCreationFailure.userId))
+      .where(
+        and(
+          eq(linkCreationFailure.step, "safety"),
+          gte(linkCreationFailure.createdAt, dayAgo),
+          lte(linkCreationFailure.createdAt, graceEnd),
+          sql`${user.createdAt} > ${linkCreationFailure.createdAt} - interval 1 day`,
+          not(failureUserHasLink),
+        ),
+      )
+      .groupBy(linkCreationFailure.userId, linkCreationFailure.host, linkCreationFailure.outcome)
+      .orderBy(desc(max(linkCreationFailure.createdAt)))
+      .limit(MAX_ALERT_ACCOUNTS),
   ]);
 
   return {
@@ -65,6 +97,10 @@ async function loadStats(now: Date): Promise<LinkCreationHealthStats> {
     failures,
     signupsLastDay: signups?.total ?? 0,
     signupsWithLinks: signups?.withLinks ?? 0,
+    // The inner join drops rows without a userId.
+    safetyRejectedNewAccounts: safetyRejectedNewAccounts.flatMap(({ userId, host, outcome }) =>
+      userId ? [{ userId, host, outcome }] : [],
+    ),
   };
 }
 
@@ -90,7 +126,26 @@ function sendAlert(alert: LinkCreationAlert) {
             value: c.value.toLocaleString("en-US"),
             inline: true,
           })),
-          { name: "Top error code", value: alert.topErrorCode ?? "none recorded", inline: true },
+          ...(alert.accounts
+            ? [
+                {
+                  name: "Accounts (user · host · outcome)",
+                  value: alert.accounts
+                    .map(
+                      (a) =>
+                        `${a.userId} · ${a.host ?? "unknown host"} · ${a.outcome ?? "unknown"}`,
+                    )
+                    .join("\n"),
+                  inline: false,
+                },
+              ]
+            : [
+                {
+                  name: "Top error code",
+                  value: alert.topErrorCode ?? "none recorded",
+                  inline: true,
+                },
+              ]),
           {
             name: "Window (UTC)",
             value: `${alert.windowStart.toISOString()} → ${alert.windowEnd.toISOString()}`,
@@ -106,8 +161,9 @@ function sendAlert(alert: LinkCreationAlert) {
 
 /**
  * Hourly check behind /api/cron/link-creation-health: alerts the ops webhook
- * when link creation fails server-side or new accounts stop creating links,
- * at most once per condition per debounce window.
+ * when link creation fails server-side, new accounts stop creating links, or
+ * the safety check refused a new account's link and it never made one, at most
+ * once per condition per debounce window.
  */
 export async function runLinkCreationHealthCheck(now = new Date()) {
   const stats = await loadStats(now);

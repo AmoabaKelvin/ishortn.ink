@@ -8,6 +8,7 @@ import { DEFAULT_PLATFORM_DOMAIN } from "@/lib/constants/domains";
 import { ACCOUNT_RESTRICTED_MESSAGE } from "@/lib/constants/moderation";
 import { db } from "@/server/db";
 import { ensureUser, type UserAccess } from "@/server/lib/ensure-user";
+import { UrlSafetyError } from "@/server/lib/phishing/safety-error";
 import {
   resolveWorkspaceContext,
   userHasUltraPlan,
@@ -36,6 +37,8 @@ const t = initTRPC.context<typeof createTRPCContext>().create({
       data: {
         ...formatted.data,
         zodError: error.cause instanceof ZodError ? error.cause.flatten() : null,
+        // Lets the create forms offer a review request for a destination the safety check refused.
+        safetyOutcome: error instanceof UrlSafetyError ? error.outcome : null,
       },
     };
   },

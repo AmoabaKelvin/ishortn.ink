@@ -69,6 +69,12 @@ import { DateTimePicker } from "../../_components/date-time-picker";
 import { checkIframeable } from "../../_components/links/check-iframeable";
 import { LinkExpirationDatePicker } from "../../_components/links/link-card/update-modal";
 import { LinkReadyDialog } from "../../_components/links/link-ready-dialog";
+import {
+  SafetyReviewRequest,
+  safetyRejectionOutcome,
+  trackLinkCreateFailed,
+  type SafetyRejection,
+} from "../../_components/safety-review-request";
 import { PlanBadge, SectionToggle } from "../../_components/section-toggle";
 import { useUpgradeOffer } from "../../_components/upgrade-offer";
 import { UtmParamsForm } from "../../_components/utm-params-form";
@@ -248,6 +254,7 @@ function CreateLinkForm({ ignoreUrlParam, onCreated }: CreateLinkFormProps) {
   };
 
   const upgradeOffer = useUpgradeOffer();
+  const [safetyRejection, setSafetyRejection] = useState<SafetyRejection | null>(null);
   const formUpdateMutation = api.link.create.useMutation({
     onSuccess: async (created) => {
       await revalidateHomepage();
@@ -256,8 +263,12 @@ function CreateLinkForm({ ignoreUrlParam, onCreated }: CreateLinkFormProps) {
         originCampaign ? `/dashboard/campaigns/${originCampaign.slug}` : "/dashboard",
       );
     },
-    onError: (error) => {
-      if (error.data?.code === "FORBIDDEN" || /upgrade/i.test(error.message)) {
+    onError: (error, variables) => {
+      trackLinkCreateFailed("editor", error.data);
+      const outcome = safetyRejectionOutcome(error.data);
+      if (outcome) {
+        setSafetyRejection({ url: variables.url, outcome });
+      } else if (error.data?.code === "FORBIDDEN" || /upgrade/i.test(error.message)) {
         notifyPlanLimit(
           error.message,
           "link_create",
@@ -500,11 +511,15 @@ function CreateLinkForm({ ignoreUrlParam, onCreated }: CreateLinkFormProps) {
                         {...field}
                         onChange={(e) => {
                           setDestinationURL(e.target.value);
+                          setSafetyRejection(null);
                           field.onChange(e);
                         }}
                       />
                     </FormControl>
                     <FormMessage />
+                    {safetyRejection && (
+                      <SafetyReviewRequest id="link-url-safety" {...safetyRejection} />
+                    )}
                   </FormItem>
                 )}
               />

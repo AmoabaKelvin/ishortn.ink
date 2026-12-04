@@ -87,4 +87,48 @@ describe.skipIf(!testDatabaseUrl)("runLinkCreationHealthCheck (MySQL)", () => {
 
     expect(result.alerts).toEqual([]);
   });
+
+  const refusal = {
+    source: "dashboard" as const,
+    step: "safety" as const,
+    code: "BAD_REQUEST",
+    serverError: false,
+    host: "shop.example.com",
+    outcome: "blocked-pre-llm",
+  };
+
+  test("flags a new account refused 30+ minutes ago that has no link", async () => {
+    await db.insert(schema.user).values({ id: "health_1", createdAt: minutesAgo(60) });
+    await db
+      .insert(schema.linkCreationFailure)
+      .values({ ...refusal, userId: "health_1", createdAt: minutesAgo(40) });
+
+    const result = await runLinkCreationHealthCheck(NOW);
+
+    expect(result.alerts).toEqual(["new-account-safety-rejection"]);
+  });
+
+  test("waits 30 minutes, and skips accounts that made a link or are older", async () => {
+    await db.insert(schema.user).values([
+      { id: "health_1", createdAt: minutesAgo(60) },
+      { id: "health_2", createdAt: minutesAgo(60) },
+      { id: "health_3", createdAt: minutesAgo(3 * 24 * 60) },
+    ]);
+    await db.insert(schema.link).values({
+      url: "https://example.com",
+      alias: "health-made-it",
+      domain: "ishortn.ink",
+      userId: "health_2",
+      createdAt: minutesAgo(20),
+    });
+    await db.insert(schema.linkCreationFailure).values([
+      { ...refusal, userId: "health_1", createdAt: minutesAgo(10) },
+      { ...refusal, userId: "health_2", createdAt: minutesAgo(40) },
+      { ...refusal, userId: "health_3", createdAt: minutesAgo(40) },
+    ]);
+
+    const result = await runLinkCreationHealthCheck(NOW);
+
+    expect(result.alerts).toEqual([]);
+  });
 });

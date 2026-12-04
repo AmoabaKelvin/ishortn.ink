@@ -14,6 +14,7 @@ import {
   checkUrlWithLlm,
   runPreLLMChecks,
 } from "./index";
+import { UrlSafetyError } from "./safety-error";
 
 import type { PreLLMCheckDeps, SafetyAccount, UrlSafetyDeps } from "./index";
 
@@ -373,6 +374,21 @@ describe("assertUrlSafeFast", () => {
 
     expect(error?.code).toBe("BAD_REQUEST");
     expect(error?.message).toBe(result.userMessage);
+  });
+
+  test("carries the outcome and the hostname, without the path, on the error", async () => {
+    const error = await rejection(
+      assertUrlSafeFast(url, { preChecks: mock(async () => SAFE_BROWSING_FLAGGED) }),
+    );
+
+    expect(error).toBeInstanceOf(UrlSafetyError);
+    expect(error).toMatchObject({ outcome: "blocked-pre-llm", host: "example.com" });
+  });
+
+  test("marks an unparseable URL as invalid-url, not a phishing block", async () => {
+    const error = await rejection(assertUrlSafeFast("https://exa mple.com"));
+
+    expect(error).toMatchObject({ outcome: "invalid-url" });
   });
 });
 

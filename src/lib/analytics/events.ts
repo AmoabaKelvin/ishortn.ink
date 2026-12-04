@@ -14,6 +14,9 @@ export const POSTHOG_EVENTS = {
   LINK_PASSWORD_CHANGED: "link_password_changed",
   LINK_MOVED_TO_FOLDER: "link_moved_to_folder",
   LINKS_EXPORTED: "links_exported",
+  // A create form's request failed; `source` (editor, quick, qr), `step` (safety, or null when
+  // the client can't tell), `code`, `outcome` (safety rejections). Never the URL or host.
+  LINK_CREATE_FAILED: "link_create_failed",
 
   // Analytics events
   ANALYTICS_VIEWED: "analytics_viewed",

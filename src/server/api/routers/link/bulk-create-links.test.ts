@@ -433,7 +433,15 @@ describe("bulkCreateLinks", () => {
     const { ctx, recordedFailures } = fakeContext(30);
     await expect(bulkCreateLinks(ctx, csv("https://a.example,,,"), allowUrl)).rejects.toThrow();
     expect(recordedFailures).toEqual([
-      { source: "bulk", step: "validation", code: "FORBIDDEN", serverError: false },
+      {
+        source: "bulk",
+        userId: "user_1",
+        step: "validation",
+        code: "FORBIDDEN",
+        serverError: false,
+        host: null,
+        outcome: null,
+      },
     ]);
   });
 

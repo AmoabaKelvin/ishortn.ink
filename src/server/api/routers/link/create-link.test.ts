@@ -214,7 +214,15 @@ describe("createLink", () => {
     ).rejects.toThrow("ECONNREFUSED");
 
     expect(recordedFailures).toEqual([
-      { source: "dashboard", step: "db", code: "ECONNREFUSED", serverError: true },
+      {
+        source: "dashboard",
+        userId: "user_1",
+        step: "db",
+        code: "ECONNREFUSED",
+        serverError: true,
+        host: null,
+        outcome: null,
+      },
     ]);
   });
 
@@ -226,8 +234,47 @@ describe("createLink", () => {
 
     expect(inserted).toEqual([]);
     expect(recordedFailures).toEqual([
-      { source: "dashboard", step: "validation", code: "FORBIDDEN", serverError: false },
+      {
+        source: "dashboard",
+        userId: "user_1",
+        step: "validation",
+        code: "FORBIDDEN",
+        serverError: false,
+        host: null,
+        outcome: null,
+      },
     ]);
+  });
+
+  test("records a safety rejection with the account, host and outcome", async () => {
+    const { ctx, inserted, recordedFailures } = fakeContext();
+    const rejectUrl = {
+      ...allowUrl,
+      preChecks: async () => ({
+        blocked: true,
+        reason: "heuristics: suspicious",
+        userMessage: "This URL looks suspicious",
+      }),
+      fetchMetadata: noMetadata,
+    };
+    await expect(
+      createLink(ctx, { url: "https://login.example.net/verify?id=1" }, rejectUrl),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST", outcome: "blocked-pre-llm" });
+    await expect(
+      shortenLinkWithAutoAlias(ctx, { url: "https://login.example.net/verify?id=1" }, rejectUrl),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+
+    expect(inserted).toEqual([]);
+    const row = {
+      source: "dashboard",
+      userId: "user_1",
+      step: "safety",
+      code: "BAD_REQUEST",
+      serverError: false,
+      host: "login.example.net",
+      outcome: "blocked-pre-llm",
+    };
+    expect(recordedFailures).toEqual([row, row]);
   });
 });
 
