@@ -79,7 +79,7 @@ LinkedIn's post analytics only count clicks that happen inside LinkedIn. A short
 
 ### TikTok
 
-TikTok gives your profile one website link, and not every account can add one: TikTok decides eligibility by account type and follower count, so check under Edit profile. Use a short link in your TikTok bio and update its destination to match whatever you are currently promoting. This keeps your profile link consistent and recognizable to returning visitors while allowing you to direct traffic wherever it is needed most.
+TikTok gives your profile one website link, and not every account can add one: TikTok decides eligibility by account type and follower count, so check under Edit profile. Use a short link in your TikTok bio and update its destination to match whatever you are currently promoting. This keeps your profile link consistent and recognizable to returning visitors while allowing you to direct traffic wherever it is needed most. To make one, paste your page into the [TikTok link shortener](/tiktok-link-shortener).
 
 In video descriptions, short links are also easier for viewers to read on screen and type manually if they choose not to navigate through the bio.
 

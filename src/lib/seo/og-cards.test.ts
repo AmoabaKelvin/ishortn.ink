@@ -123,6 +123,7 @@ describe("card copy", () => {
     linkTracker: "link-tracker/page.tsx",
     qrCodeTracker: "qr-code-tracker/page.tsx",
     instagramLinkShortener: "instagram-link-shortener/page.tsx",
+    tiktokLinkShortener: "tiktok-link-shortener/page.tsx",
     extension: "extension/page.tsx",
     whatsappLinkGenerator: "whatsapp-link-generator/page.tsx",
     whatsappLinkGeneratorPtBr: "gerador-de-link-whatsapp/page.tsx",
@@ -137,7 +138,14 @@ describe("card copy", () => {
   // The multi-link card shortens the H1 to fit; it also repeats the page's eyebrow.
   // The logo card leads with the outcome too ("Your logo in the middle of the code").
   // The Instagram card leads with where the link goes; its eyebrow is the page's H1.
-  const ownCopy = ["bulkQr", "multiLinkQr", "qrLogo", "instagramLinkShortener"];
+  // The TikTok card leads with the outcome and uses the page's H1 as its eyebrow.
+  const ownCopy = [
+    "bulkQr",
+    "multiLinkQr",
+    "qrLogo",
+    "instagramLinkShortener",
+    "tiktokLinkShortener",
+  ];
 
   it("gives the QR code for multiple links page its own card copy", () => {
     const card = pageCards.multiLinkQr;
@@ -165,6 +173,13 @@ describe("card copy", () => {
     expect(card.title).toBe("Short links for your Instagram bio");
     expect(card.subtitle).toBe("Clicks by country, device and app.");
     expect(landing(sources.instagramLinkShortener)).toContain(`>${card.eyebrow}<`);
+  });
+
+  it("gives the TikTok link shortener its own card copy", () => {
+    const card = pageCards.tiktokLinkShortener;
+    expect(card.title).toBe("One link in your TikTok bio, tracked");
+    expect(card.subtitle).toBe("Clicks by country, device and app.");
+    expect(landing(sources.tiktokLinkShortener)).toContain(`>${card.eyebrow}<`);
   });
 
   for (const [key, file] of Object.entries(sources)) {

@@ -77,6 +77,7 @@ export function buildLlmsTxt({
 - [Free link tracker: count clicks on any link by day, country, device and referrer](${SITE}/link-tracker)
 - [Free QR code tracker: count scans on a QR code by day, country and device](${SITE}/qr-code-tracker)
 - [Free Instagram link shortener: tracked short links for an Instagram bio, Story link stickers and DMs](${SITE}/instagram-link-shortener)
+- [Free TikTok link shortener: a tracked short link for your TikTok bio and the TikToks you share](${SITE}/tiktok-link-shortener)
 - [Chrome extension](${SITE}/extension)
 - [Documentation](${SITE}/docs)
 - [Plans and limits](${SITE}/docs/plans)

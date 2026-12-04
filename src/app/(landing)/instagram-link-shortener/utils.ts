@@ -1,6 +1,6 @@
 import { getShortenHref } from "../whatsapp-link-generator/utils";
 
-const CAMPAIGN = "instagram-link-shortener";
+export const CAMPAIGN = "instagram-link-shortener";
 
 /**
  * Where "Shorten for Instagram" goes: the link editor with the URL filled in when signed in, else
