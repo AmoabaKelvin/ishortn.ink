@@ -131,6 +131,7 @@ import {
   hasUtmValues,
   incrementCustomDomainImportCount,
   incrementWorkspaceLinkCount,
+  intentLandingAction,
   overviewLinkConditions,
   parseLinkCsv,
   PASSWORD_ATTEMPTS_PER_IP,
@@ -1342,6 +1343,47 @@ export const shortenLinkWithAutoAlias = (
   trackLinkCreation(ctx.db, "dashboard", ctx.auth.userId, (attempt) =>
     shortenLinkSteps(ctx, input, attempt, deps),
   );
+
+/**
+ * The post-sign-up shorten intent: creates the link like `quickShorten` when the workspace has no
+ * short links yet. A repeat landing (refresh, Back) gets the link it already made; a workspace
+ * that has other links gets `editor`, so the page opens the prefilled editor instead.
+ */
+export const shortenFromIntent = async (
+  ctx: WorkspaceTRPCContext,
+  input: QuickLinkShorteningInput,
+  deps: LinkCreationDeps = {},
+) => {
+  // Newest first on the (userId, teamId, createdAt) index.
+  const [newest] = await ctx.db
+    .select({
+      id: link.id,
+      alias: link.alias,
+      domain: link.domain,
+      url: link.url,
+      createdAt: link.createdAt,
+    })
+    .from(link)
+    .where(
+      and(
+        workspaceFilter(ctx.workspace, link.userId, link.teamId),
+        eq(link.isQrCode, false),
+        eq(link.isBioLink, false),
+      ),
+    )
+    .orderBy(desc(link.createdAt))
+    .limit(1);
+  const landing = intentLandingAction(newest, input.url, new Date());
+  if (landing.action === "editor") return { status: "editor" as const };
+  if (landing.action === "existing") {
+    const { id, alias, domain } = landing.link;
+    return alias
+      ? { status: "existing" as const, id, alias, domain }
+      : { status: "editor" as const };
+  }
+  const created = await shortenLinkWithAutoAlias(ctx, { url: input.url }, deps);
+  return { status: "created" as const, ...created, id: Number(created.id) };
+};
 
 const shortenLinkSteps = async (
   ctx: WorkspaceTRPCContext,

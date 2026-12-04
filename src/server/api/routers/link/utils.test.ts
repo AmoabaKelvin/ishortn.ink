@@ -7,6 +7,7 @@ import {
   clicksToCsv,
   countsTowardMonthlyLinkQuota,
   escapeLikePattern,
+  intentLandingAction,
   isAppRouteAlias,
   MAX_CSV_IMPORT_CHARS,
   MAX_CSV_IMPORT_ROWS,
@@ -298,5 +299,30 @@ describe("clicksToCsv", () => {
       "Timestamp (UTC),Short link,Destination,Country,City,Device,Browser,OS,Referrer",
       "",
     ]);
+  });
+});
+
+describe("intentLandingAction", () => {
+  const now = new Date("2026-12-04T12:00:00Z");
+  const url = "https://example.com/some-page";
+  const minutesAgo = (minutes: number) => new Date(now.getTime() - minutes * 60_000);
+
+  test("creates the link for a workspace with no links", () => {
+    expect(intentLandingAction(undefined, url, now)).toEqual({ action: "create" });
+  });
+
+  test("returns the link a repeat landing made in the last 10 minutes", () => {
+    const newest = { alias: "abc123", url, createdAt: minutesAgo(2) };
+    expect(intentLandingAction(newest, url, now)).toEqual({ action: "existing", link: newest });
+    const edge = { ...newest, createdAt: minutesAgo(10) };
+    expect(intentLandingAction(edge, url, now)).toEqual({ action: "existing", link: edge });
+  });
+
+  test("opens the editor once the workspace has any other link", () => {
+    const other = { url: "https://example.com/other", createdAt: minutesAgo(1) };
+    expect(intentLandingAction(other, url, now)).toEqual({ action: "editor" });
+    const stale = { url, createdAt: minutesAgo(11) };
+    expect(intentLandingAction(stale, url, now)).toEqual({ action: "editor" });
+    expect(intentLandingAction({ url, createdAt: null }, url, now)).toEqual({ action: "editor" });
   });
 });

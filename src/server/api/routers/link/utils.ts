@@ -80,6 +80,26 @@ export function countsTowardMonthlyLinkQuota(
   return values.isBioLink !== true || getBioLinkBlockLimit(plan) === undefined;
 }
 
+/** How long a repeat shorten-intent landing shows the link it made instead of making another. */
+export const INTENT_DUPLICATE_WINDOW_MS = 10 * 60 * 1000;
+
+/**
+ * What a shorten-intent landing does, given the workspace's newest short link: an empty workspace
+ * gets the link made for it, a repeat landing (same destination, made in the last 10 minutes) gets
+ * that link back, and any other workspace gets the editor, prefilled.
+ */
+export function intentLandingAction<T extends { url: string | null; createdAt: Date | null }>(
+  newest: T | undefined,
+  url: string,
+  now: Date,
+): { action: "create" } | { action: "existing"; link: T } | { action: "editor" } {
+  if (!newest) return { action: "create" };
+  const recent =
+    newest.createdAt !== null &&
+    now.getTime() - newest.createdAt.getTime() <= INTENT_DUPLICATE_WINDOW_MS;
+  return newest.url === url && recent ? { action: "existing", link: newest } : { action: "editor" };
+}
+
 /**
  * Lifetime number of CSV-imported links on the workspace's own active custom
  * domain that skip the monthly link limit on capped paid plans. Moving a branded

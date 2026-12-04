@@ -46,6 +46,13 @@ export const linkRouter = createTRPCRouter({
       return services.shortenLinkWithAutoAlias(ctx, input);
     }),
 
+  // The post-sign-up shorten intent (`readAutoCreateIntent`): quickShorten for an empty workspace.
+  createFromIntent: contentWriteProcedure
+    .input(inputs.quickLinkShorteningSchema.pick({ url: true }))
+    .mutation(({ ctx, input }) => {
+      return services.shortenFromIntent(ctx, input);
+    }),
+
   linkVisits: workspaceProcedure.input(inputs.linkVisitsSchema).query(({ ctx, input }) => {
     return services.getLinkVisits(ctx, input);
   }),
