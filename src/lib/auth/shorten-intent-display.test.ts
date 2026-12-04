@@ -19,6 +19,10 @@ describe("formatShortenIntentForDisplay", () => {
     expect(formatShortenIntentForDisplay("  example.org/landing  ")).toBe("example.org/landing");
   });
 
+  test("shows the URL of a QR code intent", () => {
+    expect(formatShortenIntentForDisplay("qr https://example.org/menu")).toBe("example.org/menu");
+  });
+
   test("truncates to 40 characters with an ellipsis", () => {
     const display = formatShortenIntentForDisplay(
       "https://example.org/landing/spring-sale-2026/campaign?utm_source=news",

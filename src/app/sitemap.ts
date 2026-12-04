@@ -124,6 +124,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.9,
     },
     {
+      url: absoluteUrl("/qr-code-tracker"),
+      lastModified: "2026-12-04",
+      changeFrequency: "monthly",
+      priority: 0.9,
+    },
+    {
       url: absoluteUrl("/extension"),
       lastModified: "2026-11-25",
       changeFrequency: "monthly",

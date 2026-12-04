@@ -5,6 +5,7 @@
 
 import { domainToUnicode } from "node:url";
 
+import { readShortenIntent } from "@/lib/auth/shorten-intent";
 import { normalizeDestinationUrl } from "@/lib/utils/destination-url";
 
 const DISPLAY_MAX_LENGTH = 40;
@@ -16,7 +17,8 @@ const DISPLAY_MAX_LENGTH = 40;
  * scheme-less input ("example.org/landing") counts, as in the link editor.
  */
 export function formatShortenIntentForDisplay(intent: string | undefined): string | null {
-  const normalized = intent ? normalizeDestinationUrl(intent) : null;
+  const pending = readShortenIntent(intent)?.url;
+  const normalized = pending ? normalizeDestinationUrl(pending) : null;
   if (!normalized) return null;
 
   const url = new URL(normalized);

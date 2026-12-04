@@ -145,6 +145,13 @@ export const pageCards = {
     visual: "links",
     visualLabel: "isht.app/spring-sale · 128 clicks",
   }),
+  qrCodeTracker: card({
+    eyebrow: "Free QR code tracker",
+    title: "Track scans on any QR code",
+    subtitle: "Scans by day, country and device.",
+    visual: "qr",
+    visualLabel: "isht.app/menu · 214 scans",
+  }),
   extension: card({
     eyebrow: "Browser extension",
     title: "iShortn for Chrome",

@@ -28,6 +28,7 @@ const MARKETING_PATHS = new Set([
   "/utm-builder",
   "/url-expander",
   "/link-tracker",
+  "/qr-code-tracker",
   "/extension",
   "/whatsapp-link-generator",
   "/gerador-de-link-whatsapp",
@@ -116,6 +117,7 @@ export const APP_TOP_LEVEL_SEGMENTS = new Set([
   "pricing",
   "privacy",
   "qr-code-generator",
+  "qr-code-tracker",
   "robots.txt",
   "sitemap.xml",
   // public/social: marketing images served as static assets, never short links.

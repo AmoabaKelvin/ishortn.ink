@@ -121,6 +121,7 @@ describe("card copy", () => {
     utmBuilder: "utm-builder/page.tsx",
     urlExpander: "url-expander/page.tsx",
     linkTracker: "link-tracker/page.tsx",
+    qrCodeTracker: "qr-code-tracker/page.tsx",
     extension: "extension/page.tsx",
     whatsappLinkGenerator: "whatsapp-link-generator/page.tsx",
     whatsappLinkGeneratorPtBr: "gerador-de-link-whatsapp/page.tsx",
@@ -164,11 +165,18 @@ describe("card copy", () => {
       const card = pageCards[key as keyof typeof pageCards];
       const source = landing(file);
       expect(source).toContain(`>${card.title}<`);
-      // Home, pricing, compare, the open-source page and the link tracker write a card-length
-      // subtitle of their own (compare's and the link tracker's leads are built from the plan
-      // constants, so they aren't literals in the page source; the open-source lead is too long
-      // for a card).
-      const ownSubtitle = ["home", "pricing", "compare", "openSourceUrlShortener", "linkTracker"];
+      // Home, pricing, compare, the open-source page and the link and QR code trackers write a
+      // card-length subtitle of their own (compare's and the trackers' leads are built from the
+      // plan constants, so they aren't literals in the page source; the open-source lead is too
+      // long for a card).
+      const ownSubtitle = [
+        "home",
+        "pricing",
+        "compare",
+        "openSourceUrlShortener",
+        "linkTracker",
+        "qrCodeTracker",
+      ];
       if (!ownSubtitle.includes(key)) {
         expect(source).toContain(card.subtitle);
       }
