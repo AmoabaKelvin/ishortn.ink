@@ -31,13 +31,13 @@ import { UrlExpander } from "./url-expander";
 import type { Metadata } from "next";
 
 const description =
-  "Paste a short link from Bitly, TinyURL or any shortener and see every redirect and the final page before you click, with a Google Safe Browsing check. Free.";
+  "Paste a short URL from Bitly, TinyURL or any shortener to see each redirect and the final page, with a Safe Browsing check. Free, no sign-up.";
 
 // Hourly, so the related blog post list follows its publish date.
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "URL Expander: See Where a Short Link Goes",
+  title: "Free URL Expander: See Where a Short Link Goes",
   description,
   keywords: [
     "url expander",
@@ -49,7 +49,7 @@ export const metadata: Metadata = {
   ],
   alternates: { canonical: "/url-expander" },
   openGraph: {
-    title: "URL Expander: See Where a Short Link Goes | iShortn",
+    title: "Free URL Expander: See Where a Short Link Goes | iShortn",
     description,
     type: "website",
     url: "/url-expander",
