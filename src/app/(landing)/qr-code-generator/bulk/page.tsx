@@ -2,6 +2,7 @@ import {
   IconArmchair,
   IconBox,
   IconBulbFilled,
+  IconCodeDots,
   IconFileSpreadsheet,
   IconId,
   IconLayoutGridFilled,
@@ -43,12 +44,19 @@ import { IconCardGrid } from "../../whatsapp-link-generator/icon-card-grid";
 import { QrTypeLinks } from "../qr-type-links";
 import { BulkQrCta } from "./bulk-qr-cta";
 import { BulkQrGenerator } from "./bulk-qr-generator";
-import { BULK_QR_MAX_ROWS } from "./utils";
+import {
+  BULK_QR_MAX_CONTENT_LENGTH,
+  BULK_QR_MAX_FILE_BYTES,
+  BULK_QR_MAX_ROWS,
+  BULK_QR_PNG_SIZE,
+} from "./utils";
 
 import type { IconCard } from "../../whatsapp-link-generator/icon-card-grid";
 import type { Metadata } from "next";
 
 const PATH = "/qr-code-generator/bulk";
+// Bump when the page copy changes; shown on the page and sent as dateModified.
+const UPDATED_ON = "2026-12-04";
 
 const count = (value: number) => value.toLocaleString("en-US");
 const pro = PLAN_CAPS.pro;
@@ -60,13 +68,20 @@ const domains = (limit: number | undefined) =>
   limit === undefined ? "Yes, unlimited" : `Yes, up to ${count(limit)} domains`;
 const proLinks = pro.linksLimit === undefined ? "unlimited" : count(pro.linksLimit);
 
-const description = `Make up to ${BULK_QR_MAX_ROWS} QR codes at once from a CSV, an Excel export or a pasted list. Download PNG and SVG files in one ZIP, named from your file. Free, no sign-up, made in your browser.`;
+const updatedOn = new Date(UPDATED_ON).toLocaleDateString("en-GB", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+const description = `iShortn's free bulk QR code generator turns a CSV, an Excel export or a pasted list into up to ${count(BULK_QR_MAX_ROWS)} static QR codes. One ZIP with a PNG and an SVG for every row, named from your file. No sign-up.`;
 
 // Hourly, so a related blog post scheduled for a future date shows up on that day.
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "Free Bulk QR Code Generator: CSV or List to ZIP",
+  title: "Free Bulk QR Code Generator: CSV to ZIP, No Sign-Up",
   description,
   keywords: [
     "bulk qr code generator",
@@ -76,10 +91,12 @@ export const metadata: Metadata = {
     "bulk qr code generator from excel",
     "qr code generator csv",
     "multiple qr codes at once",
+    "bulk qr code generator no sign up",
+    "qr codes from csv to zip",
   ],
   alternates: { canonical: PATH },
   openGraph: {
-    title: "Free Bulk QR Code Generator | iShortn",
+    title: "Free Bulk QR Code Generator: CSV to ZIP, No Sign-Up | iShortn",
     description,
     type: "website",
     url: PATH,
@@ -92,6 +109,37 @@ const steps = [
   "Check the preview for skipped rows, pick a colour and add your logo if you like.",
   "Download the ZIP. Every row has a PNG for screens and documents and an SVG for print, plus index.csv to match each file to its link.",
 ];
+
+const csvExample = `url,name
+https://example.com/menu,table-01
+https://example.com/menu?table=2,table-02
+https://example.com/products/1042,SKU-1042`;
+
+const csvRules = [
+  <>
+    <CsvColumn>url</CsvColumn> holds what each code opens. <CsvColumn>link</CsvColumn>,{" "}
+    <CsvColumn>content</CsvColumn>, <CsvColumn>text</CsvColumn> and <CsvColumn>data</CsvColumn> work
+    too.
+  </>,
+  <>
+    <CsvColumn>name</CsvColumn> sets the file name. <CsvColumn>title</CsvColumn> or{" "}
+    <CsvColumn>alias</CsvColumn> work too. Without it, files are named by row number, and repeated
+    names are made unique.
+  </>,
+  "No header? The first column is used, and a first row that starts with a link counts as data.",
+  "Semicolon-separated files, the kind Excel saves in countries that use a decimal comma, are read too. So are UTF-8 files with or without a BOM.",
+  `Up to ${BULK_QR_MAX_FILE_BYTES / 1024 / 1024} MB and ${count(BULK_QR_MAX_ROWS)} codes per file. Blank rows are ignored. Rows with an empty link cell, and cells longer than ${BULK_QR_MAX_CONTENT_LENGTH} characters, are skipped and listed in the preview.`,
+  "A domain without https, like example.com/menu, becomes an https link. Anything else is encoded as plain text.",
+  <>
+    The same <CsvColumn>url</CsvColumn>, <CsvColumn>alias</CsvColumn> and{" "}
+    <CsvColumn>title</CsvColumn> columns work in the CSV import of an iShortn account, so one file
+    can also make dynamic codes later.
+  </>,
+];
+
+function CsvColumn({ children }: { children: string }) {
+  return <code className="font-mono text-neutral-900">{children}</code>;
+}
 
 const inlineLinkClass =
   "font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-900";
@@ -194,6 +242,14 @@ const bulkFaqs = [
     a: "Yes. Save the sheet as CSV (File, Save As, CSV UTF-8) and upload it, or copy the column of links and paste it into the list box.",
   },
   {
+    q: "Do the codes have a watermark or a scan limit?",
+    a: "No. Each code holds your link or text directly, with no iShortn branding and nothing between the scan and your page, so there's no scan limit and nothing to renew.",
+  },
+  {
+    q: "What columns does the CSV need?",
+    a: "Just one, with your links. Name it url, or leave out the header and put the links in the first column. Add a name column to choose the file names. The CSV format section above has an example.",
+  },
+  {
     q: "How are the files named?",
     a: "From the name, title or alias column if your file has one, otherwise by row number. index.csv in the ZIP lists every file next to its content.",
   },
@@ -235,6 +291,7 @@ export default function BulkQrCodeGeneratorPage() {
           name: "Bulk QR Code Generator",
           url: `https://ishortn.ink${PATH}`,
           description,
+          dateModified: UPDATED_ON,
         })}
       />
       <Header />
@@ -247,9 +304,14 @@ export default function BulkQrCodeGeneratorPage() {
           </Eyebrow>
           <h1 className={cn(h1Class, "mt-5 max-w-[20ch]")}>Free bulk QR code generator</h1>
           <p className={cn(leadClass, "mt-5 max-w-[52ch]")}>
-            Paste a list or upload a CSV and download every code at once, as PNG and SVG files in
-            one ZIP. Up to {BULK_QR_MAX_ROWS} codes per batch, no account, and your list never
-            leaves your browser.
+            iShortn&apos;s bulk QR code generator is free and needs no account. Upload a CSV or
+            paste a list of up to {count(BULK_QR_MAX_ROWS)} links, then download one ZIP with a{" "}
+            {BULK_QR_PNG_SIZE} px PNG and an SVG for every row, named from your file. The codes are
+            static, so they never expire and have no scan limit. Your list never leaves your
+            browser.
+          </p>
+          <p className="mt-4 text-sm text-neutral-600">
+            Updated <time dateTime={UPDATED_ON}>{updatedOn}</time>
           </p>
         </div>
         <div className="mt-12 sm:mt-14">
@@ -272,6 +334,28 @@ export default function BulkQrCodeGeneratorPage() {
             </li>
           ))}
         </ol>
+      </Section>
+
+      {/* CSV format */}
+      <Section>
+        <SectionHeading
+          eyebrow={<Eyebrow icon={<IconCodeDots aria-hidden="true" />}>CSV format</Eyebrow>}
+          title="What the CSV file should look like"
+        />
+        <div className="mx-auto mt-14 max-w-3xl">
+          <p className={bodyClass}>
+            A header row is optional. With one, the generator reads these columns, in any case:
+          </p>
+          <pre className={cn(cardClass, "mt-6 overflow-x-auto p-5 sm:p-6")}>
+            <code className="font-mono text-sm text-neutral-900">{csvExample}</code>
+          </pre>
+          <ul className={cn(bodyClass, "mt-8 list-disc space-y-3 pl-5")}>
+            {csvRules.map((rule, i) => (
+              // oxlint-disable-next-line react/no-array-index-key -- fixed list
+              <li key={i}>{rule}</li>
+            ))}
+          </ul>
+        </div>
       </Section>
 
       {/* Uses */}
