@@ -78,6 +78,14 @@ export async function previousAddressCacheKeys(
 
 type LinkAddress = { domain: string; alias: string };
 
+/** Whether `recordAddressChange` has anything to record for this move. */
+export function isAddressChange(from: LinkAddress, to: LinkAddress): boolean {
+  return (
+    normalizeDomain(from.domain) !== normalizeDomain(to.domain) ||
+    normalizeAlias(from.alias) !== normalizeAlias(to.alias)
+  );
+}
+
 /**
  * Bookkeeping for a link changing address, run in the same transaction as, and
  * before, the update. A domain move keeps the old address redirecting to the
@@ -90,9 +98,8 @@ export async function recordAddressChange(
   from: LinkAddress,
   to: LinkAddress,
 ): Promise<void> {
+  if (!isAddressChange(from, to)) return;
   const movesDomain = normalizeDomain(from.domain) !== normalizeDomain(to.domain);
-  const renames = normalizeAlias(from.alias) !== normalizeAlias(to.alias);
-  if (!movesDomain && !renames) return;
 
   await tx
     .delete(linkPreviousAddress)
