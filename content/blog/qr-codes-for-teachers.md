@@ -136,7 +136,7 @@ Most individual teachers never need more than the free plan. See [pricing](/pric
 
 **Can students scan QR codes on a Chromebook?** Yes. Open the Camera app and use **Scan**, then **QR code**.
 
-**How do I make a QR code for a Google Form?** Open the form, copy its responder link (under **Send** or **Publish**, depending on your version of Forms) and paste it into a QR code generator. Use a dynamic code if you'll swap the form later.
+**How do I make a QR code for a Google Form?** Publish the form, click **Published**, then **Copy responder link**, and paste the link into a QR code generator. Use a dynamic code if you'll swap the form later. Our guide to [QR codes for Google Forms](/blog/qr-code-for-google-form) covers the settings that make a form ask students to sign in.
 
 **How do I make QR codes for every student or station at once?** Put the links in a spreadsheet, save it as CSV and use the [bulk QR code generator](/qr-code-generator/bulk). You get a ZIP of named PNG and SVG files.
 
