@@ -113,7 +113,7 @@ Older members can scan too. The camera app on most phones reads QR codes without
 ## What it costs
 
 - **Free:** static codes and bulk static codes with no account. With an account, 5 dynamic codes, 30 short links a month, one link page with 3 links and 7 days of scan history. No ads and no expiry date.
-- **Pro, $8 a month or $80 a year:** unlimited dynamic codes, a year of scan history, password-protected links, scheduled links and up to 3 of your own domains, such as `give.yourchurch.org`. Registered nonprofits, charities, churches and schools get 20% off Pro for the first 12 months with code NONPROFIT20 at checkout.
+- **Pro, $8 a month or $80 a year:** unlimited dynamic codes, a year of scan history, [password-protected links](/blog/password-protect-a-link), scheduled links and up to 3 of your own domains, such as `give.yourchurch.org`. Registered nonprofits, charities, churches and schools get 20% off Pro for the first 12 months with code NONPROFIT20 at checkout.
 - **Ultra, $15 a month:** a shared team workspace, so the office, the worship team and the youth pastor can manage codes together. Members join free, and QR codes in a team workspace have no count limit.
 
 A small church with a weekly bulletin usually fits the free plan. See [QR codes for churches and nonprofits](/solutions/churches-and-nonprofits) for the plan details and the nonprofit discount, or [pricing](/pricing) for the full comparison.
