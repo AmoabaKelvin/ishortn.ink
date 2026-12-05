@@ -29,7 +29,7 @@ A QR code stores text. On a business card, that text is usually one of two thing
 
 **A vCard** is the contact itself: name, company, title, phones, email, website and address, in a standard format phones understand. Scan it and the camera offers to add the contact. Nothing loads from the internet, so it works in a basement meeting room or an exhibition hall with no signal.
 
-**A link** is a web address. Scan it and the phone opens a page: your profile on the company website, a contact page, a calendar booking page or your LinkedIn profile.
+**A link** is a web address. Scan it and the phone opens a page: your profile on the company website, a contact page, a calendar booking page or [your LinkedIn profile](/blog/qr-code-for-linkedin-profile).
 
 | | vCard code | Link code (dynamic) | Contact card code (iShortn) |
 |---|---|---|---|
