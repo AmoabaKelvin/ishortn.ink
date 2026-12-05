@@ -122,7 +122,7 @@ If you run several venues, or want a separate code for every table or delivery p
 
 ## While you're printing table cards
 
-Table cards have room for one more code, and the best use of it is reviews. Guests waiting for the bill have a minute free, which is when they're most likely to leave one. Our guide to a [QR code for Google reviews](/blog/qr-code-for-google-reviews) shows how to set that up. Label both codes clearly so nobody scans "reviews" looking for the dessert list.
+Table cards have room for one more code, and the best use of it is reviews. Guests waiting for the bill have a minute free, which is when they're most likely to leave one. Our guide to a [QR code for Google reviews](/blog/qr-code-for-google-reviews) shows how to set that up, and the free [Google review QR code generator](/google-review-qr-code) makes the code and a printable counter sign from your review link. Label both codes clearly so nobody scans "reviews" looking for the dessert list.
 
 ## Common questions
 

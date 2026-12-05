@@ -43,7 +43,7 @@ Google's [help page](https://support.google.com/business/answer/16816815) has th
 
 ## Step 2: Decide between Google's QR code and your own
 
-The same **Get more reviews** window also shows a QR code. You can right-click it, save it and print it. For a lot of businesses that is enough, and it costs nothing.
+The same **Get more reviews** window also shows a QR code. You can right-click it, save it and print it. For a lot of businesses that is enough, and it costs nothing. If you want it ready to put on the counter, our free [Google review QR code generator](/google-review-qr-code) turns the same link into a QR code plus a printable A5 sign with your business name, with no sign-up.
 
 Google's code is static, though. The review link is baked into the pattern, so you get two limits:
 
