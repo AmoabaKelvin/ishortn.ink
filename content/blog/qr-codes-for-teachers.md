@@ -70,7 +70,7 @@ There's one catch with dynamic codes. Some QR services switch them off when a fr
 
 **Newsletters and parent night.** Print one code on the newsletter, the classroom door and the open-house handout, and point it at whatever matters this month: the sign-up sheet, the supply list, the field-trip form. When it changes, edit the link. The printed code stays the same.
 
-**One code for all your class links.** Parents don't want five codes. Point one code at a single page that lists your Google Classroom or Seesaw join page, the class calendar and the supply list. Our [QR code for multiple links](/qr-code-generator/multiple-links) tool builds that page and gives you its code once you create a free account. The free page holds 3 links, which covers most classrooms.
+**One code for all your class links.** Parents don't want five codes. Point one code at a single page that lists your Google Classroom or Seesaw join page, [the class calendar](/blog/add-to-calendar-link) and the supply list. Our [QR code for multiple links](/qr-code-generator/multiple-links) tool builds that page and gives you its code once you create a free account. The free page holds 3 links, which covers most classrooms.
 
 ## How to make the codes
 
