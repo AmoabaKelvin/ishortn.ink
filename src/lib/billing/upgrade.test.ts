@@ -11,6 +11,7 @@ import {
   priceShownKey,
   resolveAutoUpgradePlan,
   resolveHighlightPlan,
+  UPGRADE_PROMPT_INTERVAL,
 } from "./upgrade";
 
 describe("buildUpgradeUrl", () => {
@@ -58,6 +59,11 @@ describe("buildCheckoutUrl", () => {
     expect(back).toBe("?source=analytics_range&highlight=pro");
     expect(resolveAutoUpgradePlan(new URLSearchParams(back), "free", "checkout")).toBeNull();
   });
+});
+
+test("limit-moment prompts quote and check out on monthly, the Free pricing default", () => {
+  expect(UPGRADE_PROMPT_INTERVAL).toBe("monthly");
+  expect(priceShownKey("pro", UPGRADE_PROMPT_INTERVAL)).toBe("pro_monthly");
 });
 
 test("priceShownKey names the plan and interval", () => {

@@ -39,12 +39,12 @@ export function buildCheckoutUrl(
 }
 
 /** The interval limit-moment prompts quote and check out on: the pricing default for Free. */
-export const UPGRADE_PROMPT_INTERVAL: BillingInterval = "annual";
+export const UPGRADE_PROMPT_INTERVAL: BillingInterval = "monthly";
 
 /** Where a limit-moment prompt's click led: straight to checkout, or to the plan comparison. */
 export type UpgradePromptCta = "checkout" | "compare";
 
-/** `price_shown` on upgrade impressions, e.g. "pro_annual". */
+/** `price_shown` on upgrade impressions, e.g. "pro_monthly". */
 export const priceShownKey = (plan: UpgradePlan, interval: BillingInterval) =>
   `${plan}_${interval}`;
 

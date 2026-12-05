@@ -15,22 +15,25 @@ import {
 import { ACTIVE_PROMO } from "./promo";
 
 describe("resolveBillingInterval", () => {
-  test("defaults to annual without a param", () => {
-    expect(resolveBillingInterval(null)).toBe("annual");
-    expect(resolveBillingInterval(undefined)).toBe("annual");
-    expect(resolveBillingInterval("weekly")).toBe("annual");
+  test("defaults to monthly without a param", () => {
+    expect(resolveBillingInterval(null)).toBe("monthly");
+    expect(resolveBillingInterval(undefined)).toBe("monthly");
+    expect(resolveBillingInterval("weekly")).toBe("monthly");
   });
 
   test("honours an explicit interval param", () => {
     expect(resolveBillingInterval("monthly")).toBe("monthly");
+    expect(resolveBillingInterval("annual")).toBe("annual");
+    expect(resolveBillingInterval("annual", "free", "monthly")).toBe("annual");
     expect(resolveBillingInterval("annual", "pro", "monthly")).toBe("annual");
     expect(resolveBillingInterval(new URLSearchParams("interval=monthly").get("interval"))).toBe(
       "monthly",
     );
   });
 
-  test("free accounts default to annual, subscribers to their current interval", () => {
-    expect(resolveBillingInterval(null, "free", "monthly")).toBe("annual");
+  test("free accounts default to monthly, subscribers to their current interval", () => {
+    expect(resolveBillingInterval(null, "free", "monthly")).toBe("monthly");
+    expect(resolveBillingInterval(null, "free", "annual")).toBe("monthly");
     expect(resolveBillingInterval(null, "pro", "monthly")).toBe("monthly");
     expect(resolveBillingInterval(null, "ultra", "annual")).toBe("annual");
   });
@@ -132,6 +135,14 @@ describe("planSignupHref", () => {
 
     const monthly = new URL(planSignupHref("ultra", "monthly"), "https://ishortn.ink");
     expect(monthly.searchParams.get("next")).toBe("/dashboard/pricing?plan=ultra&interval=monthly");
+  });
+
+  test("links with interval=monthly when no interval was picked", () => {
+    const href = new URL(
+      planSignupHref("pro", resolveBillingInterval(null)),
+      "https://ishortn.ink",
+    );
+    expect(href.searchParams.get("next")).toBe("/dashboard/pricing?plan=pro&interval=monthly");
   });
 
   test("carries the visit's source and UTM tags to the checkout after sign-up", () => {

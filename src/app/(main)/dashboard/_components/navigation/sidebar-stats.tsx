@@ -73,9 +73,9 @@ function EventMeter({ eventUsage }: { eventUsage: EventUsage }) {
   );
 }
 
-// Annual, because that is the interval the pricing page opens on for Free accounts.
+// Monthly, because that is the interval the pricing page opens on for Free accounts.
 function SidebarOffer({ promo }: { promo: Promo }) {
-  const price = planPriceDisplay("pro", "annual", promo);
+  const price = planPriceDisplay("pro", "monthly", promo);
   return (
     <div className="px-1">
       <p className="flex items-center gap-1.5 text-[12px] font-medium text-neutral-900 dark:text-foreground">
@@ -88,8 +88,7 @@ function SidebarOffer({ promo }: { promo: Promo }) {
         {promo.label}: {promo.percentOff}% off Pro
       </p>
       <p className="mt-0.5 text-[11px] leading-snug text-neutral-500 dark:text-neutral-400">
-        ${price.perMonth}/mo for your first year, billed yearly. Ends{" "}
-        {formatPromoEndShort(promo.endsAt)}.
+        ${price.perMonth}/mo {price.note}. Ends {formatPromoEndShort(promo.endsAt)}.
       </p>
     </div>
   );

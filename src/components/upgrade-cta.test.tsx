@@ -20,7 +20,7 @@ import {
   ApiProGate,
 } from "@/app/(main)/dashboard/settings/tokens/_components/api-access-notice";
 import { ACTIVE_PROMO } from "@/lib/billing/promo";
-import { PLAN_PRICES_ANNUAL_USD } from "@/lib/constants/plan-pricing";
+import { PLAN_PRICES_USD } from "@/lib/constants/plan-pricing";
 import { TRPCReactProvider } from "@/trpc/react";
 
 import { UpgradeCta } from "./upgrade-cta";
@@ -96,9 +96,9 @@ describe("limit-moment prompts", () => {
         {node}
       </UpgradeOfferProvider>,
     );
-  const proPrice = `$${PLAN_PRICES_ANNUAL_USD.pro}/year`;
+  const proPrice = `$${PLAN_PRICES_USD.pro}/month`;
   const checkout = (source: string) =>
-    `/dashboard/pricing?plan=pro&interval=annual&source=${source}`;
+    `/dashboard/pricing?plan=pro&interval=monthly&source=${source}`;
   const compare = (source: string) => `/dashboard/pricing?highlight=pro&source=${source}`;
   const pause = {
     pausedAt: new Date("2026-11-12T09:00:00Z"),
@@ -136,7 +136,7 @@ describe("limit-moment prompts", () => {
         />
       </UpgradeOfferProvider>,
     );
-    expect(text(html)).toContain(`Upgrade to Ultra · $${PLAN_PRICES_ANNUAL_USD.ultra}/year`);
+    expect(text(html)).toContain(`Upgrade to Ultra · $${PLAN_PRICES_USD.ultra}/month`);
     expect(text(html)).not.toContain("Compare plans");
     expect(hrefs(html)).toEqual(["/dashboard/pricing?highlight=ultra&source=events_paused_banner"]);
   });
@@ -154,7 +154,7 @@ describe("limit-moment prompts", () => {
     );
     const html = free(sidebar);
     expect(text(html)).toContain("4,210 clicks not recorded");
-    expect(text(html)).toContain(`Upgrade to Pro · $${PLAN_PRICES_ANNUAL_USD.pro}/yr`);
+    expect(text(html)).toContain(`Upgrade to Pro · $${PLAN_PRICES_USD.pro}/mo`);
     expect(hrefs(html)).toEqual([checkout("sidebar_events_paused")]);
 
     // A team workspace or restricted account goes through the pricing page instead.
@@ -188,9 +188,9 @@ describe("limit-moment prompts", () => {
     expect(hrefs(notice)).toEqual([checkout("api_access"), compare("api_access")]);
   });
 
-  test("a running promo quotes the first-year price and carries its UTMs", () => {
+  test("a running promo quotes the discounted price and carries its UTMs", () => {
     const html = free(<ApiProGate />, ACTIVE_PROMO);
-    expect(text(html)).toContain("Pro is $64 first year and includes the REST API.");
+    expect(text(html)).toContain("Pro is $6.40/month for 12 months and includes the REST API.");
     expect(hrefs(html)[0]).toBe(
       `${checkout("api_access")}&utm_source=app&utm_medium=upgrade_prompt&utm_campaign=producthunt_2026_12&utm_content=api_access`,
     );
@@ -202,7 +202,7 @@ describe("promo offer in upgrade prompts", () => {
     render(<UpgradeOfferProvider promo={ACTIVE_PROMO}>{node}</UpgradeOfferProvider>);
   const utm = "&utm_source=app&utm_medium=upgrade_prompt&utm_campaign=producthunt_2026_12";
   const offerTitle = "Launch week: 20% off Pro";
-  const offerPrice = "$5.33/mo for your first year, billed yearly. Ends Wed 9 Dec.";
+  const offerPrice = "$6.40/mo for 12 months, then $8/mo. Ends Wed 9 Dec.";
   const offerLine = "Launch week: Pro is 20% off your first year until Wednesday 9 December.";
 
   const freeSidebar = (monthlyLinkCount: number) => (
@@ -215,7 +215,7 @@ describe("promo offer in upgrade prompts", () => {
     />
   );
 
-  test("the Free sidebar CTA shows the first-year price only with a promo", () => {
+  test("the Free sidebar CTA shows the promo price only with a promo", () => {
     const plain = render(freeSidebar(3));
     expect(plain).not.toContain(offerTitle);
     expect(hrefs(plain)).toEqual(["/dashboard/pricing?highlight=pro&source=sidebar_free"]);
