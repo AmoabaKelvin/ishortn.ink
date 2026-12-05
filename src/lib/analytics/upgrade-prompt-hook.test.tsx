@@ -13,6 +13,8 @@ import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 
+import { UpgradeOfferProvider } from "@/app/(main)/dashboard/_components/upgrade-offer";
+
 import * as events from "./events";
 import { useTrackUpgradeShown } from "./upgrade-prompt";
 
@@ -117,6 +119,34 @@ describe("useTrackUpgradeShown", () => {
         events.POSTHOG_EVENTS.UPGRADE_PROMPT_SHOWN,
         { source: "link_analytics", hidden_clicks: 1284, promo: "BFCM20" },
       ],
+    ]);
+  });
+});
+
+describe("UpgradeOfferProvider account", () => {
+  test("prompts mounted with the dashboard already carry the account on their first impression", () => {
+    const account = {
+      plan: "free" as const,
+      createdAt: new Date(),
+      trackedClicks: { count: 1000, limit: 1000 },
+    };
+    render(
+      <UpgradeOfferProvider promo={null} account={account}>
+        <Prompt source="sidebar_free" label="a" />
+      </UpgradeOfferProvider>,
+    );
+    expect(trackEvent.mock.calls).toEqual([
+      [
+        events.POSTHOG_EVENTS.UPGRADE_PROMPT_SHOWN,
+        { plan: "free", account_age_days: 0, tracked_clicks_share: 1, source: "sidebar_free" },
+      ],
+    ]);
+    act(() => root.unmount());
+    root = createRoot(document.createElement("div"));
+    render(<Prompt source="promo_banner" label="a" />);
+    expect(trackEvent.mock.calls.at(-1)).toEqual([
+      events.POSTHOG_EVENTS.UPGRADE_PROMPT_SHOWN,
+      { source: "promo_banner" },
     ]);
   });
 });

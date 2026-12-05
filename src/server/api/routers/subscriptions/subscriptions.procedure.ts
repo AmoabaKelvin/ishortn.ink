@@ -204,6 +204,8 @@ export const subscriptionsRouter = createTRPCRouter({
       isRestricted: ctx.restrictedAt !== null,
       // Null for free-mail addresses; the link-ready dialog offers go.<domain> to the rest.
       companyEmailDomain: companyEmailDomain(userRecord.email),
+      // The signed-in user's sign-up time, for account age on upgrade-prompt analytics.
+      accountCreatedAt: userRecord.createdAt,
     };
   }),
 

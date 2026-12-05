@@ -139,6 +139,18 @@ export function PricingCards({
   const [attribution] = useState(() => readAttribution(searchParams));
   const [utm] = useState(() => utmTags(attribution));
   const highlightReason = highlightPlan ? getUpgradeReason(source, highlightPlan) : null;
+  // Once per visit, so `interval` is the one the page opened on.
+  const viewTracked = useRef(false);
+  useEffect(() => {
+    if (viewTracked.current) return;
+    viewTracked.current = true;
+    trackEvent(POSTHOG_EVENTS.PRICING_VIEWED, {
+      surface: "app",
+      source,
+      highlight: highlightPlan,
+      interval,
+    });
+  }, [source, highlightPlan, interval]);
   const fromEventsCap = source?.startsWith("events_") ?? false;
   const autoCheckout = autoUpgrade && subscriptionMode === "checkout" ? autoUpgrade : null;
   const autoCheckoutFired = useRef(false);
@@ -256,6 +268,13 @@ export function PricingCards({
               type="button"
               aria-pressed={interval === value}
               onClick={() => {
+                if (value !== interval) {
+                  trackEvent(POSTHOG_EVENTS.PRICING_INTERVAL_CHANGED, {
+                    to: value,
+                    source,
+                    highlight: highlightPlan,
+                  });
+                }
                 setIntervalState(value);
                 setPriceFade(true);
               }}

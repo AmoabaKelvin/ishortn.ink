@@ -103,7 +103,12 @@ export default function PricingPage() {
         </div>
       </Section>
 
-      <Pricing showHeading={false} promo={getActivePromo()} className="pt-8 sm:pt-10" />
+      <Pricing
+        showHeading={false}
+        promo={getActivePromo()}
+        trackPricingEvents
+        className="pt-8 sm:pt-10"
+      />
 
       <Testimonial />
 

@@ -179,8 +179,21 @@ export default async function DashboardLayout({ children }: Props) {
     },
   });
 
+  const promptAccount = subscription && {
+    plan: subscription.plan,
+    createdAt: subscription.accountCreatedAt,
+    trackedClicks: {
+      count: subscription.usage.events.count,
+      limit: subscription.usage.events.limit,
+    },
+  };
+
   return (
-    <UpgradeOfferProvider promo={upgradeOffer} directCheckout={directCheckout}>
+    <UpgradeOfferProvider
+      promo={upgradeOffer}
+      directCheckout={directCheckout}
+      account={promptAccount}
+    >
       <div className={cn("min-h-screen bg-neutral-50 dark:bg-accent/50", funnelSans.className)}>
         <SidebarWrapper isAdmin={isAdmin} userName={userName} />
 
