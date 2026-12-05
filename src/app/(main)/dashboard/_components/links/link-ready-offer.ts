@@ -1,6 +1,6 @@
 import { formatUsd } from "@/lib/billing/pricing";
 import { getActivePromo, promoPrice } from "@/lib/billing/promo";
-import { PLAN_PRICES_ANNUAL_USD } from "@/lib/constants/plan-pricing";
+import { PLAN_PRICES_USD } from "@/lib/constants/plan-pricing";
 
 import { canStartCheckout } from "../promo-banner-state";
 
@@ -35,11 +35,11 @@ export function ownDomainOffer({
   now = new Date(),
 }: OwnDomainOfferInput): OwnDomainOffer | null {
   if (!isFirstLink || !canOffer(subscription) || !subscription?.companyEmailDomain) return null;
-  const yearly = PLAN_PRICES_ANNUAL_USD.pro;
+  const monthly = PLAN_PRICES_USD.pro;
   const promo = getActivePromo(now);
   const price = promo
-    ? `$${formatUsd(promoPrice(yearly, promo))} for your first year (${promo.label}, ${promo.percentOff}% off), then $${formatUsd(yearly)}/year`
-    : `$${formatUsd(yearly)}/year`;
+    ? `$${formatUsd(promoPrice(monthly, promo))}/month for your first 12 months (${promo.label}, ${promo.percentOff}% off), then $${formatUsd(monthly)}/month`
+    : `$${formatUsd(monthly)}/month`;
   return {
     title: `Put this on go.${subscription.companyEmailDomain}`,
     detail: `Custom domains are on Pro: ${price}.`,

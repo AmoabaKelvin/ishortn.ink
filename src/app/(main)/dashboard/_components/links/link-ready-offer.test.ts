@@ -16,10 +16,10 @@ const free = {
 describe("ownDomainOffer", () => {
   const company = { ...free, companyEmailDomain: "acme.com" };
 
-  test("offers go.<company domain> with the Pro annual price on the first link", () => {
+  test("offers go.<company domain> with the Pro monthly price on the first link", () => {
     expect(ownDomainOffer({ subscription: company, isFirstLink: true, now: outOfPromo })).toEqual({
       title: "Put this on go.acme.com",
-      detail: "Custom domains are on Pro: $80/year.",
+      detail: "Custom domains are on Pro: $8/month.",
       promo: null,
     });
   });
@@ -27,7 +27,7 @@ describe("ownDomainOffer", () => {
   test("states the first-year promo price while the promo runs", () => {
     const offer = ownDomainOffer({ subscription: company, isFirstLink: true, now: inPromo });
     expect(offer?.detail).toBe(
-      "Custom domains are on Pro: $64 for your first year (Launch week, 20% off), then $80/year.",
+      "Custom domains are on Pro: $6.40/month for your first 12 months (Launch week, 20% off), then $8/month.",
     );
     expect(offer?.promo?.code).toBe("PRODUCTHUNT20");
   });

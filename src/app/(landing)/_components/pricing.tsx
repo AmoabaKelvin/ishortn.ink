@@ -66,8 +66,8 @@ export const Pricing = ({
   promo?: Promo | null;
   className?: string;
 }) => {
-  // The marketing pages are static, so `?interval=monthly` is read from the URL on the client
-  // (the server snapshot is the annual default) rather than through useSearchParams, which would
+  // The marketing pages are static, so `?interval=annual` is read from the URL on the client
+  // (the server snapshot is the monthly default) rather than through useSearchParams, which would
   // need a Suspense boundary around the whole section.
   // The same goes for `?source=`/`utm_*`, carried into the sign-up link so the checkout after
   // sign-up keeps the visit's attribution.

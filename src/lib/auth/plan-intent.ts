@@ -18,7 +18,7 @@ const BASE = "https://app.invalid";
 
 /**
  * The paid plan a post-auth destination will start a checkout for, or null. Only a same-origin
- * `/dashboard/pricing` path with `plan=pro|ultra` counts; `interval` defaults to annual, as on
+ * `/dashboard/pricing` path with `plan=pro|ultra` counts; `interval` defaults to monthly, as on
  * the pricing page.
  */
 export function readPlanIntent(destination: string | null | undefined): PlanIntent | null {
@@ -36,7 +36,7 @@ export function readPlanIntent(destination: string | null | undefined): PlanInte
 }
 
 /**
- * What the checkout will charge, as a phrase: "$80 a year", "$8 a month". During a promo, the
+ * What the checkout will charge, as a phrase: "$8 a month", "$80 a year". During a promo, the
  * discounted price the pricing cards show: "$64 for the first year", "$6.40 a month for 12 months".
  */
 export function planIntentPrice({ plan, interval }: PlanIntent, promo: Promo | null): string {

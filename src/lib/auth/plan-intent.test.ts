@@ -21,14 +21,14 @@ describe("readPlanIntent", () => {
     });
   });
 
-  test("defaults the interval to annual", () => {
+  test("defaults the interval to monthly", () => {
     expect(readPlanIntent("/dashboard/pricing?plan=ultra")).toEqual({
       plan: "ultra",
-      interval: "annual",
+      interval: "monthly",
     });
     expect(readPlanIntent("/dashboard/pricing?plan=pro&interval=weekly")).toEqual({
       plan: "pro",
-      interval: "annual",
+      interval: "monthly",
     });
   });
 
@@ -84,6 +84,8 @@ describe("readPlanIntent", () => {
 
 describe("planIntentPrice", () => {
   test("quotes the plan constants outside a promo", () => {
+    expect(planIntentPrice({ plan: "pro", interval: "monthly" }, null)).toBe("$8 a month");
+    expect(planIntentPrice({ plan: "ultra", interval: "monthly" }, null)).toBe("$15 a month");
     expect(planIntentPrice({ plan: "pro", interval: "annual" }, null)).toBe(
       `$${PLAN_PRICES_ANNUAL_USD.pro} a year`,
     );

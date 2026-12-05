@@ -17,8 +17,9 @@ import type { Promo } from "./promo";
 
 /**
  * Interval a pricing surface opens on. An explicit `?interval=` wins; otherwise free accounts
- * (and signed-out visitors) see annual, and paying subscribers see the interval they are on so
- * their current plan reads as current instead of offering a switch.
+ * (and signed-out visitors) see monthly, which nearly every new customer buys, and paying
+ * subscribers see the interval they are on so their current plan reads as current instead of
+ * offering a switch.
  */
 export function resolveBillingInterval(
   param: string | null | undefined,
@@ -26,7 +27,7 @@ export function resolveBillingInterval(
   currentInterval: BillingInterval = "monthly",
 ): BillingInterval {
   if (param === "monthly" || param === "annual") return param;
-  return currentPlan === "free" ? "annual" : currentInterval;
+  return currentPlan === "free" ? "monthly" : currentInterval;
 }
 
 /** Whole dollars render without cents ("8"), fractional amounts with two decimals ("6.67"). */
