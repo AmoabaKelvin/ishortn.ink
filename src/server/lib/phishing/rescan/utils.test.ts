@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { readLines } from "./feeds";
+import { getFeeds, readLines, scanFeed } from "./feeds";
 import {
   addDestinationToIndex,
   addLinkToIndex,
@@ -13,6 +13,7 @@ import {
   createSafeBrowsingWindow,
   decideMatch,
   distinctivePath,
+  type DomainAction,
   type FeedKind,
   flagPayingAccounts,
   hostOfUrl,
@@ -22,6 +23,7 @@ import {
   mergeDecisions,
   normalizeHost,
   normalizeUrl,
+  parsePhishTankCsvLine,
   parsePlainFeedLine,
   parseUrlhausCsvLine,
   remainingBacklog,
@@ -45,13 +47,19 @@ function indexOf(links: ScanLink[]) {
   return index;
 }
 
-function scan(links: ScanLink[], source: RescanSource, kind: FeedKind, feed: string) {
+function scan(
+  links: ScanLink[],
+  source: RescanSource,
+  kind: FeedKind,
+  feed: string,
+  domainAction?: DomainAction,
+) {
   const index = indexOf(links);
   const parse = source === "urlhaus" ? parseUrlhausCsvLine : parsePlainFeedLine;
   const decisions = feed
     .split("\n")
     .map(parse)
-    .flatMap((entry) => (entry ? matchFeedEntry(index, source, kind, entry) : []))
+    .flatMap((entry) => (entry ? matchFeedEntry(index, source, kind, entry, domainAction) : []))
     .concat(shortLinkMatches(index, links))
     .flatMap((m) => decideMatch(m, index.ownHosts) ?? []);
   return mergeDecisions(decisions);
@@ -140,6 +148,19 @@ describe("feed parsing", () => {
     expect(parseUrlhausCsvLine(offline)).toBeNull();
   });
 
+  test("PhishTank CSV keeps only verified rows still online and handles quoted commas", () => {
+    const header =
+      "phish_id,url,phish_detail_url,submission_time,verified,verification_time,online,target";
+    const row = (url: string, verified: string, online: string) =>
+      `9569775,${url},http://www.phishtank.com/phish_detail.php?phish_id=9569775,2026-12-04T16:07:41+00:00,${verified},2026-12-04T16:11:38+00:00,${online},Other`;
+    expect(parsePhishTankCsvLine(header)).toBeNull();
+    expect(parsePhishTankCsvLine(row('"https://evil.example/a,b?x=1"', "yes", "yes"))).toBe(
+      "https://evil.example/a,b?x=1",
+    );
+    expect(parsePhishTankCsvLine(row("https://evil.example/", "yes", "no"))).toBeNull();
+    expect(parsePhishTankCsvLine(row("https://evil.example/", "no", "yes"))).toBeNull();
+  });
+
   test("readLines splits across chunk boundaries and keeps the last unterminated line", async () => {
     const lines: string[] = [];
     for await (const line of readLines(
@@ -148,6 +169,42 @@ describe("feed parsing", () => {
       lines.push(line);
     }
     expect(lines).toEqual(["https://a.com/x", "https://b.com/y", "last"]);
+  });
+});
+
+describe("feeds", () => {
+  test("retired feeds are no longer fetched, and only CERT Polska blocks on a domain", () => {
+    const feeds = getFeeds();
+    expect(feeds.map((f) => f.source)).toEqual(["cert-polska", "phishtank", "urlhaus"]);
+    expect(feeds.filter((f) => f.domainAction === "block").map((f) => f.source)).toEqual([
+      "cert-polska",
+    ]);
+  });
+
+  test("a rate-limit page or an over-limit status is a feed error, not an empty feed", async () => {
+    const responses = [
+      new Response("<html>Too many requests</html>", { headers: { "content-type": "text/html" } }),
+      new Response("slow down", { status: 509 }),
+    ];
+    const server = Bun.serve({ port: 0, fetch: () => responses.shift() ?? new Response("") });
+    const feed = {
+      source: "phishtank" as const,
+      kind: "url" as const,
+      url: server.url.href,
+      parseLine: parsePhishTankCsvLine,
+      contentType: "text/csv",
+    };
+    try {
+      const index = createLinkIndex(PLATFORM);
+      expect(await scanFeed(feed, index)).toEqual({
+        entries: 0,
+        matches: [],
+        error: "Unexpected content type: text/html",
+      });
+      expect(await scanFeed(feed, index)).toEqual({ entries: 0, matches: [], error: "HTTP 509" });
+    } finally {
+      await server.stop(true);
+    }
   });
 });
 
@@ -239,12 +296,39 @@ describe("block vs flag decisions", () => {
     ]);
   });
 
-  test("a domain listing on an ordinary host blocks and blocklists the exact host", () => {
+  test("a blocking feed's domain listing on an ordinary host blocklists the exact host", () => {
     const links = [link(1, "https://login.evil.example/x"), link(2, "https://evil.example/")];
-    const decisions = scan(links, "phishing-database-domains", "domain", "login.evil.example");
+    const decisions = scan(links, "cert-polska", "domain", "login.evil.example", "block");
     expect(decisions).toEqual([
       expect.objectContaining({ linkId: 1, action: "block", blockDomain: "login.evil.example" }),
     ]);
+  });
+
+  test("a domain listing from a feed without a block trust level only flags", () => {
+    const links = [link(1, "https://login.evil.example/x")];
+    const decisions = scan(links, "phishing-database-domains", "domain", "login.evil.example");
+    expect(decisions).toEqual([
+      {
+        linkId: 1,
+        action: "flag",
+        source: "phishing-database-domains",
+        reason: "phishing-rescan: phishing-database-domains",
+        details: "Destination host listed in feed: login.evil.example",
+      },
+    ]);
+  });
+
+  test("a shared host listed by any domain feed is ignored", () => {
+    const links = [
+      link(1, "https://dub.sh/abc"),
+      link(2, "https://qrco.de/xyz"),
+      link(3, "https://iqegv0.webwave.dev/"),
+      link(4, "https://form.asana.com/?k=1"),
+      link(5, "https://us1.campaign-archive.com/?u=1"),
+    ];
+    const feed = "dub.sh\nqrco.de\niqegv0.webwave.dev\nform.asana.com\nus1.campaign-archive.com";
+    expect(scan(links, "cert-polska", "domain", feed, "block")).toEqual([]);
+    expect(scan(links, "phishing-database-domains", "domain", feed)).toEqual([]);
   });
 
   test("a feed listing one of our short links blocks it, on any of our domains", () => {
@@ -558,10 +642,11 @@ describe("backlog of blocks over the cap", () => {
   });
   const domainHit = (linkId: number): RescanMatch => ({
     linkId,
-    source: "phishing-database-domains",
+    source: "cert-polska",
     kind: "domain",
     entry: `login${linkId}.evil.example`,
     host: `login${linkId}.evil.example`,
+    domainAction: "block",
   });
 
   /** One run against an in-memory FlaggedLink table, applied the way `applyDecisions` does. */
