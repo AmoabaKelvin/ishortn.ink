@@ -92,7 +92,7 @@ Link buttons on a free bio page don't use up your 30 links a month.
 - **"I want to see which links people tap and use my own domain."** iShortn Pro at $8 a month, or start on the free bio page with 3 buttons.
 - **"I sell products from my bio."** A commerce-focused tool such as Beacons or Stan.
 
-For more on how creators use a bio page, short links and QR codes together, see [link in bio for creators](/solutions/creators). Shops can start with [iShortn for small businesses](/solutions/small-business).
+For more on how creators use a bio page, short links and QR codes together, see [link in bio for creators](/solutions/creators). Shops can start with [iShortn for small businesses](/solutions/small-business). To print a code that opens your Instagram profile itself, see [how to make a QR code for Instagram](/blog/qr-code-for-instagram).
 
 ## Quick answers
 
