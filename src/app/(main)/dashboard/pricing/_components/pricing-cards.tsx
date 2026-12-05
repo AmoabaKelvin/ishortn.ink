@@ -47,6 +47,8 @@ type PricingCardsProps = {
   planMode: Plan;
   /** The plan of an `unpaid` subscription that a card update restores (subscriptions.get). */
   unpaidRecoveryPlan: Plan | null;
+  /** Clicks the Free analytics window hides, for the hidden-clicks reason line; 0 when not loaded. */
+  hiddenClicks: number;
 };
 
 type PricingPlanSpec = {
@@ -116,6 +118,7 @@ export function PricingCards({
   subscription,
   planMode,
   unpaidRecoveryPlan,
+  hiddenClicks,
 }: PricingCardsProps) {
   const router = useRouter();
   const [isRefreshing, startRefresh] = useTransition();
@@ -138,7 +141,9 @@ export function PricingCards({
   // the checkout.
   const [attribution] = useState(() => readAttribution(searchParams));
   const [utm] = useState(() => utmTags(attribution));
-  const highlightReason = highlightPlan ? getUpgradeReason(source, highlightPlan) : null;
+  const highlightReason = highlightPlan
+    ? getUpgradeReason(source, highlightPlan, hiddenClicks)
+    : null;
   const fromEventsCap = source?.startsWith("events_") ?? false;
   const autoCheckout = autoUpgrade && subscriptionMode === "checkout" ? autoUpgrade : null;
   const autoCheckoutFired = useRef(false);
