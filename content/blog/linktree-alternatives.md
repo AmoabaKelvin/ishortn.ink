@@ -72,7 +72,7 @@ Compared with Linktree, iShortn shows clicks per link on the free plan, where Li
 
 If you're coming from Linktree, you don't have to rebuild the page. Paste your linktr.ee address when you create the bio page, and iShortn copies your title, bio, photo, social icons and links in the same order. A free page keeps the first 3 links, and Pro keeps them all.
 
-**Where Linktree is better:** a free iShortn page holds 3 link buttons, and Linktree's holds unlimited links. iShortn has no store, tip jar, email sign-up form or video and music embeds. Linktree Pro shows referrer, location and device data for page visitors. Our bio page analytics show views and clicks per button, without that breakdown. Linktree also has a basic link shortener on every plan. The full side-by-side is on [iShortn vs Linktree](/compare/linktree).
+**Where Linktree is better:** a free iShortn page holds 3 link buttons, and Linktree's holds unlimited links. iShortn has no store, tip jar or email sign-up form. It does embed YouTube, Vimeo, TikTok, Spotify and SoundCloud players, so a band can put a playlist on its page and [print a QR code for it](/blog/qr-code-for-spotify-playlist). Linktree Pro shows referrer, location and device data for page visitors. Our bio page analytics show views and clicks per button, without that breakdown. Linktree also has a basic link shortener on every plan. The full side-by-side is on [iShortn vs Linktree](/compare/linktree).
 
 ## 2. Beacons: for creators who sell
 
