@@ -99,7 +99,7 @@ This is the reason to go dynamic. When the menu changes:
 2. In iShortn, open the QR code and edit the destination URL.
 3. Save. The next guest who scans the same printed card gets the new menu.
 
-Test it with your phone straight away. If you're using Google Drive, check the new file's sharing setting is "Anyone with the link". A private file is the most common reason an updated menu shows a sign-in screen.
+Test it with your phone straight away. If you're using Google Drive, check the new file's sharing setting is "Anyone with the link". A private file is the most common reason an updated menu shows a sign-in screen. Our guide to [QR codes for Google Drive files](/blog/qr-code-for-google-drive-file) shows how to replace a PDF in Drive without changing its link.
 
 A few ways restaurants use this:
 
