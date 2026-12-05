@@ -1,6 +1,9 @@
+import { z } from "zod";
+
 import { subscribedPlan } from "@/lib/billing/entitlements";
 import { subscriptionInterval } from "@/lib/billing/plans";
 import { getActivePromo } from "@/lib/billing/promo";
+import { HIDDEN_CLICKS_SOURCES } from "@/lib/billing/upgrade";
 import { api } from "@/trpc/server";
 
 import { PricingCards } from "./_components/pricing-cards";
@@ -14,8 +17,15 @@ export const dynamic = "force-dynamic";
 async function PricingPage(props: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { plan: planParam } = await props.searchParams;
-  const subscriptions = await api.subscriptions.get.query();
+  const { plan: planParam, source: sourceParam } = await props.searchParams;
+  const source = z.string().optional().catch(undefined).parse(sourceParam);
+  // Arrivals from a hidden-clicks prompt get the count in their reason line; null on paid plans.
+  const [subscriptions, upgradeSignals] = await Promise.all([
+    api.subscriptions.get.query(),
+    source && HIDDEN_CLICKS_SOURCES.has(source)
+      ? api.subscriptions.upgradeSignals.query().catch(() => null)
+      : null,
+  ]);
   const subscription = subscriptions.subscriptions ?? null;
   const currentInterval = subscriptionInterval(subscription);
   // A paused subscriber resumes on the plan they hold instead of starting a new checkout.
@@ -40,6 +50,7 @@ async function PricingPage(props: {
       subscription={subscription}
       planMode={subscriptions.planMode}
       unpaidRecoveryPlan={subscriptions.unpaidRecoveryPlan}
+      hiddenClicks={upgradeSignals?.hiddenClicks ?? 0}
     />
   );
 }

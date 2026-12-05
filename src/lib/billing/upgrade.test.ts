@@ -7,6 +7,7 @@ import {
   buildUpgradeUrl,
   checkoutReturnSearch,
   getUpgradeReason,
+  hiddenClicksPromptsCheckout,
   nextPlanFor,
   priceShownKey,
   resolveAutoUpgradePlan,
@@ -93,10 +94,60 @@ describe("getUpgradeReason", () => {
     );
   });
 
+  test("sidebar and analytics prompts get their own lines", () => {
+    for (const source of [
+      "sidebar_hidden_clicks",
+      "link_analytics",
+      "analytics_overview",
+      "analytics_chart",
+    ]) {
+      expect(getUpgradeReason(source, "pro")).toBe("Every click older than 7 days is on Pro");
+    }
+    expect(getUpgradeReason("sidebar_visits_cap", "pro")).toBe(
+      "Recording every click after 1,000 a month is on Pro",
+    );
+    expect(getUpgradeReason("sidebar_qr_cap", "pro")).toBe("More QR codes are on Pro");
+    expect(getUpgradeReason("sidebar_domain", "pro")).toBe("Custom domains are on Pro");
+  });
+
+  test("hidden-clicks prompts name the account's count", () => {
+    expect(getUpgradeReason("sidebar_hidden_clicks", "pro", 1568)).toBe(
+      "Your 1,568 clicks older than 7 days are on Pro",
+    );
+    expect(getUpgradeReason("link_analytics", "pro", 1)).toBe(
+      "Your 1 click older than 7 days is on Pro",
+    );
+    expect(getUpgradeReason("sidebar_hidden_clicks", "pro", 0)).toBe(
+      "Every click older than 7 days is on Pro",
+    );
+    // Other sources ignore the count.
+    expect(getUpgradeReason("custom_domain", "pro", 1568)).toBe("Custom domains are on Pro");
+  });
+
+  test("generic entry points show no line", () => {
+    expect(getUpgradeReason("sidebar_free", "pro")).toBeNull();
+    expect(getUpgradeReason("sidebar_free_at_limit", "pro")).toBeNull();
+    expect(getUpgradeReason("promo_banner", "pro")).toBeNull();
+  });
+
   test("shows nothing for unknown or missing sources", () => {
     expect(getUpgradeReason("<script>", "pro")).toBeNull();
     expect(getUpgradeReason("toString", "pro")).toBeNull();
     expect(getUpgradeReason(null, "pro")).toBeNull();
+  });
+});
+
+describe("hiddenClicksPromptsCheckout", () => {
+  test("leads with the checkout from 50 hidden clicks", () => {
+    expect(hiddenClicksPromptsCheckout("sidebar_hidden_clicks", 49)).toBe(false);
+    expect(hiddenClicksPromptsCheckout("sidebar_hidden_clicks", 50)).toBe(true);
+    expect(hiddenClicksPromptsCheckout("link_analytics", 1568)).toBe(true);
+    expect(hiddenClicksPromptsCheckout("analytics_overview", 0)).toBe(false);
+  });
+
+  test("only for hidden-clicks prompts", () => {
+    expect(hiddenClicksPromptsCheckout("qr_analytics", 1568)).toBe(false);
+    expect(hiddenClicksPromptsCheckout("sidebar_free", 1568)).toBe(false);
   });
 });
 

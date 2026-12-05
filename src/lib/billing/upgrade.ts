@@ -1,3 +1,5 @@
+import { PLAN_CAPS } from "./plans";
+
 import type { BillingInterval, Plan, SubscriptionMode } from "./plans";
 import type { Promo } from "./promo";
 
@@ -53,11 +55,33 @@ export function nextPlanFor(plan: Plan): UpgradePlan {
   return plan === "free" ? "pro" : "ultra";
 }
 
+const FREE_ANALYTICS_DAYS = PLAN_CAPS.free.analyticsRangeLimitDays;
+const FREE_EVENTS_LIMIT = PLAN_CAPS.free.eventsLimit?.toLocaleString("en-US");
+const HIDDEN_CLICKS_REASON = `Every click older than ${FREE_ANALYTICS_DAYS} days is on {plan}`;
+
+/** Prompts about the clicks the Free analytics window hides; the pricing line can name the count. */
+export const HIDDEN_CLICKS_SOURCES: ReadonlySet<string> = new Set([
+  "sidebar_hidden_clicks",
+  "link_analytics",
+  "analytics_overview",
+  "analytics_chart",
+]);
+
+/** Hidden clicks from which a hidden-clicks prompt opens the checkout instead of the pricing page. */
+export const HIDDEN_CLICKS_CHECKOUT_MIN = 50;
+
+/** Whether a Free hidden-clicks prompt quotes the price and leads with the checkout. */
+export const hiddenClicksPromptsCheckout = (source: string, hiddenClicks: number) =>
+  HIDDEN_CLICKS_SOURCES.has(source) && hiddenClicks >= HIDDEN_CLICKS_CHECKOUT_MIN;
+
 // Reason line shown above the pricing cards, keyed by upgrade source. `{plan}`
-// becomes the highlighted plan's name. Unknown sources show no line.
+// becomes the highlighted plan's name. Unknown sources, and the generic entry points
+// (sidebar_free, sidebar_free_at_limit, promo_banner), show no line.
 const UPGRADE_REASONS = new Map(
   Object.entries({
+    analytics_chart: HIDDEN_CLICKS_REASON,
     analytics_export: "Exporting clicks to CSV is on {plan}",
+    analytics_overview: HIDDEN_CLICKS_REASON,
     analytics_range: "Your full analytics history is on {plan}",
     api_access: "API access is on {plan}",
     bio_branding: "Removing iShortn branding is on {plan}",
@@ -79,6 +103,7 @@ const UPGRADE_REASONS = new Map(
     folders: "Folders are on {plan}",
     geo_rules: "Targeting rules are on {plan}",
     linktree_import: "Every link from your Linktree is on {plan}",
+    link_analytics: HIDDEN_CLICKS_REASON,
     link_create: "More links each month are on {plan}",
     link_password: "Password-protected links are on {plan}",
     link_schedule: "Scheduled links are on {plan}",
@@ -86,13 +111,29 @@ const UPGRADE_REASONS = new Map(
     qr_create_limit: "More QR codes are on {plan}",
     qr_limit: "More QR codes are on {plan}",
     scheduled_report: "Scheduled email reports are on {plan}",
+    sidebar_domain: "Custom domains are on {plan}",
     sidebar_events_paused: "Recording every click again is on {plan}",
+    sidebar_hidden_clicks: HIDDEN_CLICKS_REASON,
+    sidebar_qr_cap: "More QR codes are on {plan}",
+    sidebar_visits_cap: `Recording every click after ${FREE_EVENTS_LIMIT} a month is on {plan}`,
     teams: "Teams are on {plan}",
     utm_templates: "UTM templates are on {plan}",
   }),
 );
 
-export function getUpgradeReason(source: string | null | undefined, plan: UpgradePlan) {
+/** `hiddenClicks` is the account's count, named in the line for hidden-clicks sources. */
+export function getUpgradeReason(
+  source: string | null | undefined,
+  plan: UpgradePlan,
+  hiddenClicks = 0,
+) {
+  if (source && HIDDEN_CLICKS_SOURCES.has(source) && hiddenClicks > 0) {
+    // A fixed locale so the server render and hydration format the count the same way.
+    const count = hiddenClicks.toLocaleString("en-US");
+    return hiddenClicks === 1
+      ? `Your 1 click older than ${FREE_ANALYTICS_DAYS} days is on ${UPGRADE_PLAN_NAMES[plan]}`
+      : `Your ${count} clicks older than ${FREE_ANALYTICS_DAYS} days are on ${UPGRADE_PLAN_NAMES[plan]}`;
+  }
   // A Map, not an object lookup: `source` comes from the URL, so "toString" & co. must not match.
   const template = source ? UPGRADE_REASONS.get(source) : undefined;
   return template?.replace("{plan}", UPGRADE_PLAN_NAMES[plan]) ?? null;

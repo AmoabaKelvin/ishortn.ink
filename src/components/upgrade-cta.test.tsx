@@ -2,7 +2,10 @@ import { describe, expect, test } from "bun:test";
 
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { SidebarStats } from "@/app/(main)/dashboard/_components/navigation/sidebar-stats";
+import {
+  FreeUpgradeButton,
+  SidebarStats,
+} from "@/app/(main)/dashboard/_components/navigation/sidebar-stats";
 import { TrackingPausedNotice } from "@/app/(main)/dashboard/_components/tracking-paused-banner";
 import {
   PromoOfferSuffix,
@@ -123,6 +126,52 @@ describe("limit-moment prompts", () => {
       checkout("events_paused_banner"),
       compare("events_paused_banner"),
     ]);
+  });
+
+  test("hidden-clicks prompts check out from 50 hidden clicks", () => {
+    const sidebar = (hiddenClicks: number) =>
+      free(
+        <FreeUpgradeButton
+          reason={{
+            source: "sidebar_hidden_clicks",
+            label: `${hiddenClicks.toLocaleString("en-US")} older clicks hidden`,
+            hiddenClicks,
+          }}
+          shown
+          promo={null}
+        />,
+      );
+    const many = sidebar(1568);
+    expect(text(many)).toContain("1,568 older clicks hidden on Free");
+    expect(text(many)).toContain(`Upgrade to Pro · $${PLAN_PRICES_USD.pro}/mo`);
+    expect(hrefs(many)).toEqual([
+      checkout("sidebar_hidden_clicks"),
+      compare("sidebar_hidden_clicks"),
+    ]);
+    expect(hrefs(sidebar(49))).toEqual([compare("sidebar_hidden_clicks")]);
+
+    const notice = free(<LimitedAnalyticsNotice hiddenClicks={1568} source="link_analytics" />);
+    expect(text(notice)).toBe(
+      `1,568 older clicks are hidden on Free (last 7 days shown). Upgrade to Pro for ${proPrice} to see all of them, or compare plans.`,
+    );
+    expect(hrefs(notice)).toEqual([checkout("link_analytics"), compare("link_analytics")]);
+    expect(
+      hrefs(free(<LimitedAnalyticsNotice hiddenClicks={49} source="analytics_overview" />)),
+    ).toEqual([compare("analytics_overview")]);
+    // QR analytics keeps its pricing link.
+    expect(
+      hrefs(free(<LimitedAnalyticsNotice hiddenClicks={1568} source="qr_analytics" />)),
+    ).toEqual([compare("qr_analytics")]);
+  });
+
+  test("hidden-clicks prompts quote the price but link to pricing without a direct checkout", () => {
+    const notice = render(
+      <UpgradeOfferProvider promo={null}>
+        <LimitedAnalyticsNotice hiddenClicks={1568} source="analytics_overview" />
+      </UpgradeOfferProvider>,
+    );
+    expect(text(notice)).toContain(`Upgrade to Pro for ${proPrice} to see all of them.`);
+    expect(hrefs(notice)).toEqual([compare("analytics_overview")]);
   });
 
   test("Pro accounts keep the pricing link, with the Ultra price", () => {
@@ -320,14 +369,20 @@ describe("promo offer in upgrade prompts", () => {
   });
 
   test("the Free analytics notice names the hidden clicks, then the offer", () => {
-    const html = withPromo(<LimitedAnalyticsNotice hiddenClicks={1284} source="link_analytics" />);
+    const html = withPromo(<LimitedAnalyticsNotice hiddenClicks={42} source="link_analytics" />);
     const text = html.replace(/<[^>]+>/g, "");
     expect(text).toBe(
-      `1,284 older clicks are hidden on Free (last 7 days shown). Upgrade to Pro to see all of them. ${offerLine}`,
+      `42 older clicks are hidden on Free (last 7 days shown). Upgrade to Pro to see all of them. ${offerLine}`,
     );
     expect(hrefs(html)).toEqual([
       `/dashboard/pricing?highlight=pro&source=link_analytics${utm}&utm_content=link_analytics`,
     ]);
+
+    // From 50 hidden clicks the link quotes the promo price.
+    const many = withPromo(<LimitedAnalyticsNotice hiddenClicks={1284} source="link_analytics" />);
+    expect(many.replace(/<[^>]+>/g, "")).toBe(
+      `1,284 older clicks are hidden on Free (last 7 days shown). Upgrade to Pro for $6.40/month for 12 months to see all of them. ${offerLine}`,
+    );
 
     const none = render(<LimitedAnalyticsNotice hiddenClicks={0} source="analytics_overview" />);
     expect(none.replace(/<[^>]+>/g, "")).toBe(
