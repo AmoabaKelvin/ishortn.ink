@@ -59,7 +59,7 @@ describe("notifyPlanLimit", () => {
 
     const shown = toast.getHistory().at(-1);
     expect(shown && "description" in shown ? shown.description : null).toBe(
-      "Launch week: Pro is 20% off your first year until Wednesday 9 December.",
+      "Launch week: Pro is 20% off your first year until Wednesday 16 December.",
     );
     const location = { href: "" };
     Object.defineProperty(globalThis, "window", { value: { location }, configurable: true });

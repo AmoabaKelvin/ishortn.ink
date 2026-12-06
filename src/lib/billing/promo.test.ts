@@ -18,19 +18,20 @@ import {
 describe("getActivePromo", () => {
   test("is null before the window", () => {
     expect(getActivePromo(new Date("2026-12-04T12:00:00Z"))).toBeNull();
-    expect(getActivePromo(new Date("2026-12-08T07:59:59Z"))).toBeNull();
-    expect(getActivePromo(new Date("2026-12-08T07:59:59.999Z"))).toBeNull();
+    expect(getActivePromo(new Date("2026-12-08T09:00:00Z"))).toBeNull();
+    expect(getActivePromo(new Date("2026-12-15T07:59:59Z"))).toBeNull();
+    expect(getActivePromo(new Date("2026-12-15T07:59:59.999Z"))).toBeNull();
   });
 
   test("returns the promo inside the window, including both boundaries", () => {
-    expect(getActivePromo(new Date("2026-12-08T08:00:00Z"))).toBe(ACTIVE_PROMO);
-    expect(getActivePromo(new Date("2026-12-09T15:30:00Z"))).toBe(ACTIVE_PROMO);
-    expect(getActivePromo(new Date("2026-12-10T07:59:59Z"))).toBe(ACTIVE_PROMO);
+    expect(getActivePromo(new Date("2026-12-15T08:00:00Z"))).toBe(ACTIVE_PROMO);
+    expect(getActivePromo(new Date("2026-12-16T15:30:00Z"))).toBe(ACTIVE_PROMO);
+    expect(getActivePromo(new Date("2026-12-17T07:59:59Z"))).toBe(ACTIVE_PROMO);
   });
 
   test("is null after the window", () => {
-    expect(getActivePromo(new Date("2026-12-10T07:59:59.001Z"))).toBeNull();
-    expect(getActivePromo(new Date("2026-12-10T08:00:00Z"))).toBeNull();
+    expect(getActivePromo(new Date("2026-12-17T07:59:59.001Z"))).toBeNull();
+    expect(getActivePromo(new Date("2026-12-17T08:00:00Z"))).toBeNull();
     expect(getActivePromo(new Date("2027-01-15T00:00:00Z"))).toBeNull();
   });
 });
@@ -70,27 +71,28 @@ describe("findFirstYearPromo", () => {
 describe("isLaunchStripActive", () => {
   test("is false before launch day starts in Pacific time", () => {
     expect(isLaunchStripActive(new Date("2026-11-28T12:00:00Z"))).toBe(false);
-    expect(isLaunchStripActive(new Date("2026-12-08T07:59:59.999Z"))).toBe(false);
+    expect(isLaunchStripActive(new Date("2026-12-08T09:00:00Z"))).toBe(false);
+    expect(isLaunchStripActive(new Date("2026-12-15T07:59:59.999Z"))).toBe(false);
   });
 
   test("is true through launch day, including both boundaries", () => {
-    expect(isLaunchStripActive(new Date("2026-12-08T08:00:00Z"))).toBe(true);
-    expect(isLaunchStripActive(new Date("2026-12-08T20:00:00Z"))).toBe(true);
-    expect(isLaunchStripActive(new Date("2026-12-09T07:59:59Z"))).toBe(true);
+    expect(isLaunchStripActive(new Date("2026-12-15T08:00:00Z"))).toBe(true);
+    expect(isLaunchStripActive(new Date("2026-12-15T20:00:00Z"))).toBe(true);
+    expect(isLaunchStripActive(new Date("2026-12-16T07:59:59Z"))).toBe(true);
   });
 
   test("is false after launch day", () => {
-    expect(isLaunchStripActive(new Date("2026-12-09T07:59:59.001Z"))).toBe(false);
-    expect(isLaunchStripActive(new Date("2026-12-10T00:00:00Z"))).toBe(false);
+    expect(isLaunchStripActive(new Date("2026-12-16T07:59:59.001Z"))).toBe(false);
+    expect(isLaunchStripActive(new Date("2026-12-17T00:00:00Z"))).toBe(false);
   });
 });
 
 describe("checkoutDiscountCode", () => {
   test("applies the code only inside the window", () => {
-    expect(checkoutDiscountCode(new Date("2026-12-08T08:00:00Z"))).toBe("PRODUCTHUNT20");
-    expect(checkoutDiscountCode(new Date("2026-12-10T07:59:59Z"))).toBe("PRODUCTHUNT20");
-    expect(checkoutDiscountCode(new Date("2026-12-08T07:59:59Z"))).toBeUndefined();
-    expect(checkoutDiscountCode(new Date("2026-12-10T08:00:00Z"))).toBeUndefined();
+    expect(checkoutDiscountCode(new Date("2026-12-15T08:00:00Z"))).toBe("PRODUCTHUNT20");
+    expect(checkoutDiscountCode(new Date("2026-12-17T07:59:59Z"))).toBe("PRODUCTHUNT20");
+    expect(checkoutDiscountCode(new Date("2026-12-15T07:59:59Z"))).toBeUndefined();
+    expect(checkoutDiscountCode(new Date("2026-12-17T08:00:00Z"))).toBeUndefined();
   });
 });
 
@@ -111,7 +113,7 @@ describe("promoPrice", () => {
 describe("promoBannerText", () => {
   test("names the end as a UTC date", () => {
     expect(promoBannerText(ACTIVE_PROMO)).toBe(
-      "Launch week: 20% off your first year of Pro or Ultra. Applied at checkout, until Wednesday 9 December.",
+      "Launch week: 20% off your first year of Pro or Ultra. Applied at checkout, until Wednesday 16 December.",
     );
   });
 });
@@ -119,15 +121,15 @@ describe("promoBannerText", () => {
 describe("promoOfferLine", () => {
   test("names the plan, the discount and the last day", () => {
     expect(promoOfferLine(ACTIVE_PROMO, "Pro")).toBe(
-      "Launch week: Pro is 20% off your first year until Wednesday 9 December.",
+      "Launch week: Pro is 20% off your first year until Wednesday 16 December.",
     );
   });
 });
 
 describe("formatPromoEnd", () => {
   test("long and short forms of the last day, in UTC", () => {
-    expect(formatPromoEnd(ACTIVE_PROMO.endsAt)).toBe("Wednesday 9 December");
-    expect(formatPromoEndShort(ACTIVE_PROMO.endsAt)).toBe("Wed 9 Dec");
+    expect(formatPromoEnd(ACTIVE_PROMO.endsAt)).toBe("Wednesday 16 December");
+    expect(formatPromoEndShort(ACTIVE_PROMO.endsAt)).toBe("Wed 16 Dec");
   });
 
   test("a window ending at the close of a UTC day names that day", () => {
@@ -136,7 +138,7 @@ describe("formatPromoEnd", () => {
   });
 
   test("a window ending partway through a UTC day names the day before, its last full day", () => {
-    expect(formatPromoEnd("2026-12-10T07:59:59Z")).toBe("Wednesday 9 December");
-    expect(formatPromoEnd("2026-12-10T00:00:00Z")).toBe("Wednesday 9 December");
+    expect(formatPromoEnd("2026-12-17T07:59:59Z")).toBe("Wednesday 16 December");
+    expect(formatPromoEnd("2026-12-17T00:00:00Z")).toBe("Wednesday 16 December");
   });
 });

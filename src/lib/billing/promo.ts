@@ -13,8 +13,8 @@ export type Promo = {
 export const ACTIVE_PROMO: Promo = {
   code: "PRODUCTHUNT20",
   percentOff: 20,
-  startsAt: "2026-12-08T08:00:00Z",
-  endsAt: "2026-12-10T07:59:59Z",
+  startsAt: "2026-12-15T08:00:00Z",
+  endsAt: "2026-12-17T07:59:59Z",
   label: "Launch week",
   utmCampaign: "producthunt_2026_12",
 };
@@ -45,8 +45,8 @@ export function getActivePromo(now = new Date(), promo: Promo = ACTIVE_PROMO): P
 
 /** Product Hunt launch day, 00:00-23:59 Pacific. Inclusive ISO-8601 instants (UTC). */
 export const LAUNCH_STRIP = {
-  startsAt: "2026-12-08T08:00:00Z",
-  endsAt: "2026-12-09T07:59:59Z",
+  startsAt: "2026-12-15T08:00:00Z",
+  endsAt: "2026-12-16T07:59:59Z",
 } as const;
 
 /** Whether the marketing-site launch strip shows at `now`. */

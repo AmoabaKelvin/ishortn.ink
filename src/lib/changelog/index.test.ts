@@ -8,10 +8,10 @@ import {
   isChangelogEntryLive,
 } from ".";
 
-// Dated 2026-12-08T08:00:00 (UTC) in content/changelogs.
-const SCHEDULED_SLUG = "2026-12-08-november-recap-product-hunt";
-const beforeRecap = new Date("2026-12-08T07:59:59Z");
-const afterRecap = new Date("2026-12-08T08:00:00Z");
+// Dated 2026-12-15T08:00:00 (UTC) in content/changelogs.
+const SCHEDULED_SLUG = "2026-12-15-november-recap-product-hunt";
+const beforeRecap = new Date("2026-12-15T07:59:59Z");
+const afterRecap = new Date("2026-12-15T08:00:00Z");
 
 afterEach(() => {
   setSystemTime();
@@ -19,10 +19,10 @@ afterEach(() => {
 
 describe("isChangelogEntryLive", () => {
   it("treats dates without an offset as UTC", () => {
-    const entry = { date: "2026-12-08T08:00:00" };
+    const entry = { date: "2026-12-15T08:00:00" };
     expect(isChangelogEntryLive(entry, beforeRecap, false)).toBe(false);
     expect(isChangelogEntryLive(entry, afterRecap, false)).toBe(true);
-    expect(isChangelogEntryLive({ date: "2026-12-08T08:00:00.000Z" }, afterRecap, false)).toBe(
+    expect(isChangelogEntryLive({ date: "2026-12-15T08:00:00.000Z" }, afterRecap, false)).toBe(
       true,
     );
   });
@@ -56,7 +56,7 @@ describe("scheduled changelog entries", () => {
   }, 30_000);
 
   it("show in the order of their date", async () => {
-    setSystemTime(new Date("2026-12-08T09:00:00Z"));
+    setSystemTime(new Date("2026-12-15T09:00:00Z"));
 
     expect((await getLatestChangelog())?.slug).toBe(SCHEDULED_SLUG);
     expect((await getChangelogManifest()).latestVersion).toBe("2.32.0");
