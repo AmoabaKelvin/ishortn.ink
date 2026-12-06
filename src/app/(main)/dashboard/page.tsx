@@ -108,7 +108,7 @@ export default async function DashboardPage(props: Props) {
         totalPages={totalPages}
         currentPage={currentPage}
         workspaceHasLinks={workspaceHasLinks}
-        tags={tags.map((tag) => tag.name)}
+        tags={tags}
       />
 
       {/* One feedback prompt per visit: the acquisition question goes first */}

@@ -1,7 +1,8 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { TRPCError } from "@trpc/server";
+import { and, count, eq, inArray, isNull } from "drizzle-orm";
 
 import { link, linkTag, tag } from "@/server/db/schema";
-import { workspaceFilter, workspaceOwnership } from "@/server/lib/workspace";
+import { requirePermission, workspaceFilter, workspaceOwnership } from "@/server/lib/workspace";
 
 import { normalizeTagName, normalizeTagNames } from "./utils";
 
@@ -111,12 +112,37 @@ export const createTag = async (ctx: TagWriteContext, tagName: string) => {
   });
 };
 
-// Get all tags for a workspace
+// Get all tags for a workspace, each with the number of links (and QR codes) carrying it
 export const getUserTags = async (ctx: WorkspaceTRPCContext) => {
-  return ctx.db.query.tag.findMany({
-    where: workspaceFilter(ctx.workspace, tag.userId, tag.teamId),
-    orderBy: (tag) => tag.name,
+  return ctx.db
+    .select({ id: tag.id, name: tag.name, linkCount: count(linkTag.linkId) })
+    .from(tag)
+    .leftJoin(linkTag, eq(linkTag.tagId, tag.id))
+    .where(workspaceFilter(ctx.workspace, tag.userId, tag.teamId))
+    .groupBy(tag.id, tag.name)
+    .orderBy(tag.name);
+};
+
+// Delete a tag and detach it from every link; the links themselves stay.
+// QR codes are links (isQrCode), so LinkTag is the only join table to clear.
+export const deleteTag = async (ctx: TagWriteContext, tagId: number) => {
+  requirePermission(ctx.workspace, "tags.delete", "delete tags");
+
+  await ctx.db.transaction(async (tx) => {
+    const existingTag = await tx.query.tag.findFirst({
+      where: and(eq(tag.id, tagId), workspaceFilter(ctx.workspace, tag.userId, tag.teamId)),
+      columns: { id: true },
+    });
+
+    if (!existingTag) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "Tag not found" });
+    }
+
+    await tx.delete(linkTag).where(eq(linkTag.tagId, tagId));
+    await tx.delete(tag).where(eq(tag.id, tagId));
   });
+
+  return { success: true };
 };
 
 // Replace a link's tags. Callers run this in a transaction with the link write
