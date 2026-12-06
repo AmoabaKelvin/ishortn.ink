@@ -6,6 +6,7 @@ import { verifyLinkOwnership } from "../link/utils";
 import {
   associateTagsWithLink,
   createTag,
+  deleteTag,
   getLinksByTag,
   getTagsForLink,
   getUserTags,
@@ -25,6 +26,13 @@ export const tagRouter = createTRPCRouter({
     .input(z.object({ name: tagNameSchema }))
     .mutation(async ({ ctx, input }) => {
       return createTag(ctx, input.name);
+    }),
+
+  // Delete a tag; links that carried it keep everything else
+  delete: workspaceProcedure
+    .input(z.object({ tagId: z.number() }))
+    .mutation(async ({ ctx, input }) => {
+      return deleteTag(ctx, input.tagId);
     }),
 
   // Get tags for a specific link

@@ -8,6 +8,7 @@ import {
   IconChevronRight,
   IconFilter,
   IconSearch,
+  IconSettings,
   IconSortAscending,
   IconSortDescending,
   IconSpeakerphone,
@@ -24,6 +25,7 @@ import {
   Select,
   SelectContent,
   SelectItem,
+  SelectSeparator,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -34,6 +36,7 @@ import { BulkActionBar } from "./bulk-action-bar";
 import Link from "./link-card/card";
 import { useReportFromHash } from "./link-card/use-report-from-hash";
 import { LinkReadyDialog } from "./link-ready-dialog";
+import { ManageTagsDialog } from "./manage-tags-dialog";
 import { QuickCreateLink } from "./quick-create-link";
 import { SelectionProvider, useSelection } from "./selection-context";
 
@@ -45,8 +48,12 @@ type LinksProps = {
   totalPages: number;
   currentPage: number;
   workspaceHasLinks: boolean;
-  tags: string[];
+  tags: RouterOutputs["tag"]["list"];
 };
+
+// Select value of the "Manage tags" entry. A tag with this exact name would open the dialog
+// instead of filtering, which is harmless.
+const MANAGE_TAGS = "__manage_tags__";
 
 type ArchivedFilter = "active" | "archived" | "all";
 
@@ -134,7 +141,17 @@ const LinksContent = ({ links, totalPages, currentPage, workspaceHasLinks, tags 
   useEffect(() => findLinkFromHash(), []);
   useReportFromHash();
 
-  const tagOptions = tagFilter && !tags.includes(tagFilter) ? [tagFilter, ...tags] : tags;
+  // A filter from the URL that names no tag (deleted, or typed) still shows as selected.
+  const tagOptions: { name: string; linkCount: number | null }[] =
+    tagFilter && !tags.some((tag) => tag.name === tagFilter)
+      ? [{ name: tagFilter, linkCount: null }, ...tags]
+      : tags;
+  const [manageTagsOpen, setManageTagsOpen] = useState(false);
+
+  const handleTagDeleted = (tagName: string) => {
+    if (tagFilter === tagName) navigate({ tag: null });
+    else router.refresh();
+  };
 
   const { data: campaigns } = api.campaign.listNames.useQuery(undefined, {
     staleTime: 60_000,
@@ -249,27 +266,56 @@ const LinksContent = ({ links, totalPages, currentPage, workspaceHasLinks, tags 
           </Select>
 
           <Select
-            onValueChange={(value) => (value === "all" ? clearTag() : handleTagClick(value))}
+            onValueChange={(value) => {
+              // Opened after the Select has finished closing: in the same tick, its focus
+              // return to the trigger dismisses the dialog when chosen with the keyboard.
+              if (value === MANAGE_TAGS) setTimeout(() => setManageTagsOpen(true), 0);
+              else if (value === "all") clearTag();
+              else handleTagClick(value);
+            }}
             value={tagFilter ?? "all"}
           >
             <SelectTrigger className="h-9 w-full border-neutral-200 dark:border-border bg-white dark:bg-card text-[13px] sm:w-[130px]">
-              <SelectValue placeholder="Tags" />
+              {/* Explicit so the trigger shows the tag name without the item's link count */}
+              <SelectValue placeholder="Tags">
+                <span className="flex min-w-0 items-center">
+                  <IconTag size={14} stroke={1.5} className="mr-1.5 shrink-0 text-neutral-400" />
+                  <span className="truncate">{tagFilter ?? "All tags"}</span>
+                </span>
+              </SelectValue>
             </SelectTrigger>
-            <SelectContent>
+            {/* Wider than the trigger so tag names and counts fit on one line */}
+            <SelectContent className="w-auto max-w-xs">
               <SelectItem value="all">
                 <IconTag size={14} stroke={1.5} className="mr-1.5 inline-block text-neutral-400" />
                 All tags
               </SelectItem>
               {tagOptions.map((tag) => (
-                <SelectItem key={tag} value={tag}>
-                  <IconTag
-                    size={14}
-                    stroke={1.5}
-                    className="mr-1.5 inline-block text-neutral-400"
-                  />
-                  {tag}
+                <SelectItem key={tag.name} value={tag.name}>
+                  <span className="flex items-center gap-1.5">
+                    <IconTag size={14} stroke={1.5} className="shrink-0 text-neutral-400" />
+                    <span className="max-w-56 truncate">{tag.name}</span>
+                    {tag.linkCount !== null && (
+                      <span className="text-[12px] font-normal tabular-nums text-neutral-400 dark:text-muted-foreground">
+                        {tag.linkCount.toLocaleString("en-US")}
+                      </span>
+                    )}
+                  </span>
                 </SelectItem>
               ))}
+              {tags.length > 0 && (
+                <>
+                  <SelectSeparator />
+                  <SelectItem value={MANAGE_TAGS}>
+                    <IconSettings
+                      size={14}
+                      stroke={1.5}
+                      className="mr-1.5 inline-block text-neutral-400"
+                    />
+                    Manage tags
+                  </SelectItem>
+                </>
+              )}
             </SelectContent>
           </Select>
 
@@ -521,6 +567,13 @@ const LinksContent = ({ links, totalPages, currentPage, workspaceHasLinks, tags 
           </div>
         </div>
       )}
+
+      <ManageTagsDialog
+        tags={tags}
+        open={manageTagsOpen}
+        onOpenChange={setManageTagsOpen}
+        onDeleted={handleTagDeleted}
+      />
 
       <BulkActionBar archivedFilter={archivedFilter} />
     </>
