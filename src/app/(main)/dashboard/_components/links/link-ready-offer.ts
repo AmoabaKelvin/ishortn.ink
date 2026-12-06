@@ -1,5 +1,6 @@
 import { formatUsd } from "@/lib/billing/pricing";
 import { getActivePromo, promoPrice } from "@/lib/billing/promo";
+import { priceShownKey } from "@/lib/billing/upgrade";
 import { PLAN_PRICES_USD } from "@/lib/constants/plan-pricing";
 
 import { canStartCheckout } from "../promo-banner-state";
@@ -17,7 +18,13 @@ type OfferSubscription = NonNullable<PromoBannerInput["subscription"]> & { isRes
 const canOffer = (subscription: OfferSubscription | null) =>
   subscription !== null && !subscription.isRestricted && canStartCheckout(subscription);
 
-export type OwnDomainOffer = { title: string; detail: string; promo: Promo | null };
+/** `priceShown` is the offer's `price_shown` analytics property: the price `detail` quotes. */
+export type OwnDomainOffer = {
+  title: string;
+  detail: string;
+  promo: Promo | null;
+  priceShown: string;
+};
 
 type OwnDomainOfferInput = {
   subscription: (OfferSubscription & { companyEmailDomain: string | null }) | null;
@@ -44,5 +51,6 @@ export function ownDomainOffer({
     title: `Put this on go.${subscription.companyEmailDomain}`,
     detail: `Custom domains are on Pro: ${price}.`,
     promo,
+    priceShown: priceShownKey("pro", "monthly"),
   };
 }

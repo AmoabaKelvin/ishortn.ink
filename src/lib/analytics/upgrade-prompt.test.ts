@@ -6,7 +6,13 @@ import { ACTIVE_PROMO } from "@/lib/billing/promo";
 import { monthlyLinkLimitMessage } from "@/server/lib/user-plan";
 
 import * as events from "./events";
-import { notifyPlanLimit, trackUpgradeClick, trackUpgradeShown } from "./upgrade-prompt";
+import {
+  notifyPlanLimit,
+  setUpgradePromptAccount,
+  trackUpgradeClick,
+  trackUpgradeShown,
+  upgradePromptAccountProperties,
+} from "./upgrade-prompt";
 
 afterEach(() => {
   Reflect.deleteProperty(globalThis, "window");
@@ -106,5 +112,66 @@ describe("trackUpgradeShown / trackUpgradeClick", () => {
       { source: "sidebar_free" },
       { source: "sidebar_free", promo: "BFCM20" },
     ]);
+  });
+});
+
+describe("upgradePromptAccountProperties", () => {
+  const now = new Date("2026-12-05T12:00:00Z");
+  const account = {
+    plan: "free" as const,
+    createdAt: new Date("2026-12-05T11:55:00Z"),
+    trackedClicks: { count: 0, limit: 1000 },
+  };
+
+  test("nothing outside the dashboard, where no account is set", () => {
+    expect(upgradePromptAccountProperties(null, now)).toEqual({});
+  });
+
+  test("account age counts whole days since sign-up", () => {
+    expect(upgradePromptAccountProperties(account, now).account_age_days).toBe(0);
+    const tenDays = { ...account, createdAt: new Date("2026-11-25T12:00:01Z") };
+    expect(upgradePromptAccountProperties(tenDays, now).account_age_days).toBe(9);
+    const noDate = { ...account, createdAt: null };
+    expect(upgradePromptAccountProperties(noDate, now).account_age_days).toBeNull();
+  });
+
+  test("tracked-click share is rounded to 0.1 and can pass the cap", () => {
+    const share = (count: number) =>
+      upgradePromptAccountProperties({ ...account, trackedClicks: { count, limit: 1000 } }, now)
+        .tracked_clicks_share;
+    expect(share(0)).toBe(0);
+    expect(share(849)).toBe(0.8);
+    expect(share(850)).toBe(0.9);
+    expect(share(1000)).toBe(1);
+    expect(share(1234)).toBe(1.2);
+  });
+
+  test("tracked-click share is null when clicks are uncapped", () => {
+    const ultra = { ...account, plan: "ultra" as const, trackedClicks: { count: 5, limit: null } };
+    expect(upgradePromptAccountProperties(ultra, now)).toEqual({
+      plan: "ultra",
+      account_age_days: 0,
+      tracked_clicks_share: null,
+    });
+  });
+
+  test("impressions and clicks carry the account set by the dashboard", () => {
+    const spy = spyOn(events, "trackEvent").mockImplementation(() => {});
+    setUpgradePromptAccount({ ...account, trackedClicks: { count: 700, limit: 1000 } });
+    trackUpgradeShown("sidebar_free", { price_shown: "pro_monthly" });
+    trackUpgradeClick("sidebar_free", { price_shown: "pro_monthly" });
+    setUpgradePromptAccount(null);
+    const calls = spy.mock.calls;
+    spy.mockRestore();
+    for (const [, properties] of calls) {
+      expect(properties).toEqual({
+        plan: "free",
+        account_age_days: expect.any(Number),
+        tracked_clicks_share: 0.7,
+        source: "sidebar_free",
+        price_shown: "pro_monthly",
+      });
+    }
+    expect(calls).toHaveLength(2);
   });
 });

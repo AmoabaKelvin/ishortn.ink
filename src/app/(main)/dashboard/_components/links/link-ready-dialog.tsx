@@ -78,17 +78,18 @@ export function LinkReadyDialog({ link, onDone, onCreateAnother, editHref }: Lin
   });
   const showDomainOffer = domainOffer !== null;
   const domainOfferPromo = domainOffer?.promo?.code;
+  const domainOfferPrice = domainOffer?.priceShown;
 
   // One impression per opened dialog, sent once the offer is actually on screen.
   const trackedLink = useRef<CreatedLink | null>(null);
   useEffect(() => {
     if (!link || !showDomainOffer || trackedLink.current === link) return;
     trackedLink.current = link;
-    trackUpgradeShown(
-      FIRST_LINK_OWN_DOMAIN_SOURCE,
-      domainOfferPromo ? { promo: domainOfferPromo } : undefined,
-    );
-  }, [link, showDomainOffer, domainOfferPromo]);
+    trackUpgradeShown(FIRST_LINK_OWN_DOMAIN_SOURCE, {
+      price_shown: domainOfferPrice,
+      ...(domainOfferPromo && { promo: domainOfferPromo }),
+    });
+  }, [link, showDomainOffer, domainOfferPromo, domainOfferPrice]);
 
   // "How did you find iShortn?", once, on the first link. Leaving the dialog any way without an
   // answer (Done, Create another, close button, Escape, the overlay) records a dismissal.
@@ -268,10 +269,10 @@ export function LinkReadyDialog({ link, onDone, onCreateAnother, editHref }: Lin
                   <Link
                     href={buildUpgradeUrl("pro", FIRST_LINK_OWN_DOMAIN_SOURCE, domainOffer.promo)}
                     onClick={() =>
-                      trackUpgradeClick(
-                        FIRST_LINK_OWN_DOMAIN_SOURCE,
-                        domainOfferPromo ? { promo: domainOfferPromo } : undefined,
-                      )
+                      trackUpgradeClick(FIRST_LINK_OWN_DOMAIN_SOURCE, {
+                        price_shown: domainOffer.priceShown,
+                        ...(domainOfferPromo && { promo: domainOfferPromo }),
+                      })
                     }
                   >
                     Upgrade to Pro

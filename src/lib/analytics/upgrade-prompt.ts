@@ -8,6 +8,7 @@ import { buildUpgradeUrl } from "@/lib/billing/upgrade";
 
 import { POSTHOG_EVENTS, trackEvent } from "./events";
 
+import type { Plan } from "@/lib/billing/plans";
 import type { Promo } from "@/lib/billing/promo";
 import type { UpgradePlan, UpgradePromptCta } from "@/lib/billing/upgrade";
 
@@ -24,6 +25,41 @@ export type UpgradePromptProperties = {
   price_shown?: string;
   cta?: UpgradePromptCta;
 };
+
+/** What upgrade-prompt events say about the account, from data the dashboard layout already loads. */
+export type UpgradePromptAccount = {
+  plan: Plan;
+  createdAt: Date | null;
+  trackedClicks: { count: number; limit: number | null };
+};
+
+// Set by the dashboard layout (UpgradeOfferProvider); null outside the dashboard.
+let promptAccount: UpgradePromptAccount | null = null;
+
+export function setUpgradePromptAccount(account: UpgradePromptAccount | null) {
+  promptAccount = account;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * `plan`, `account_age_days` (whole days since sign-up) and `tracked_clicks_share` (this month's
+ * tracked clicks over the cap, to 0.1; null when uncapped) for every upgrade impression and click.
+ */
+export function upgradePromptAccountProperties(account: UpgradePromptAccount | null, now: Date) {
+  if (!account) return {};
+  const { plan, createdAt, trackedClicks } = account;
+  return {
+    plan,
+    account_age_days: createdAt
+      ? Math.max(0, Math.floor((now.getTime() - createdAt.getTime()) / DAY_MS))
+      : null,
+    tracked_clicks_share:
+      trackedClicks.limit && trackedClicks.limit > 0
+        ? Math.round((trackedClicks.count / trackedClicks.limit) * 10) / 10
+        : null,
+  };
+}
 
 /**
  * Surface an actionable upgrade prompt at a real plan-limit moment.
@@ -55,12 +91,20 @@ export function notifyPlanLimit(
 
 /** Track a click on a standing upgrade CTA (sidebar, modal, etc.). */
 export function trackUpgradeClick(source: string, properties?: UpgradePromptProperties) {
-  trackEvent(POSTHOG_EVENTS.UPGRADE_PROMPT_CLICKED, { source, ...properties });
+  trackEvent(POSTHOG_EVENTS.UPGRADE_PROMPT_CLICKED, {
+    ...upgradePromptAccountProperties(promptAccount, new Date()),
+    source,
+    ...properties,
+  });
 }
 
 /** Track an impression of an upgrade prompt; pairs with `trackUpgradeClick` by `source`. */
 export function trackUpgradeShown(source: string, properties?: UpgradePromptProperties) {
-  trackEvent(POSTHOG_EVENTS.UPGRADE_PROMPT_SHOWN, { source, ...properties });
+  trackEvent(POSTHOG_EVENTS.UPGRADE_PROMPT_SHOWN, {
+    ...upgradePromptAccountProperties(promptAccount, new Date()),
+    source,
+    ...properties,
+  });
 }
 
 /**

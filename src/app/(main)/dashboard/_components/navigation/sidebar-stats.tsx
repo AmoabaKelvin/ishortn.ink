@@ -6,7 +6,7 @@ import { Suspense, use } from "react";
 import { ComparePlansLink, UpgradeCta } from "@/components/upgrade-cta";
 import { planPriceDisplay } from "@/lib/billing/pricing";
 import { formatPromoEndShort } from "@/lib/billing/promo";
-import { hiddenClicksPromptsCheckout } from "@/lib/billing/upgrade";
+import { hiddenClicksPromptsCheckout, priceShownKey } from "@/lib/billing/upgrade";
 import { cn } from "@/lib/utils";
 
 import { formatResetDay } from "../tracking-paused";
@@ -75,8 +75,10 @@ function EventMeter({ eventUsage }: { eventUsage: EventUsage }) {
 }
 
 // Monthly, because that is the interval the pricing page opens on for Free accounts.
+const SIDEBAR_OFFER_INTERVAL = "monthly";
+
 function SidebarOffer({ promo }: { promo: Promo }) {
-  const price = planPriceDisplay("pro", "monthly", promo);
+  const price = planPriceDisplay("pro", SIDEBAR_OFFER_INTERVAL, promo);
   return (
     <div className="px-1">
       <p className="flex items-center gap-1.5 text-[12px] font-medium text-neutral-900 dark:text-foreground">
@@ -173,13 +175,18 @@ export function FreeUpgradeButton({ reason, shown, promo }: FreeUpgradeButtonPro
     return <HiddenClicksCheckout reason={reason} shown={shown} />;
   }
   const isGeneric = reason.label === "Upgrade to Pro";
+  const trackingProperties = {
+    ...(reason.hiddenClicks && { hidden_clicks: reason.hiddenClicks }),
+    // With a promo, SidebarOffer above the button quotes Pro's price.
+    ...(promo && { price_shown: priceShownKey("pro", SIDEBAR_OFFER_INTERVAL) }),
+  };
   return (
     <UpgradeCta
       requiredPlan="pro"
       source={reason.source}
       shown={shown}
       promo={promo}
-      trackingProperties={reason.hiddenClicks ? { hidden_clicks: reason.hiddenClicks } : undefined}
+      trackingProperties={trackingProperties}
       aria-label={isGeneric ? undefined : `${reason.label}. Upgrade to Pro`}
       title={isGeneric ? undefined : reason.label}
       className={BUTTON_CLASS}

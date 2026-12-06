@@ -67,6 +67,11 @@ export const POSTHOG_EVENTS = {
   UPGRADE_PROMPT_CLICKED: "upgrade_prompt_clicked",
   PAYMENT_UPDATE_CLICKED: "payment_update_clicked",
 
+  // Pricing pages. `pricing_viewed`: `surface` (app or public), `source`, `highlight` and the
+  // `interval` the page opened on; `pricing_interval_changed`: `to`, `source`, `highlight`.
+  PRICING_VIEWED: "pricing_viewed",
+  PRICING_INTERVAL_CHANGED: "pricing_interval_changed",
+
   // "How did you find iShortn?" prompt; `source`: first_link, dashboard or checkout
   ACQUISITION_PROMPT_SHOWN: "acquisition_prompt_shown",
   ACQUISITION_PROMPT_SUBMITTED: "acquisition_prompt_submitted",

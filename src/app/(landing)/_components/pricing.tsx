@@ -1,12 +1,14 @@
 "use client";
 
 import { IconCheck, IconTagFilled } from "@tabler/icons-react";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
+import { POSTHOG_EVENTS, trackEvent } from "@/lib/analytics/events";
 import { readAttribution } from "@/lib/billing/attribution";
 import { PLAN_FEATURES } from "@/lib/billing/plan-features";
 import { planPriceDisplay, planSignupHref, resolveBillingInterval } from "@/lib/billing/pricing";
 import { promoBannerText } from "@/lib/billing/promo";
+import { resolveHighlightPlan } from "@/lib/billing/upgrade";
 import { cn } from "@/lib/utils";
 
 import {
@@ -52,18 +54,28 @@ const buildPlans = (interval: BillingInterval, promo: Promo | null, attribution:
   },
 ];
 
+// `source` and `highlight` on the pricing events, as /dashboard/pricing sends them; a visitor here
+// has no plan yet, so any paid plan can be highlighted.
+const pricingEventProperties = (params: URLSearchParams) => ({
+  source: params.get("source"),
+  highlight: resolveHighlightPlan(params.get("highlight"), "free"),
+});
+
 const subscribeToNothing = () => () => {};
 const readSearch = () => window.location.search;
 
-// The /pricing page renders its own hero heading, so it hides this one. `promo` is resolved on the
-// server by the page so the offer is in the first paint.
+// The /pricing page renders its own hero heading, so it hides this one, and sends the pricing
+// view and interval events (`trackPricingEvents`). `promo` is resolved on the server by the page
+// so the offer is in the first paint.
 export const Pricing = ({
   showHeading = true,
   promo = null,
+  trackPricingEvents = false,
   className,
 }: {
   showHeading?: boolean;
   promo?: Promo | null;
+  trackPricingEvents?: boolean;
   className?: string;
 }) => {
   // The marketing pages are static, so `?interval=annual` is read from the URL on the client
@@ -78,6 +90,19 @@ export const Pricing = ({
   const [priceFade, setPriceFade] = useState(false);
   const interval = selected ?? resolveBillingInterval(intervalParam);
   const plans = buildPlans(interval, promo, readAttribution(params));
+
+  const viewTracked = useRef(false);
+  useEffect(() => {
+    if (!trackPricingEvents || viewTracked.current) return;
+    viewTracked.current = true;
+    // From the URL, not `search`: this first render used the server snapshot.
+    const opened = new URLSearchParams(window.location.search);
+    trackEvent(POSTHOG_EVENTS.PRICING_VIEWED, {
+      surface: "public",
+      ...pricingEventProperties(opened),
+      interval: resolveBillingInterval(opened.get("interval")),
+    });
+  }, [trackPricingEvents]);
 
   return (
     <Section id="pricing" className={className}>
@@ -99,6 +124,12 @@ export const Pricing = ({
               type="button"
               aria-pressed={interval === value}
               onClick={() => {
+                if (trackPricingEvents && value !== interval) {
+                  trackEvent(POSTHOG_EVENTS.PRICING_INTERVAL_CHANGED, {
+                    to: value,
+                    ...pricingEventProperties(params),
+                  });
+                }
                 setBillingInterval(value);
                 setPriceFade(true);
               }}

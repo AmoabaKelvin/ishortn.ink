@@ -21,6 +21,7 @@ describe("ownDomainOffer", () => {
       title: "Put this on go.acme.com",
       detail: "Custom domains are on Pro: $8/month.",
       promo: null,
+      priceShown: "pro_monthly",
     });
   });
 
