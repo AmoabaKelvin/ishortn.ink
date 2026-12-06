@@ -92,6 +92,7 @@ Targeting rules are on Pro, with up to 3 rules per link. Test it on both kinds o
 - **Event flyers and tickets.** One code for the venue, and a dynamic code if the venue isn't confirmed yet when the flyers go to print.
 - **Shop windows, receipts and business cards.** A place link, so people can save you and see your hours. For reviews rather than directions, see our [Google review QR code guide](/blog/qr-code-for-google-reviews).
 - **Trade show and conference materials.** The stand location, the after-event venue or the car park. See [QR codes for trade shows](/blog/qr-codes-for-trade-shows).
+- **Holiday lets and rentals.** A place link in the welcome folder for the nearest shop, beach or station. For the Wi-Fi and guidebook codes hosts use most, see [QR codes for your Airbnb](/blog/qr-code-for-airbnb).
 - **Moving premises.** Put a dynamic code on the "we've moved" sign and the new business cards. When you open a second branch, you can change it without reprinting.
 
 For a page with the map, the date and your other links together, an iShortn bio page can hold a Google Map embed next to your buttons. Paste the full Google Maps address for the embed, not the `maps.app.goo.gl` short link. Our page on [QR codes and links for events](/solutions/events) covers the rest of an event's printed material.
