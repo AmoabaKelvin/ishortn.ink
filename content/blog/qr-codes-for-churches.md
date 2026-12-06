@@ -44,7 +44,7 @@ Before you print anything permanent, check what happens to the code if you stop 
 
 **The bulletin code.** Put one code in the same spot in every bulletin and point it at whatever matters this week: the sign-up form, the full announcements, the event page. When the week changes, edit the link. The template never changes.
 
-**Sermon notes and slides.** A code on the screen at the start of the sermon opens the notes or the fill-in outline. Point it at a shared document or a page on your website, and repoint it each week.
+**Sermon notes and slides.** A code on the screen at the start of the sermon opens the notes or the fill-in outline. Point it at a shared document or a page on your website, and repoint it each week. Our guide to [adding a QR code to PowerPoint or Google Slides](/blog/qr-code-in-powerpoint) covers how big it needs to be on the screen.
 
 **Giving.** This is the most common use. A code opens your existing giving page on Tithe.ly, Pushpay, Planning Center Giving, Givelify, PayPal or your own website. The QR code only opens the page. Donations go through your giving platform exactly as they do now. If your platform has separate pages for each fund, a code per fund (general, missions, building) saves people choosing from a dropdown.
 
