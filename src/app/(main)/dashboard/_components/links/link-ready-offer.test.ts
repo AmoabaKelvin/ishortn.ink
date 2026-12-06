@@ -4,7 +4,7 @@ import { buildUpgradeUrl, getUpgradeReason } from "@/lib/billing/upgrade";
 
 import { FIRST_LINK_OWN_DOMAIN_SOURCE, ownDomainOffer } from "./link-ready-offer";
 
-const inPromo = new Date("2026-12-09T10:00:00Z");
+const inPromo = new Date("2026-12-16T10:00:00Z");
 const outOfPromo = new Date("2026-12-05T10:00:00Z");
 const free = {
   plan: "free" as const,

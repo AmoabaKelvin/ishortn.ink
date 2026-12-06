@@ -251,8 +251,8 @@ describe("promo offer in upgrade prompts", () => {
     render(<UpgradeOfferProvider promo={ACTIVE_PROMO}>{node}</UpgradeOfferProvider>);
   const utm = "&utm_source=app&utm_medium=upgrade_prompt&utm_campaign=producthunt_2026_12";
   const offerTitle = "Launch week: 20% off Pro";
-  const offerPrice = "$6.40/mo for 12 months, then $8/mo. Ends Wed 9 Dec.";
-  const offerLine = "Launch week: Pro is 20% off your first year until Wednesday 9 December.";
+  const offerPrice = "$6.40/mo for 12 months, then $8/mo. Ends Wed 16 Dec.";
+  const offerLine = "Launch week: Pro is 20% off your first year until Wednesday 16 December.";
 
   const freeSidebar = (monthlyLinkCount: number) => (
     <SidebarStats

@@ -1,5 +1,5 @@
 ---
-date: 2026-12-08T08:00:00
+date: 2026-12-15T08:00:00
 version: 2.32.0
 title: Everything we shipped in November, and iShortn on Product Hunt today
 shortDesc: A one-page recap of November's releases (Linktree import, Wi-Fi and contact card QR codes, bulk QR, human clicks, webhooks and the MCP server), plus our Product Hunt launch

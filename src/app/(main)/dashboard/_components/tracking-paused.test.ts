@@ -91,8 +91,8 @@ describe("trackingPausedBannerState", () => {
     usage: { events: { paused } },
   });
   const beforePromo = new Date("2026-11-21T12:00:00Z");
-  const inPromo = new Date("2026-12-09T10:00:00Z");
-  const afterPromo = new Date("2026-12-10T08:00:00Z");
+  const inPromo = new Date("2026-12-16T10:00:00Z");
+  const afterPromo = new Date("2026-12-17T08:00:00Z");
 
   test("shows the Pro CTA to a paused free account", () => {
     expect(trackingPausedBannerState(subscription(), beforePromo)).toEqual({
