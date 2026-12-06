@@ -21,7 +21,7 @@ type UpgradeCtaProps = Omit<ComponentProps<typeof Link>, "href"> & {
   promo?: Promo | null;
   /**
    * On limit-moment prompts: "checkout" opens the hosted checkout on arrival, "compare" the
-   * pricing page. Either is sent as the click's `cta`.
+   * pricing page. Either is sent as `cta` with the impression and the click.
    */
   cta?: UpgradePromptCta;
   /** Extra impression and click properties, e.g. what the prompt told the user they're missing. */
@@ -42,7 +42,8 @@ export function UpgradeCta({
   onClick,
   ...props
 }: UpgradeCtaProps) {
-  const properties = promo ? { ...trackingProperties, promo: promo.code } : trackingProperties;
+  const offered = promo ? { ...trackingProperties, promo: promo.code } : trackingProperties;
+  const properties = cta ? { ...offered, cta } : offered;
   useTrackUpgradeShown(source, shown, properties);
   return (
     <Link
@@ -53,7 +54,7 @@ export function UpgradeCta({
           : buildUpgradeUrl(requiredPlan, source, promo)
       }
       onClick={(event) => {
-        trackUpgradeClick(source, cta ? { ...properties, cta } : properties);
+        trackUpgradeClick(source, properties);
         onClick?.(event);
       }}
     />

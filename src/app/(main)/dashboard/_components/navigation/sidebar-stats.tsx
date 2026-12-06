@@ -3,10 +3,10 @@
 import { IconArrowUpRight, IconTag } from "@tabler/icons-react";
 import { Suspense, use } from "react";
 
-import { UpgradeCta } from "@/components/upgrade-cta";
+import { ComparePlansLink, UpgradeCta } from "@/components/upgrade-cta";
 import { planPriceDisplay } from "@/lib/billing/pricing";
 import { formatPromoEndShort } from "@/lib/billing/promo";
-import { priceShownKey } from "@/lib/billing/upgrade";
+import { hiddenClicksPromptsCheckout, priceShownKey } from "@/lib/billing/upgrade";
 import { cn } from "@/lib/utils";
 
 import { formatResetDay } from "../tracking-paused";
@@ -106,29 +106,74 @@ type FreeUpgradeButtonProps = {
 const BUTTON_CLASS =
   "flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-[12px] font-medium text-white transition-colors hover:bg-blue-700";
 
-// While tracking is paused the meter above already shows the loss, so the button quotes the price.
-function EventsPausedButton({ shown }: { shown: boolean }) {
+// Quotes the price and opens the checkout where the account allows it (useLimitPromptOffer).
+function CheckoutUpgradeButton({
+  source,
+  shown,
+  hiddenClicks,
+  comparePlans = false,
+}: {
+  source: string;
+  shown: boolean;
+  hiddenClicks?: number;
+  /** Adds the plan comparison link under the button while it opens the checkout. */
+  comparePlans?: boolean;
+}) {
   const offer = useLimitPromptOffer("pro");
+  const ctaProps = {
+    requiredPlan: "pro" as const,
+    source,
+    promo: offer.promo,
+    trackingProperties: {
+      price_shown: offer.priceShown,
+      ...(hiddenClicks && { hidden_clicks: hiddenClicks }),
+    },
+  };
   return (
-    <UpgradeCta
-      requiredPlan="pro"
-      source={EVENTS_PAUSED_SOURCE}
-      shown={shown}
-      promo={offer.promo}
-      cta={offer.cta}
-      trackingProperties={{ price_shown: offer.priceShown }}
-      className={BUTTON_CLASS}
-    >
-      <span className="min-w-0 truncate">
-        Upgrade to Pro &middot; <span className="tabular-nums">{offer.shortPrice}</span>
-      </span>
-      <IconArrowUpRight size={13} stroke={2} className="shrink-0" />
-    </UpgradeCta>
+    <>
+      <UpgradeCta {...ctaProps} shown={shown} cta={offer.cta} className={BUTTON_CLASS}>
+        <span className="min-w-0 truncate">
+          Upgrade to Pro &middot; <span className="tabular-nums">{offer.shortPrice}</span>
+        </span>
+        <IconArrowUpRight size={13} stroke={2} className="shrink-0" />
+      </UpgradeCta>
+      {comparePlans && offer.cta === "checkout" && (
+        <ComparePlansLink
+          {...ctaProps}
+          className="block rounded-md px-1 text-center text-[11px] font-medium text-neutral-500 transition-colors hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-foreground"
+        >
+          Compare plans
+        </ComparePlansLink>
+      )}
+    </>
   );
 }
 
-function FreeUpgradeButton({ reason, shown, promo }: FreeUpgradeButtonProps) {
-  if (reason.source === EVENTS_PAUSED_SOURCE) return <EventsPausedButton shown={shown} />;
+// With enough hidden clicks the stat moves above the button, which quotes the price instead.
+function HiddenClicksCheckout({ reason, shown }: { reason: SidebarUpgradeReason; shown: boolean }) {
+  return (
+    <div className="space-y-1.5">
+      <p className="truncate px-1 text-[11px] tabular-nums text-neutral-500 dark:text-neutral-400">
+        {reason.label} on Free
+      </p>
+      <CheckoutUpgradeButton
+        source={reason.source}
+        shown={shown}
+        hiddenClicks={reason.hiddenClicks}
+        comparePlans
+      />
+    </div>
+  );
+}
+
+export function FreeUpgradeButton({ reason, shown, promo }: FreeUpgradeButtonProps) {
+  // While tracking is paused the meter above already shows the loss, so the button quotes the price.
+  if (reason.source === EVENTS_PAUSED_SOURCE) {
+    return <CheckoutUpgradeButton source={reason.source} shown={shown} />;
+  }
+  if (hiddenClicksPromptsCheckout(reason.source, reason.hiddenClicks ?? 0)) {
+    return <HiddenClicksCheckout reason={reason} shown={shown} />;
+  }
   const isGeneric = reason.label === "Upgrade to Pro";
   const trackingProperties = {
     ...(reason.hiddenClicks && { hidden_clicks: reason.hiddenClicks }),
