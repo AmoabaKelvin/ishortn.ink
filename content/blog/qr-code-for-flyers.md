@@ -160,7 +160,7 @@ It takes a minute, and people who find an old flyer land somewhere useful instea
 
 **Will the QR code on my flyer expire?** A static code never expires as long as the page it links to stays up. iShortn's free dynamic codes don't expire either. Check this with any other provider before you print, because some switch codes off when a trial ends. If you want a code that stops on a set date, see [how to make a QR code expire](/blog/expiring-links-and-qr-codes).
 
-**Can I put a Venmo or Cash App QR code on a flyer?** Yes. Those apps generate their own codes that open your payment profile. They're fine for a fundraiser or a stall, but you can't change them or count scans.
+**Can I put a Venmo or Cash App QR code on a flyer?** Yes. Those apps generate their own codes that open your payment profile. They're fine for a fundraiser or a stall, but you can't change them or count scans. For donation pages and codes you can repoint, see [how to make a QR code for donations](/blog/qr-code-for-donations).
 
 ## Make your flyer code
 
