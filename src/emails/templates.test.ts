@@ -24,6 +24,7 @@ import { planGraceSubject } from "./_components/plan-grace-subject";
 import EventUsageAlertEmail, { eventUsageSubject } from "./event-usage-alert";
 import FirstLinkNudgeEmail from "./first-link-nudge";
 import PlanGraceEmail, { type PlanGraceEmailProps } from "./plan-grace";
+import ProDomainSetupEmail, { customDomainAllowance } from "./pro-domain-setup";
 import PromoPausedNoticeEmail, { promoPausedNoticeSubject } from "./promo-paused-notice";
 import ScheduledReportEmail, { comparePeriods, scheduledReportSubject } from "./scheduled-report";
 import UpgradeNudgeEmail, {
@@ -50,7 +51,7 @@ const files = readdirSync(import.meta.dir).filter(
 
 describe("email templates", () => {
   test("every template is covered", () => {
-    expect(files.length).toBe(25);
+    expect(files.length).toBe(26);
   });
 
   for (const file of files) {
@@ -167,6 +168,44 @@ describe("first link nudge", () => {
 
     expect(html).toContain("Hi <!-- -->Ama<!-- -->,");
     expect(html).not.toContain("null");
+  });
+});
+
+describe("pro domain setup", () => {
+  const plain = async (props: Partial<Parameters<typeof ProDomainSetupEmail>[0]> = {}) =>
+    (
+      await renderEmail(
+        createElement(ProDomainSetupEmail, { ...ProDomainSetupEmail.PreviewProps, ...props }),
+        "ama@example.com",
+      )
+    ).text.replace(/\s+/g, " ");
+
+  test("states the plan's domain allowance from the plan caps", async () => {
+    expect(customDomainAllowance("pro")).toBe(`${PLAN_CAPS.pro.domainLimit} custom domains`);
+    expect(await plain()).toContain(
+      `Your iShortn Pro plan includes ${PLAN_CAPS.pro.domainLimit} custom domains`,
+    );
+    expect(await plain({ plan: "ultra" })).toContain(
+      "Your iShortn Ultra plan includes unlimited custom domains",
+    );
+  });
+
+  test("has one tracked button to the domains page, a reply invitation and a way to opt out", async () => {
+    const html = await render(createElement(ProDomainSetupEmail, ProDomainSetupEmail.PreviewProps));
+
+    expect(html.match(/href="https:\/\/ishortn\.ink\/e-domain-setup-add"/g)).toHaveLength(1);
+    expect(html).toContain("Add your domain");
+    expect(html).toContain("about 5 minutes");
+    expect(html).toContain("Reply if you want help setting it up.");
+    expect(html).toContain("Founder, iShortn");
+    expect(html).toContain("Email settings");
+    expect(html).toContain("https://ishortn.ink/api/email/unsubscribe?token=user_1.sig");
+  });
+
+  test("signs off as the team without a founder name", async () => {
+    const text = await plain({ founderName: null });
+    expect(text).toContain("The iShortn team");
+    expect(text).not.toContain("Founder, iShortn");
   });
 });
 

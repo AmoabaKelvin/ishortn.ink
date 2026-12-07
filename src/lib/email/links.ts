@@ -39,6 +39,7 @@ const welcome = lifecycle("welcome");
 const firstLinkNudge = lifecycle("first_link_nudge");
 const weeklySummary = lifecycle("weekly_summary");
 const upgradeNudge = lifecycle("upgrade_nudge");
+const proDomainSetup = lifecycle("pro_domain_setup");
 const eventUsage = transactional("event_usage");
 const promoPaused = transactional("promo_paused");
 const planGrace = transactional("plan_grace");
@@ -104,6 +105,9 @@ export const EMAIL_LINKS = {
     analytics: upgradeNudge("analytics", "e-upgrade-analytics", pricing("pro", "upgrade_nudge")),
     domain: upgradeNudge("domain", "e-upgrade-domain", pricing("pro", "upgrade_nudge")),
   },
+  proDomainSetup: {
+    addDomain: proDomainSetup("add_domain", "e-domain-setup-add", "/dashboard/domains"),
+  },
   eventUsage: {
     pro: {
       80: eventUsage("pro_80", "e-events-pro-80", pricing("pro", "events_email_80")),
@@ -152,6 +156,7 @@ export const ALL_EMAIL_LINKS: readonly EmailLink[] = [
   ...Object.values(EMAIL_LINKS.weeklySummary.upgrade),
   ...Object.values(EMAIL_LINKS.weeklySummary.tryThis),
   ...Object.values(EMAIL_LINKS.upgradeNudge),
+  ...Object.values(EMAIL_LINKS.proDomainSetup),
   ...Object.values(EMAIL_LINKS.eventUsage.pro),
   ...Object.values(EMAIL_LINKS.eventUsage.ultra),
   ...Object.values(EMAIL_LINKS.promoPaused),

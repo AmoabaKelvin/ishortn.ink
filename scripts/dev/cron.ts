@@ -8,6 +8,7 @@ import "dotenv/config";
 const CRON_ROUTES = [
   "domain-dns-check",
   "domain-reminders",
+  "pro-domain-setup",
   "cleanup-teams",
   "cleanup-analytics",
   "cleanup-expired",
