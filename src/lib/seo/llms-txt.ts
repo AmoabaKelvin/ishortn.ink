@@ -93,3 +93,16 @@ export function buildLlmsTxt({
 
   return `${sections.join("\n\n")}\n`;
 }
+
+/**
+ * The README's opening paragraph. GitHub can't render it at build time, so README.md
+ * holds a copy and llms-txt.test.ts fails when the plan facts drift from it.
+ */
+export function buildReadmeSummary({
+  caps = PLAN_CAPS,
+  prices = PLAN_PRICES_USD,
+  freeQrCodeLimit = FREE_QR_CODE_LIMIT,
+}: Partial<Pick<LlmsTxtSource, "caps" | "prices" | "freeQrCodeLimit">> = {}): string {
+  const { free, pro } = caps;
+  return `iShortn is an open-source (MIT) URL shortener with click analytics, custom domains, dynamic QR codes and bio pages. Self-host it on Cloudflare, or use the hosted version at ishortn.ink: the free plan has ${fmt(free.linksLimit)} links a month, ${fmt(free.eventsLimit)} tracked clicks a month, ${free.analyticsRangeLimitDays}-day analytics and ${freeQrCodeLimit} dynamic QR codes that never expire; Pro is ${prices.pro} USD a month with ${plural(pro.domainLimit, "custom domain")} and the REST API.`;
+}
