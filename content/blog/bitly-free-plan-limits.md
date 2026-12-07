@@ -76,7 +76,7 @@ From Bitly's help center:
 
 Source: [Bitly pricing](https://bitly.com/pages/pricing), 22 November 2026. Bitly lists link data export on Growth and higher only.
 
-Core is the cheapest way to remove the ads and get click data. It's a year-long commitment, though, and it still has no custom domain. For what each paid tier adds, see [is Bitly worth it](/blog/is-bitly-worth-it).
+Core is the cheapest way to remove the ads and get click data. It's a year-long commitment, though, and it still has no custom domain. For what each paid tier costs and adds, see [Bitly pricing, plan by plan](/blog/is-bitly-worth-it).
 
 ## What to use instead
 
