@@ -1,7 +1,7 @@
 <h1 align="center">iShortn</h1>
 
 <p align="center">
-  Short links that track every click. Create branded short links with powerful analytics, QR codes, UTM templates, custom domains, and more.
+  iShortn is an open-source (MIT) URL shortener with click analytics, custom domains, dynamic QR codes and bio pages. Self-host it on Cloudflare, or use the hosted version at ishortn.ink: the free plan has 30 links a month, 1,000 tracked clicks a month, 7-day analytics and 5 dynamic QR codes that never expire; Pro is 8 USD a month with 3 custom domains and the REST API.
 </p>
 
 <p align="center">
@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  Try it: hosted version at <a href="https://ishortn.ink">https://ishortn.ink</a> (free plan), or the no-account QR code generator at <a href="https://ishortn.ink/qr-code-generator/logo">https://ishortn.ink/qr-code-generator/logo</a>
+  Try it: hosted version at <a href="https://ishortn.ink">https://ishortn.ink</a> (free plan; <a href="https://ishortn.ink/gh-readme-oss">how it compares with other open-source URL shorteners</a>), or the no-account QR code generator at <a href="https://ishortn.ink/qr-code-generator/logo">https://ishortn.ink/qr-code-generator/logo</a>
 </p>
 
 <p align="center">

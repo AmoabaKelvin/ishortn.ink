@@ -1,10 +1,12 @@
 import { describe, expect, it } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { FREE_QR_CODE_LIMIT } from "@/lib/billing/entitlements";
 import { PLAN_CAPS } from "@/lib/billing/plans";
 import { PLAN_PRICES_ANNUAL_USD, PLAN_PRICES_USD } from "@/lib/constants/plan-pricing";
 
-import { buildLlmsTxt } from "./llms-txt";
+import { buildLlmsTxt, buildReadmeSummary } from "./llms-txt";
 
 describe("buildLlmsTxt", () => {
   it("points agents at the MCP server and its setup docs", () => {
@@ -74,5 +76,23 @@ describe("buildLlmsTxt", () => {
     expect(some).not.toContain("/blog/linktree-alternatives");
 
     expect(buildLlmsTxt({ isLive: () => false })).not.toContain("## Guides");
+  });
+});
+
+describe("buildReadmeSummary", () => {
+  it("matches the opening paragraph of README.md", () => {
+    const readme = readFileSync(join(import.meta.dir, "../../../README.md"), "utf8");
+    expect(readme).toContain(`\n  ${buildReadmeSummary()}\n`);
+  });
+
+  it("follows the billing constants", () => {
+    const summary = buildReadmeSummary({
+      prices: { ...PLAN_PRICES_USD, pro: 12 },
+      freeQrCodeLimit: 9,
+      caps: { ...PLAN_CAPS, free: { ...PLAN_CAPS.free, eventsLimit: 2500 } },
+    });
+    expect(summary).toContain("2,500 tracked clicks a month");
+    expect(summary).toContain("9 dynamic QR codes");
+    expect(summary).toContain("Pro is 12 USD a month with 3 custom domains");
   });
 });
