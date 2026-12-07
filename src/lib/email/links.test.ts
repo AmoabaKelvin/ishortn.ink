@@ -39,6 +39,15 @@ describe("email links", () => {
     );
   });
 
+  test("weekly summary upgrade links open the analytics upgrade card under the email's source", () => {
+    const { upgrade } = EMAIL_LINKS.weeklySummary;
+    expect(upgrade.history.path).toBe(
+      "/dashboard/analytics/overview?source=weekly_summary_history",
+    );
+    expect(upgrade.cap.path).toBe("/dashboard/analytics/overview?source=weekly_summary_cap");
+    expect(upgrade.paused.path).toBe("/dashboard/analytics/overview?source=weekly_summary_paused");
+  });
+
   test("the scheduled report wordmark goes to the homepage, tagged as that email", () => {
     expect(EMAIL_LINKS.scheduledReport.wordmark).toEqual({
       alias: "e-report-wordmark",

@@ -16,6 +16,7 @@ import {
   RangeSelector,
 } from "@/app/(main)/dashboard/analytics/[alias]/_components/range-selector";
 import { LimitedAnalyticsNotice } from "@/app/(main)/dashboard/analytics/_components/limited-analytics-notice";
+import { WeeklySummaryUpgradeCard } from "@/app/(main)/dashboard/analytics/overview/_components/weekly-summary-upgrade-card";
 import { EmptyStateFree } from "@/app/(main)/dashboard/folders/_components/empty-state-free";
 import UpgradeText from "@/app/(main)/dashboard/qrcodes/_components/upgrade-text";
 import {
@@ -172,6 +173,33 @@ describe("limit-moment prompts", () => {
     );
     expect(text(notice)).toContain(`Upgrade to Pro for ${proPrice} to see all of them.`);
     expect(hrefs(notice)).toEqual([compare("analytics_overview")]);
+  });
+
+  test("the weekly summary card quotes Pro's price and checks out under the email's source", () => {
+    const history = free(<WeeklySummaryUpgradeCard reason="history" hiddenClicks={2418} />);
+    expect(text(history)).toContain(
+      "2,418 clicks older than 7 days are hidden. Pro shows all of them.",
+    );
+    expect(text(history)).toContain(`Upgrade to Pro · $${PLAN_PRICES_USD.pro}/mo`);
+    expect(hrefs(history)).toEqual([
+      checkout("weekly_summary_history"),
+      compare("weekly_summary_history"),
+    ]);
+    expect(hrefs(free(<WeeklySummaryUpgradeCard reason="cap" hiddenClicks={0} />))).toEqual([
+      checkout("weekly_summary_cap"),
+      compare("weekly_summary_cap"),
+    ]);
+    expect(hrefs(free(<WeeklySummaryUpgradeCard reason="paused" hiddenClicks={0} />))).toEqual([
+      checkout("weekly_summary_paused"),
+      compare("weekly_summary_paused"),
+    ]);
+    // Accounts that can't start a new checkout get the pricing page, still under the source.
+    const noCheckout = render(
+      <UpgradeOfferProvider promo={null}>
+        <WeeklySummaryUpgradeCard reason="history" hiddenClicks={2418} />
+      </UpgradeOfferProvider>,
+    );
+    expect(hrefs(noCheckout)).toEqual([compare("weekly_summary_history")]);
   });
 
   test("Pro accounts keep the pricing link, with the Ultra price", () => {

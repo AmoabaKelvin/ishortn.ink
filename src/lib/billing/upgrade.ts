@@ -57,7 +57,36 @@ export function nextPlanFor(plan: Plan): UpgradePlan {
 
 const FREE_ANALYTICS_DAYS = PLAN_CAPS.free.analyticsRangeLimitDays;
 const FREE_EVENTS_LIMIT = PLAN_CAPS.free.eventsLimit?.toLocaleString("en-US");
+const VISITS_CAP_REASON = `Recording every click after ${FREE_EVENTS_LIMIT} a month is on {plan}`;
 const HIDDEN_CLICKS_REASON = `Every click older than ${FREE_ANALYTICS_DAYS} days is on {plan}`;
+
+/**
+ * Weekly summary email upgrade links, keyed by the email's upgrade reason. They land on the
+ * analytics overview (`weeklySummaryUpgradePath`), which opens the upgrade card for the source.
+ */
+export const WEEKLY_SUMMARY_UPGRADE_SOURCES = {
+  history: "weekly_summary_history",
+  cap: "weekly_summary_cap",
+  paused: "weekly_summary_paused",
+} as const;
+
+export type WeeklySummaryUpgradeReason = keyof typeof WEEKLY_SUMMARY_UPGRADE_SOURCES;
+
+const WEEKLY_SUMMARY_REASONS: readonly WeeklySummaryUpgradeReason[] = ["history", "cap", "paused"];
+
+/** Where a weekly summary upgrade link lands: the analytics overview with its upgrade card. */
+export const weeklySummaryUpgradePath = (reason: WeeklySummaryUpgradeReason) =>
+  `/dashboard/analytics/overview?source=${WEEKLY_SUMMARY_UPGRADE_SOURCES[reason]}`;
+
+/** The weekly summary upgrade reason a `?source=` names, or null for any other value. */
+export function weeklySummaryUpgradeReason(
+  source: string | null | undefined,
+): WeeklySummaryUpgradeReason | null {
+  for (const reason of WEEKLY_SUMMARY_REASONS) {
+    if (WEEKLY_SUMMARY_UPGRADE_SOURCES[reason] === source) return reason;
+  }
+  return null;
+}
 
 /** Prompts about the clicks the Free analytics window hides; the pricing line can name the count. */
 export const HIDDEN_CLICKS_SOURCES: ReadonlySet<string> = new Set([
@@ -65,6 +94,7 @@ export const HIDDEN_CLICKS_SOURCES: ReadonlySet<string> = new Set([
   "link_analytics",
   "analytics_overview",
   "analytics_chart",
+  WEEKLY_SUMMARY_UPGRADE_SOURCES.history,
 ]);
 
 /** Hidden clicks from which a hidden-clicks prompt opens the checkout instead of the pricing page. */
@@ -115,9 +145,12 @@ const UPGRADE_REASONS = new Map(
     sidebar_events_paused: "Recording every click again is on {plan}",
     sidebar_hidden_clicks: HIDDEN_CLICKS_REASON,
     sidebar_qr_cap: "More QR codes are on {plan}",
-    sidebar_visits_cap: `Recording every click after ${FREE_EVENTS_LIMIT} a month is on {plan}`,
+    sidebar_visits_cap: VISITS_CAP_REASON,
     teams: "Teams are on {plan}",
     utm_templates: "UTM templates are on {plan}",
+    weekly_summary_cap: VISITS_CAP_REASON,
+    weekly_summary_history: HIDDEN_CLICKS_REASON,
+    weekly_summary_paused: "Recording every click again is on {plan}",
   }),
 );
 

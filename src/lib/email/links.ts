@@ -1,3 +1,4 @@
+import { weeklySummaryUpgradePath } from "@/lib/billing/upgrade";
 import { APP_BASE_DOMAIN } from "@/lib/constants/domains";
 
 import type { UpgradePlan } from "@/lib/billing/upgrade";
@@ -81,13 +82,18 @@ export const EMAIL_LINKS = {
       ),
       qrPdf: weeklySummary("try_qr_pdf", "e-weekly-try-qrpdf", "/dashboard/qrcodes"),
     },
+    // The analytics overview opens an upgrade card with the price and a direct checkout.
     upgrade: {
-      paused: weeklySummary("upgrade_paused", "e-weekly-paused", pricing("pro", "weekly_summary")),
-      cap: weeklySummary("upgrade_cap", "e-weekly-cap", pricing("pro", "weekly_summary_cap")),
+      paused: weeklySummary(
+        "upgrade_paused",
+        "e-weekly-paused",
+        weeklySummaryUpgradePath("paused"),
+      ),
+      cap: weeklySummary("upgrade_cap", "e-weekly-cap", weeklySummaryUpgradePath("cap")),
       history: weeklySummary(
         "upgrade_history",
         "e-weekly-history",
-        pricing("pro", "weekly_summary_history"),
+        weeklySummaryUpgradePath("history"),
       ),
     },
   },
