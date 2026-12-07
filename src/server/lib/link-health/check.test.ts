@@ -8,7 +8,10 @@ import {
   classifyStatus,
   createCheckResolver,
   DnsLookupFailed,
+  LINK_CHECK_CONFIRM_USER_AGENT,
   LINK_CHECK_USER_AGENT,
+  type OwnLink,
+  type OwnLinks,
 } from "./check";
 
 const PUBLIC_IP = "93.184.216.34";
@@ -48,7 +51,7 @@ describe("checkDestination", () => {
     ]);
   });
 
-  test("404, 410 and 5xx are failures", async () => {
+  test("404, 410 and 5xx are failures, 5xx only after a confirming GET", async () => {
     for (const code of [404, 410, 500, 503]) {
       const { impl } = fakeFetch({ "https://x.test/": status(code) });
       expect(await checkDestination("https://x.test/", { fetch: impl, resolve })).toEqual({
@@ -137,29 +140,174 @@ describe("checkDestination", () => {
     expect(calls).toHaveLength(0);
   });
 
-  test("timeouts and connection errors are failures", async () => {
-    const timeout = fakeFetch({
-      "https://slow.test/": (init) =>
-        new Promise((_, reject) =>
-          init.signal?.addEventListener("abort", () => reject(init.signal?.reason)),
-        ),
+  const hang: Route = (init) =>
+    new Promise((_, reject) =>
+      init.signal?.addEventListener("abort", () => reject(init.signal?.reason)),
+    );
+  const refuse: Route = () => {
+    throw new TypeError("fetch failed", {
+      cause: Object.assign(new Error("connect failed"), { code: "ECONNREFUSED" }),
     });
-    expect(
-      await checkDestination("https://slow.test/", { fetch: timeout.impl, resolve, timeoutMs: 20 }),
-    ).toEqual({ kind: "failure", status: null, error: "timeout" });
+  };
+  /** The first answer for the iShortn user agent, the second for the confirming request. */
+  const byAgent =
+    (first: Route, confirm: Route): Route =>
+    (init) =>
+      new Headers(init.headers).get("user-agent") === LINK_CHECK_CONFIRM_USER_AGENT
+        ? confirm(init)
+        : first(init);
+  const fast = { timeoutMs: 20, confirmTimeoutMs: 20 };
 
-    const refused = fakeFetch({
-      "https://down.test/": () => {
-        throw new TypeError("fetch failed", {
-          cause: Object.assign(new Error("connect failed"), { code: "ECONNREFUSED" }),
-        });
-      },
+  test("a timeout alone is not a failure: it is retried as a browser-like GET", async () => {
+    const recovered = fakeFetch({ "https://slow.test/": byAgent(hang, status(200)) });
+    expect(
+      await checkDestination("https://slow.test/", { fetch: recovered.impl, resolve, ...fast }),
+    ).toEqual({ kind: "ok", status: 200 });
+    expect(recovered.calls.map(({ method, userAgent }) => [method, userAgent])).toEqual([
+      ["HEAD", LINK_CHECK_USER_AGENT],
+      ["GET", LINK_CHECK_CONFIRM_USER_AGENT],
+    ]);
+
+    const walled = fakeFetch({ "https://slow.test/": byAgent(hang, status(403)) });
+    expect(
+      await checkDestination("https://slow.test/", { fetch: walled.impl, resolve, ...fast }),
+    ).toEqual({ kind: "inconclusive" });
+  });
+
+  test("a timeout the confirming GET repeats is a failure", async () => {
+    const { impl, calls } = fakeFetch({ "https://slow.test/": hang });
+    expect(await checkDestination("https://slow.test/", { fetch: impl, resolve, ...fast })).toEqual(
+      { kind: "failure", status: null, error: "timeout" },
+    );
+    expect(calls).toHaveLength(2);
+  });
+
+  test("connection errors and 5xx are confirmed the same way", async () => {
+    const reset = fakeFetch({ "https://down.test/": byAgent(refuse, status(200)) });
+    expect(await checkDestination("https://down.test/", { fetch: reset.impl, resolve })).toEqual({
+      kind: "ok",
+      status: 200,
     });
+
+    const refused = fakeFetch({ "https://down.test/": refuse });
     expect(await checkDestination("https://down.test/", { fetch: refused.impl, resolve })).toEqual({
       kind: "failure",
       status: null,
       error: "connection_failed",
     });
+
+    const flaky = fakeFetch({ "https://x.test/": byAgent(status(502), status(200)) });
+    expect(await checkDestination("https://x.test/", { fetch: flaky.impl, resolve })).toEqual({
+      kind: "ok",
+      status: 200,
+    });
+  });
+
+  test("a 404 is a failure without a retry", async () => {
+    const { impl, calls } = fakeFetch({ "https://x.test/": status(404) });
+    expect(await checkDestination("https://x.test/", { fetch: impl, resolve })).toEqual({
+      kind: "failure",
+      status: 404,
+      error: null,
+    });
+    expect(calls).toHaveLength(1);
+  });
+});
+
+describe("checkDestination on our own domains", () => {
+  const live: OwnLink = {
+    url: "https://shop.test/menu",
+    blocked: false,
+    disabled: false,
+    disableLinkAfterDate: null,
+  };
+  function ownLinks(links: Record<string, OwnLink>, customDomains = ["go.brand.test"]) {
+    const lookups: string[] = [];
+    const deps: OwnLinks = {
+      isCustomDomain: async (hostname) => customDomains.includes(hostname),
+      find: async (domain, alias) => {
+        lookups.push(`${domain}/${alias}`);
+        return links[`${domain}/${alias}`] ?? null;
+      },
+    };
+    return { deps, lookups };
+  }
+
+  test("a platform short link is resolved in the database and its destination checked", async () => {
+    const { impl, calls } = fakeFetch({ "https://shop.test/menu": status(200) });
+    const own = ownLinks({ "ishortn.ink/menu": live });
+    expect(
+      await checkDestination("https://ishortn.ink/Menu", {
+        fetch: impl,
+        resolve,
+        ownLinks: own.deps,
+      }),
+    ).toEqual({ kind: "ok", status: 200 });
+    expect(own.lookups).toEqual(["ishortn.ink/menu"]);
+    expect(calls.map((call) => call.url)).toEqual(["https://shop.test/menu"]);
+  });
+
+  test("a custom-domain short link reached by a redirect is never fetched", async () => {
+    const { impl, calls } = fakeFetch({
+      "https://x.test/go": status(301, { location: "https://www.go.brand.test/promo" }),
+      "https://shop.test/menu": status(404),
+    });
+    const own = ownLinks({ "go.brand.test/promo": live });
+    expect(
+      await checkDestination("https://x.test/go", { fetch: impl, resolve, ownLinks: own.deps }),
+    ).toEqual({ kind: "failure", status: 404, error: null });
+    expect(calls.map((call) => call.url)).toEqual(["https://x.test/go", "https://shop.test/menu"]);
+  });
+
+  test("a chain of our own links is followed one level and never fetched", async () => {
+    const { impl, calls } = fakeFetch({});
+    const own = ownLinks({
+      "isht.ink/a": { ...live, url: "https://go.brand.test/b" },
+      "go.brand.test/b": { ...live, url: "https://isht.ink/a" },
+    });
+    expect(
+      await checkDestination("https://isht.ink/a", { fetch: impl, resolve, ownLinks: own.deps }),
+    ).toEqual({ kind: "ok", status: 307 });
+    expect(own.lookups).toEqual(["isht.ink/a", "go.brand.test/b"]);
+    expect(calls).toHaveLength(0);
+  });
+
+  test("missing, disabled and blocked targets", async () => {
+    const own = ownLinks({
+      "isht.app/off": { ...live, disabled: true },
+      "isht.app/bad": { ...live, blocked: true },
+    });
+    const { impl, calls } = fakeFetch({});
+    const check = (url: string) =>
+      checkDestination(url, { fetch: impl, resolve, ownLinks: own.deps });
+    expect(await check("https://isht.app/gone")).toEqual({
+      kind: "failure",
+      status: 404,
+      error: null,
+    });
+    expect(await check("https://isht.app/off")).toEqual({
+      kind: "failure",
+      status: 410,
+      error: null,
+    });
+    expect(await check("https://isht.app/bad")).toEqual({ kind: "inconclusive" });
+    // App pages aren't short links, so they aren't judged.
+    expect(await check("https://ishortn.ink/pricing")).toEqual({ kind: "inconclusive" });
+    expect(calls).toHaveLength(0);
+  });
+
+  test("a failed database lookup is inconclusive", async () => {
+    const { impl, calls } = fakeFetch({});
+    const failing: OwnLinks = {
+      isCustomDomain: async () => {
+        throw new Error("db down");
+      },
+      find: async () => null,
+    };
+    expect(
+      await checkDestination("https://brand.test/x", { fetch: impl, resolve, ownLinks: failing }),
+    ).toEqual({ kind: "inconclusive" });
+    expect(calls).toHaveLength(0);
   });
 });
 

@@ -109,11 +109,13 @@ Archived, disabled and blocked links aren't checked. A link is checked at most o
 
 iShortn sends a `HEAD` request to the destination (or a `GET` if the server refuses `HEAD`), follows up to 5 redirects and judges the final answer. Response bodies are never read. A check fails when:
 
-- The page returns 404, 410 or any 5xx status.
+- The page returns 404 or 410.
 - The domain doesn't exist (DNS failure).
-- The server doesn't answer within 10 seconds.
-- The connection or the TLS/SSL handshake fails, for example because the certificate has expired.
 - There are more than 5 redirects.
+
+A 5xx status, a server that doesn't answer within 10 seconds, or a failed connection or TLS/SSL handshake (for example an expired certificate) is first retried as a `GET` with a browser's user agent and 20 seconds to answer. The check fails only when the retry fails too.
+
+When the destination, or a redirect along the way, is another iShortn short link (on an iShortn domain or a connected custom domain), it isn't fetched. iShortn looks that link up instead: it fails if the link doesn't exist or is disabled or expired, and otherwise its own destination is checked.
 
 A 2xx or 3xx answer counts as working. Some answers count as neither, because the page may well work for people: 401, 403, 429 and other 4xx statuses, bot challenges, destinations on private network addresses, and DNS lookups that fail without showing the domain is gone. These don't break or reset a link's streak.
 

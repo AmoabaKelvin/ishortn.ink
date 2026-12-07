@@ -4,6 +4,7 @@ import {
   count,
   eq,
   exists,
+  gt,
   gte,
   inArray,
   isNotNull,
@@ -15,18 +16,33 @@ import {
 } from "drizzle-orm";
 
 import { effectivePlan, teamAccess } from "@/lib/billing/entitlements";
-import { getAppUrl } from "@/lib/constants/domains";
+import { getAppUrl, isPlatformDomain } from "@/lib/constants/domains";
 import { describeLinkHealth } from "@/lib/link-health";
 import { logger } from "@/lib/logger";
 import { db } from "@/server/db";
-import { link, linkHealth, linkVisit, qrcode, subscription, team, user } from "@/server/db/schema";
+import {
+  customDomain,
+  link,
+  linkHealth,
+  linkVisit,
+  qrcode,
+  subscription,
+  team,
+  user,
+} from "@/server/db/schema";
+import { findLinkByAddress } from "@/server/lib/link-address";
 import {
   sendLinkHealthAlertEmail,
   type SendLinkHealthAlertInput,
 } from "@/server/lib/notifications/link-health";
 import { isSuppressedSql } from "@/server/lib/notifications/suppression";
 
-import { checkDestination, MAX_SUBREQUESTS_PER_CHECK, type CheckDeps } from "./check";
+import {
+  checkDestination,
+  MAX_SUBREQUESTS_PER_CHECK,
+  type CheckDeps,
+  type OwnLinks,
+} from "./check";
 import { liveLink, notSet } from "./status";
 import { hostLanes, nextLinkHealth, type LinkHealthState } from "./utils";
 
@@ -120,6 +136,53 @@ function paidOwnerFilter(paid: PaidAccounts) {
     teamIds.length ? inArray(link.teamId, teamIds) : undefined,
     paid.userIds.length ? and(isNull(link.teamId), inArray(link.userId, paid.userIds)) : undefined,
   );
+}
+
+/**
+ * Database lookups for destinations on our own domains, for one run. Custom domains are looked up
+ * once per hostname: `prime` loads a batch's hostnames in one query, and redirect hops to other
+ * hostnames are looked up as they come.
+ */
+export function createOwnLinks(): OwnLinks & { prime: (urls: string[]) => Promise<void> } {
+  const customDomains = new Map<string, Promise<boolean>>();
+  const loadActive = async (hostnames: string[]) => {
+    const rows = await db
+      .selectDistinct({ domain: customDomain.domain })
+      .from(customDomain)
+      .where(and(inArray(customDomain.domain, hostnames), eq(customDomain.status, "active")));
+    return new Set(rows.map((row) => row.domain?.toLowerCase()));
+  };
+  return {
+    prime: async (urls) => {
+      const hostnames = new Set<string>();
+      for (const url of urls) {
+        try {
+          const hostname = new URL(url).hostname.replace(/^www\./, "");
+          if (!isPlatformDomain(hostname) && !customDomains.has(hostname)) hostnames.add(hostname);
+        } catch {
+          // Not a URL; checkDestination reports it as inconclusive.
+        }
+      }
+      if (!hostnames.size) return;
+      // A failed load leaves the hostnames to be looked up one by one.
+      const active = await loadActive([...hostnames]).catch(() => null);
+      if (!active) return;
+      for (const hostname of hostnames) {
+        customDomains.set(hostname, Promise.resolve(active.has(hostname)));
+      }
+    },
+    isCustomDomain: (hostname) => {
+      let found = customDomains.get(hostname);
+      if (!found) {
+        found = loadActive([hostname]).then((set) => set.has(hostname));
+        customDomains.set(hostname, found);
+        // Don't keep a failed lookup: the next check of the hostname tries again.
+        found.catch(() => customDomains.delete(hostname));
+      }
+      return found;
+    },
+    find: (domain, alias) => findLinkByAddress(db, domain, alias),
+  };
 }
 
 type Candidate = { linkId: number; url: string; health: LinkHealthState | null };
@@ -260,6 +323,27 @@ async function writeHealth(rows: Array<LinkHealthState & { linkId: number }>) {
         alertedAt: fromInsert("alertedAt"),
       },
     });
+}
+
+/**
+ * Timeouts recorded before a timeout needed a confirming request (see checkDestination). Many were
+ * false alarms, so their failure streaks and broken flags are cleared. `alertedAt` is kept, so an
+ * owner who was already emailed isn't emailed again unless the link is seen working first. Runs
+ * before each run's checks, so a deploy before this date clears them all on its first run.
+ */
+const UNCONFIRMED_TIMEOUTS_BEFORE = new Date("2026-12-10T00:00:00Z");
+
+async function clearUnconfirmedTimeouts() {
+  await db
+    .update(linkHealth)
+    .set({ lastError: null, consecutiveFailures: 0, brokenSince: null })
+    .where(
+      and(
+        eq(linkHealth.lastError, "timeout"),
+        gt(linkHealth.consecutiveFailures, 0),
+        lt(linkHealth.lastCheckedAt, UNCONFIRMED_TIMEOUTS_BEFORE),
+      ),
+    );
 }
 
 type SendAlert = (input: SendLinkHealthAlertInput) => Promise<boolean>;
@@ -462,17 +546,24 @@ export async function runLinkHealthCheck({
 } = {}) {
   const started = Date.now();
   const paid = await loadPaidAccounts(now);
+  if (!dryRun) await clearUnconfirmedTimeouts();
   const ids = await loadDueLinkIds(now, paid, maxLinks);
-  const checker = createChecker(deps, {
-    deadline: started + CHECK_BUDGET_MS,
-    subrequests: SUBREQUEST_BUDGET,
-  });
+  const ownLinks = createOwnLinks();
+  const checker = createChecker(
+    { ownLinks, ...deps },
+    {
+      deadline: started + CHECK_BUDGET_MS,
+      subrequests: SUBREQUEST_BUDGET,
+    },
+  );
 
   const counts = { candidates: ids.length, urls: 0, checked: 0, broken: 0 };
   const previews: Array<LinkHealthState & { linkId: number }> = [];
   for (let offset = 0; offset < ids.length && checker.hasBudget(); offset += batchSize) {
     const batch = await loadBatch(now, ids.slice(offset, offset + batchSize));
-    await checker.check([...new Set(batch.map((row) => row.url))]);
+    const urls = [...new Set(batch.map((row) => row.url))];
+    await ownLinks.prime(urls);
+    await checker.check(urls);
 
     const rows: Array<LinkHealthState & { linkId: number }> = [];
     for (const candidate of batch) {
