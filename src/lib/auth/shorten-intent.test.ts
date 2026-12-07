@@ -125,6 +125,19 @@ describe("getPostAuthUrl", () => {
     expect(withRedirect(pricing)).toBe(pricing);
   });
 
+  test("returns a signed-out weekly summary upgrade link to its analytics card", () => {
+    const landing =
+      "/dashboard/analytics/overview?source=weekly_summary_history&utm_source=email&utm_medium=lifecycle&utm_campaign=weekly_summary&utm_content=upgrade_history";
+    expect(
+      getPostAuthUrl({
+        next: undefined,
+        intent: undefined,
+        redirectUrl: `https://ishortn.ink${landing}`,
+        appUrl,
+      }),
+    ).toBe(landing);
+  });
+
   test("keeps the Paddle transaction on a checkout link opened while signed out", () => {
     const checkout = "/dashboard/checkout?_ptxn=txn_01hv8wptq8987qeep44cyrewp9";
     expect(

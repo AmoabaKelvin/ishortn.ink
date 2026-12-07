@@ -13,6 +13,9 @@ import {
   resolveAutoUpgradePlan,
   resolveHighlightPlan,
   UPGRADE_PROMPT_INTERVAL,
+  WEEKLY_SUMMARY_UPGRADE_SOURCES,
+  weeklySummaryUpgradePath,
+  weeklySummaryUpgradeReason,
 } from "./upgrade";
 
 describe("buildUpgradeUrl", () => {
@@ -200,6 +203,61 @@ describe("checkoutReturnSearch", () => {
   test("keeps the upgrade source and other params", () => {
     expect(checkoutReturnSearch("?highlight=pro&source=folders&utm_source=app", "ultra")).toBe(
       "?highlight=ultra&source=folders&utm_source=app",
+    );
+  });
+});
+
+describe("weekly summary upgrade links", () => {
+  test("land on the analytics overview with the email's source", () => {
+    expect(weeklySummaryUpgradePath("history")).toBe(
+      "/dashboard/analytics/overview?source=weekly_summary_history",
+    );
+    expect(weeklySummaryUpgradePath("cap")).toBe(
+      "/dashboard/analytics/overview?source=weekly_summary_cap",
+    );
+    expect(weeklySummaryUpgradePath("paused")).toBe(
+      "/dashboard/analytics/overview?source=weekly_summary_paused",
+    );
+  });
+
+  test("the overview reads the reason back from the source and ignores anything else", () => {
+    expect(weeklySummaryUpgradeReason("weekly_summary_history")).toBe("history");
+    expect(weeklySummaryUpgradeReason("weekly_summary_cap")).toBe("cap");
+    expect(weeklySummaryUpgradeReason("weekly_summary_paused")).toBe("paused");
+    for (const source of [
+      undefined,
+      null,
+      "",
+      "weekly_summary",
+      "analytics_overview",
+      "toString",
+    ]) {
+      expect(weeklySummaryUpgradeReason(source)).toBeNull();
+    }
+  });
+
+  test("the card's checkout is created under the email's source", () => {
+    for (const source of Object.values(WEEKLY_SUMMARY_UPGRADE_SOURCES)) {
+      const href = buildCheckoutUrl("pro", UPGRADE_PROMPT_INTERVAL, source);
+      const params = new URLSearchParams(href.split("?")[1]);
+      expect(resolveAutoUpgradePlan(params, "free", "checkout")).toBe("pro");
+      expect(params.get("interval")).toBe("monthly");
+      expect(checkoutSource(readAttribution(params), "auto_signup")).toBe(source);
+    }
+  });
+
+  test("compare plans shows the email's reason, with the hidden-click count for history", () => {
+    expect(getUpgradeReason("weekly_summary_history", "pro", 2418)).toBe(
+      "Your 2,418 clicks older than 7 days are on Pro",
+    );
+    expect(getUpgradeReason("weekly_summary_history", "pro")).toBe(
+      "Every click older than 7 days is on Pro",
+    );
+    expect(getUpgradeReason("weekly_summary_cap", "pro")).toBe(
+      "Recording every click after 1,000 a month is on Pro",
+    );
+    expect(getUpgradeReason("weekly_summary_paused", "pro")).toBe(
+      "Recording every click again is on Pro",
     );
   });
 });

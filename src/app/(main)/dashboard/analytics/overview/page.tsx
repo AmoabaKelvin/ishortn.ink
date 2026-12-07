@@ -8,6 +8,7 @@ import {
 import { z } from "zod";
 
 import { QuickInfoCard } from "@/app/(main)/dashboard/analytics/[alias]/_components/quick-info-card";
+import { weeklySummaryUpgradeReason } from "@/lib/billing/upgrade";
 import {
   aggregateVisits,
   fillClickSeries,
@@ -36,6 +37,7 @@ import { GeographicStatsCard } from "./_components/geographic-stats-card";
 import { OverallClicksChart } from "./_components/overall-clicks-chart";
 import { ReferrersCard } from "./_components/referrers-card";
 import { ShortLinksCard } from "./_components/short-links-card";
+import { WeeklySummaryUpgradeCard } from "./_components/weekly-summary-upgrade-card";
 
 import type { Metadata } from "next";
 
@@ -98,6 +100,10 @@ export default async function AnalyticsOverviewPage(props: AnalyticsOverviewPage
 
   const aggregatedVisits = aggregateVisits(totalVisits, uniqueVisits, window.granularity);
   const series = fillClickSeries(mergeArchivedClicks(aggregatedVisits, archived), window);
+  // Set by the weekly summary email's upgrade links; the card replaces the inline notice.
+  const emailUpgrade = isProPlan
+    ? null
+    : weeklySummaryUpgradeReason(firstParam(searchParams?.source));
   // Archived days have no automated split, so they count as human, as in the total.
   const totalClicks = totalVisits.length + archived.clicks;
 
@@ -110,7 +116,7 @@ export default async function AnalyticsOverviewPage(props: AnalyticsOverviewPage
           <h1 className="text-xl font-semibold leading-tight tracking-tight text-neutral-900 dark:text-foreground md:text-2xl">
             Analytics Overview
           </h1>
-          {!isProPlan && (
+          {!isProPlan && !emailUpgrade && (
             <LimitedAnalyticsNotice
               hiddenClicks={hiddenClicks}
               source="analytics_overview"
@@ -129,6 +135,10 @@ export default async function AnalyticsOverviewPage(props: AnalyticsOverviewPage
           />
         </div>
       </div>
+
+      {emailUpgrade && (
+        <WeeklySummaryUpgradeCard reason={emailUpgrade} hiddenClicks={hiddenClicks} />
+      )}
 
       <RangePendingContent>
         {/* Quick Info Cards */}
