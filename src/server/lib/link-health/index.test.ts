@@ -190,6 +190,75 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("runLinkHealthCheck", () => {
     expect([...(await getDestinationDownByLinkId(db, "pro", ids)).keys()]).toEqual([linkIds.dns]);
   });
 
+  test("clears unconfirmed timeout flags and resolves our own short links in the database", async () => {
+    const now = new Date("2026-11-25T07:00:00Z");
+    const insertLink = async (alias: string, url: string) => {
+      const [inserted] = await db
+        .insert(schema.link)
+        .values({ url, alias, userId: PRO_USER, domain: "ishortn.ink" });
+      return inserted.insertId;
+    };
+    const timedOut = await insertLink("lh-slow", "https://fixture-slow.test/page");
+    const viaShortLink = await insertLink("lh-via", "https://ishortn.ink/lh-target");
+    await insertLink("lh-target", destinations.ok);
+    await db.insert(schema.linkVisit).values(
+      [timedOut, viaShortLink].map((linkId) => ({
+        linkId,
+        createdAt: new Date(now.getTime() - 24 * 60 * 60 * 1000),
+      })),
+    );
+    await db.insert(schema.linkHealth).values(
+      [timedOut, viaShortLink].map((linkId) => ({
+        linkId,
+        lastCheckedAt: DAY_1,
+        lastError: "timeout",
+        consecutiveFailures: 2,
+        brokenSince: DAY_1,
+        alertedAt: DAY_1,
+      })),
+    );
+    // The flag is cleared before the check; even a confirmed timeout now starts a new streak.
+    const hangs: typeof deps.fetch = async (input, init) => {
+      if (String(input) !== "https://fixture-slow.test/page") return deps.fetch(input, init);
+      fetched.push(String(input));
+      return new Promise((_, reject) =>
+        init?.signal?.addEventListener("abort", () => reject(init.signal?.reason)),
+      );
+    };
+    const sent: SendLinkHealthAlertInput[] = [];
+    fetched.length = 0;
+    await runLinkHealthCheck({
+      now,
+      deps: { ...deps, fetch: hangs, timeoutMs: 20, confirmTimeoutMs: 20 },
+      send: async (input) => {
+        sent.push(input);
+        return true;
+      },
+      sendIntervalMs: 0,
+    });
+
+    const rows = await db
+      .select()
+      .from(schema.linkHealth)
+      .where(inArray(schema.linkHealth.linkId, [timedOut, viaShortLink]));
+    const byId = new Map(rows.map((row) => [row.linkId, row]));
+    expect(byId.get(timedOut)).toMatchObject({
+      lastError: "timeout",
+      consecutiveFailures: 1,
+      brokenSince: null,
+      alertedAt: DAY_1,
+    });
+    expect(byId.get(viaShortLink)).toMatchObject({
+      lastStatus: 200,
+      lastError: null,
+      consecutiveFailures: 0,
+      brokenSince: null,
+    });
+    expect(fetched).not.toContain("https://ishortn.ink/lh-target");
+    expect(fetched).toContain(destinations.ok);
+    expect(sent.filter((email) => email.userId === PRO_USER)).toHaveLength(0);
+  });
+
   test("a run removes health rows of deleted links", async () => {
     await db.insert(schema.linkHealth).values({
       linkId: 2_000_000_000,

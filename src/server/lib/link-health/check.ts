@@ -1,11 +1,22 @@
 import { resolve4, resolve6 } from "node:dns/promises";
 
+import { isPlatformDomain } from "@/lib/constants/domains";
+import { getCachedRedirectTarget } from "@/lib/routing/short-link-request";
+import { isPastDisableDate } from "@/middlewares/link-policy";
 import { checkHttpUrl } from "@/server/lib/ssrf";
 
 import type { LinkHealthError } from "@/lib/link-health";
+import type { Link } from "@/server/db/schema";
 
 export const LINK_CHECK_USER_AGENT = "iShortnLinkCheck/1.0 (+https://ishortn.ink/abuse)";
 export const LINK_CHECK_TIMEOUT_MS = 10_000;
+/**
+ * The confirming request after a timeout, dropped connection or 5xx: a GET with a browser's
+ * User-Agent and more time, since some servers stall or reset requests that look like bots.
+ */
+export const LINK_CHECK_CONFIRM_USER_AGENT =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+export const LINK_CHECK_CONFIRM_TIMEOUT_MS = 20_000;
 export const LINK_CHECK_MAX_REDIRECTS = 5;
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
@@ -20,11 +31,28 @@ export type CheckResult =
   | { kind: "failure"; status: number | null; error: LinkHealthError | null }
   | { kind: "inconclusive" };
 
+/** The fields of one of our short links that decide what its visitors get. */
+export type OwnLink = Pick<Link, "url" | "blocked" | "disabled" | "disableLinkAfterDate">;
+
+/**
+ * Lookups for destinations on our own short domains, which are resolved in the database instead
+ * of fetched: a Worker fetching its own zone can hang.
+ */
+export type OwnLinks = {
+  /** Whether `hostname` (without "www.") is an active custom domain. */
+  isCustomDomain: (hostname: string) => Promise<boolean>;
+  /** The link answering on domain/alias, or null when there is none. */
+  find: (domain: string, alias: string) => Promise<OwnLink | null>;
+};
+
 export type CheckDeps = {
   fetch?: typeof fetch;
+  /** Without it, destinations on our own domains are fetched like any other. */
+  ownLinks?: OwnLinks;
   /** Returns no addresses for a name that doesn't exist; throws when the lookup itself failed. */
   resolve?: (hostname: string) => Promise<string[]>;
   timeoutMs?: number;
+  confirmTimeoutMs?: number;
   /** Called once per outbound request (DNS lookups and fetches), for the run's budget. */
   onSubrequest?: (count: number) => void;
 };
@@ -66,8 +94,11 @@ export function createCheckResolver(lookup = { resolve4, resolve6 }) {
 
 const checkResolver = createCheckResolver();
 
-/** Requests one check can make at most: a DNS pair, HEAD and GET per hop. */
-export const MAX_SUBREQUESTS_PER_CHECK = (LINK_CHECK_MAX_REDIRECTS + 1) * 4;
+/**
+ * Requests one check can make at most: a DNS pair, HEAD, GET and a confirming GET per hop, for
+ * the destination and for the destination of a short link of ours it points at.
+ */
+export const MAX_SUBREQUESTS_PER_CHECK = (LINK_CHECK_MAX_REDIRECTS + 1) * 5 * 2;
 
 export function classifyStatus(status: number, headers: Headers): CheckResult {
   // Cloudflare marks its bot challenges, whatever status they come with.
@@ -93,17 +124,96 @@ export function classifyFetchError(error: Error): LinkHealthError {
   return "connection_failed";
 }
 
+const isOwnHost = async (hostname: string, ownLinks: OwnLinks) => {
+  const bare = hostname.replace(/^www\./, "");
+  return isPlatformDomain(bare) || (await ownLinks.isCustomDomain(bare));
+};
+
+/**
+ * A destination on one of our own domains, judged from the database like the redirect would
+ * answer it. The target link's destination is checked one level deep; a short link of ours
+ * found there counts as working if it exists and isn't blocked or disabled.
+ */
+async function checkOwnLink(
+  url: URL,
+  deps: CheckDeps,
+  ownLinks: OwnLinks,
+  nested: boolean,
+): Promise<CheckResult> {
+  // Paths the redirect page doesn't answer (the app, docs, bio pages) aren't judged.
+  const address = getCachedRedirectTarget(new Request(url));
+  if (!address) return { kind: "inconclusive" };
+  const target = await ownLinks.find(address.domain, address.alias);
+  if (!target) return { kind: "failure", status: 404, error: null };
+  // Visitors get 403 for a blocked link (inconclusive, like any 403) and 410 for an expired one.
+  if (target.blocked) return { kind: "inconclusive" };
+  if (target.disabled || isPastDisableDate(target)) {
+    return { kind: "failure", status: 410, error: null };
+  }
+  if (!target.url) return { kind: "inconclusive" };
+  if (nested) return { kind: "ok", status: 307 };
+  return checkHops(target.url, deps, true);
+}
+
+const isTransientError = (error: LinkHealthError) =>
+  error === "timeout" || error === "connection_failed" || error === "tls_error";
+
 /**
  * Checks whether `url` still serves a page: HEAD (GET when the server refuses HEAD), following
- * up to 5 redirects, each hop re-validated as a public address like `safeFetch` does. Response
- * bodies are never read.
+ * up to 5 redirects, each hop re-validated as a public address like `safeFetch` does. A
+ * timeout, dropped connection or 5xx is retried once per hop as a browser-like GET with a longer
+ * timeout; only a failed retry counts as a failure. Hops on our own short domains are resolved
+ * in the database instead (see checkOwnLink). Response bodies are never read.
  */
 export async function checkDestination(url: string, deps: CheckDeps = {}): Promise<CheckResult> {
+  return checkHops(url, deps, false);
+}
+
+async function checkHops(url: string, deps: CheckDeps, nested: boolean): Promise<CheckResult> {
   const doFetch = deps.fetch ?? fetch;
   const timeoutMs = deps.timeoutMs ?? LINK_CHECK_TIMEOUT_MS;
+  const confirmTimeoutMs = deps.confirmTimeoutMs ?? LINK_CHECK_CONFIRM_TIMEOUT_MS;
   let current = url;
 
+  const request = async (
+    method: "HEAD" | "GET",
+    userAgent: string,
+    timeout: number,
+  ): Promise<Response | LinkHealthError> => {
+    deps.onSubrequest?.(1);
+    try {
+      const response = await doFetch(current, {
+        method,
+        redirect: "manual",
+        headers: { "User-Agent": userAgent, Accept: "*/*" },
+        signal: AbortSignal.timeout(timeout),
+      });
+      // Free the connection: only the status and headers matter.
+      await response.body?.cancel().catch(() => undefined);
+      return response;
+    } catch (error) {
+      return classifyFetchError(error instanceof Error ? error : new Error(String(error)));
+    }
+  };
+
   for (let hop = 0; hop <= LINK_CHECK_MAX_REDIRECTS; hop++) {
+    let parsed: URL;
+    try {
+      parsed = new URL(current);
+    } catch {
+      return { kind: "inconclusive" };
+    }
+    if (deps.ownLinks) {
+      try {
+        if (await isOwnHost(parsed.hostname, deps.ownLinks)) {
+          return await checkOwnLink(parsed, deps, deps.ownLinks, nested);
+        }
+      } catch {
+        // A failed database lookup says nothing about the link.
+        return { kind: "inconclusive" };
+      }
+    }
+
     deps.onSubrequest?.(2);
     let address: Awaited<ReturnType<typeof checkHttpUrl>>;
     try {
@@ -115,26 +225,18 @@ export async function checkDestination(url: string, deps: CheckDeps = {}): Promi
     if (address === "unresolved") return { kind: "failure", status: null, error: "dns_failure" };
     if (address !== "public") return { kind: "inconclusive" };
 
-    let response: Response | null = null;
-    for (const method of ["HEAD", "GET"] as const) {
-      deps.onSubrequest?.(1);
-      try {
-        response = await doFetch(current, {
-          method,
-          redirect: "manual",
-          headers: { "User-Agent": LINK_CHECK_USER_AGENT, Accept: "*/*" },
-          signal: AbortSignal.timeout(timeoutMs),
-        });
-      } catch (error) {
-        const reason = error instanceof Error ? error : new Error(String(error));
-        return { kind: "failure", status: null, error: classifyFetchError(reason) };
-      }
-      // Free the connection: only the status and headers matter.
-      await response.body?.cancel().catch(() => undefined);
-      if (method === "HEAD" && (response.status === 405 || response.status === 501)) continue;
-      break;
+    let response = await request("HEAD", LINK_CHECK_USER_AGENT, timeoutMs);
+    if (response instanceof Response && (response.status === 405 || response.status === 501)) {
+      response = await request("GET", LINK_CHECK_USER_AGENT, timeoutMs);
     }
-    if (!response) return { kind: "inconclusive" };
+    const transient =
+      response instanceof Response ? response.status >= 500 : isTransientError(response);
+    if (transient) {
+      response = await request("GET", LINK_CHECK_CONFIRM_USER_AGENT, confirmTimeoutMs);
+    }
+    if (!(response instanceof Response)) {
+      return { kind: "failure", status: null, error: response };
+    }
 
     const location = response.headers.get("location");
     if (!REDIRECT_STATUSES.has(response.status) || !location) {
