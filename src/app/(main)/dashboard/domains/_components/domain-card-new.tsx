@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  IconAlertTriangle,
   IconChevronDown,
   IconClock,
   IconInfoCircle,
@@ -72,6 +73,14 @@ const STATUS_CONFIG = {
   invalid: { color: "bg-red-500", label: "Invalid" },
 } satisfies Record<DomainStatus, { color: string; label: string }>;
 
+// An active domain whose DNS the daily check found pointing somewhere else
+const DNS_OUTDATED = {
+  color: "bg-amber-500",
+  label: "DNS needs updating",
+  icon: IconAlertTriangle,
+  message: "This domain's DNS doesn't point to iShortn, so its links and QR codes don't open.",
+};
+
 const REVIEW_CONFIG = {
   in_review: {
     color: "bg-amber-500",
@@ -91,6 +100,7 @@ export function DomainCardNew({ domain, index, canManageDomains }: DomainCardPro
   const [status, setStatus] = useState(domain.status);
   const [isExpanded, setIsExpanded] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [dnsOutdated, setDnsOutdated] = useState(domain.dnsIssueDetectedAt !== null);
   // Records from the latest status check replace the stored copy, which can be stale
   const [liveChallenges, setLiveChallenges] = useState<z.infer<
     typeof verificationChallengesSchema
@@ -118,8 +128,14 @@ export function DomainCardNew({ domain, index, canManageDomains }: DomainCardPro
   });
 
   const handleStatusResult = async (result: RouterOutputs["customDomain"]["checkStatus"]) => {
+    if ("dnsOutdated" in result) {
+      setDnsOutdated(true);
+      if (result.verificationChallenges) setLiveChallenges(result.verificationChallenges);
+      return;
+    }
     if (result.status === "active") {
       setStatus("active");
+      setDnsOutdated(false);
       await revalidateRoute("/dashboard/domains");
       return;
     }
@@ -130,8 +146,11 @@ export function DomainCardNew({ domain, index, canManageDomains }: DomainCardPro
 
   const daysSinceCreation = daysSinceDate(new Date(domain.createdAt!));
   const review = domain.review ? REVIEW_CONFIG[domain.review] : null;
+  const notice = review ?? (status === "active" && dnsOutdated ? DNS_OUTDATED : null);
   // DNS can be set up while a review runs, but a rejected domain has nothing left to configure
-  const canExpand = (status === "pending" || status === "invalid") && domain.review !== "rejected";
+  const canExpand =
+    (status === "pending" || status === "invalid" || notice === DNS_OUTDATED) &&
+    domain.review !== "rejected";
   // A rejected domain stays listed: its record is what keeps it from being added again
   const canDelete = canManageDomains && domain.review !== "rejected";
   const linkCount = stats?.linkCount ?? 0;
@@ -142,7 +161,7 @@ export function DomainCardNew({ domain, index, canManageDomains }: DomainCardPro
       ? `${domain.domain} and its ${linkCountLabel}`
       : domain.domain;
 
-  const currentStatus = review ?? STATUS_CONFIG[status ?? "pending"];
+  const currentStatus = notice ?? STATUS_CONFIG[status ?? "pending"];
 
   return (
     <motion.div
@@ -159,7 +178,7 @@ export function DomainCardNew({ domain, index, canManageDomains }: DomainCardPro
               <span className="truncate text-[14px] font-medium text-neutral-900 dark:text-foreground">
                 {domain.domain}
               </span>
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
+              <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
                 <span className={`inline-block h-1.5 w-1.5 rounded-full ${currentStatus.color}`} />
                 {currentStatus.label}
               </span>
@@ -176,10 +195,10 @@ export function DomainCardNew({ domain, index, canManageDomains }: DomainCardPro
               </span>
             </div>
 
-            {review && (
+            {notice && (
               <p className="mt-1.5 flex items-start gap-1.5 text-[12px] text-neutral-500 dark:text-neutral-400">
-                <review.icon size={14} stroke={1.5} className="mt-px shrink-0" />
-                {review.message}
+                <notice.icon size={14} stroke={1.5} className="mt-px shrink-0" />
+                {notice.message}
               </p>
             )}
           </div>
@@ -234,7 +253,10 @@ export function DomainCardNew({ domain, index, canManageDomains }: DomainCardPro
                   </span>
                   <DomainStatusChecker domain={domain.domain!} onResult={handleStatusResult} />
                 </div>
-                <DNSRecordsSection verificationChallenges={verificationChallenges} />
+                <DNSRecordsSection
+                  verificationChallenges={verificationChallenges}
+                  outdated={notice === DNS_OUTDATED}
+                />
               </div>
             </motion.div>
           )}

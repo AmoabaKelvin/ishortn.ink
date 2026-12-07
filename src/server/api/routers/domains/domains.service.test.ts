@@ -324,6 +324,78 @@ describe.skipIf(!testDatabaseUrl)("domains service (MySQL)", () => {
     });
   });
 
+  describe("checkStatus for an active domain the DNS check flagged", () => {
+    const liveHostname = async (hostname: string): Promise<CloudflareCustomHostname> => ({
+      id: "id",
+      hostname,
+      status: "active",
+      ssl: { status: "active" },
+    });
+
+    async function flag() {
+      await db
+        .update(schema.customDomain)
+        .set({ dnsIssueDetectedAt: new Date() })
+        .where(eq(schema.customDomain.domain, DOMAIN));
+    }
+
+    async function flaggedAt() {
+      const row = await db.query.customDomain.findFirst({
+        where: eq(schema.customDomain.domain, DOMAIN),
+      });
+      return row?.dnsIssueDetectedAt ?? null;
+    }
+
+    test("keeps the flag and returns the record to set while DNS points elsewhere", async () => {
+      await flag();
+
+      const result = await checkDomainStatus(personalCtx(OWNER), DOMAIN, {
+        lookupHostname: liveHostname,
+        checkDns: async () => "elsewhere",
+      });
+
+      expect(result).toEqual({
+        status: "active",
+        dnsOutdated: true,
+        verificationChallenges: [
+          {
+            type: "CNAME",
+            domain: "links",
+            fqdn: DOMAIN,
+            value: "cname.ishortn.ink",
+          },
+        ],
+      });
+      expect(await flaggedAt()).toBeInstanceOf(Date);
+    });
+
+    test("clears the flag once DNS points at us", async () => {
+      await flag();
+
+      const result = await checkDomainStatus(personalCtx(OWNER), DOMAIN, {
+        lookupHostname: liveHostname,
+        checkDns: async () => "ok",
+      });
+
+      expect(result).toEqual({ status: "active" });
+      expect(await flaggedAt()).toBeNull();
+    });
+
+    test("doesn't look up DNS for a domain that isn't flagged", async () => {
+      const checked: string[] = [];
+
+      await checkDomainStatus(personalCtx(OWNER), DOMAIN, {
+        lookupHostname: liveHostname,
+        checkDns: async (domain) => {
+          checked.push(domain);
+          return "elsewhere";
+        },
+      });
+
+      expect(checked).toEqual([]);
+    });
+  });
+
   describe("review hold", () => {
     const HELD_DOMAIN = "login.acmme-test.co.uk";
 

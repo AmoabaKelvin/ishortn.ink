@@ -154,7 +154,7 @@ function DomainMigrationSection({ entry }: { entry: MigrationDomain }) {
       return;
     }
 
-    if (result.status === "active") {
+    if (result.status === "active" && !("dnsOutdated" in result)) {
       toast.success(`${entry.domain} is all set — no further action needed`);
       await utils.customDomain.migrationStatus.invalidate();
       return;

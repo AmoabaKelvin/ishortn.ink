@@ -6,6 +6,7 @@ import "dotenv/config";
 
 // Keep in sync with CRON_ROUTES in custom-worker.ts.
 const CRON_ROUTES = [
+  "domain-dns-check",
   "domain-reminders",
   "cleanup-teams",
   "cleanup-analytics",

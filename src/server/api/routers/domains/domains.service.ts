@@ -35,14 +35,17 @@ import {
   deleteCustomHostname,
   DomainServiceError,
   getLiveCustomHostname,
+  isApexHostname,
   mapStatus,
   wwwFallbackActive,
 } from "./cloudflare";
+import { checkDomainDns } from "./dns-check";
 import { reviewNewDomain } from "./rdap";
 import { DOMAIN_MIGRATION_CUTOFF, DOMAIN_REJECTED_MESSAGE } from "./utils";
 
 import type { WorkspaceTRPCContext } from "../../trpc";
 import type { CloudflareCustomHostname } from "./cloudflare";
+import type { DomainDnsState } from "./dns-check";
 import type { CreateCustomDomainInput } from "./domains.input";
 
 const log = logger.child({ component: "domains.service" });
@@ -66,6 +69,20 @@ const bioPageDomain = (domain: string) => domain.replace(/^www\./, "");
 
 export async function isHostnameActive(domain: string, hostname: CloudflareCustomHostname | null) {
   return (hostname !== null && mapStatus(hostname) === "active") || wwwFallbackActive(domain);
+}
+
+/**
+ * True when a domain's DNS answers somewhere other than Cloudflare (or not at
+ * all). An apex that can't point at us serves through its www fallback, so
+ * that counts as set up.
+ */
+export async function dnsNeedsUpdate(
+  domain: string,
+  state: DomainDnsState,
+  wwwFallback: typeof wwwFallbackActive = wwwFallbackActive,
+) {
+  if (state === "ok" || state === "unknown") return false;
+  return !(isApexHostname(domain) && (await wwwFallback(domain)));
 }
 
 export const notRejectedDomain = or(
@@ -432,7 +449,11 @@ export async function checkDomainStatus(
   domainName: string,
   {
     lookupHostname = getLiveCustomHostname,
-  }: { lookupHostname?: typeof getLiveCustomHostname } = {},
+    checkDns = checkDomainDns,
+  }: {
+    lookupHostname?: typeof getLiveCustomHostname;
+    checkDns?: (domain: string) => Promise<DomainDnsState>;
+  } = {},
 ) {
   const teamOwner = alias(user, "teamOwner");
 
@@ -444,6 +465,7 @@ export async function checkDomainStatus(
       domain: customDomain.domain,
       status: customDomain.status,
       reviewStatus: customDomain.reviewStatus,
+      dnsIssueDetectedAt: customDomain.dnsIssueDetectedAt,
       // Restricting releases every domain a user added, team domains included,
       // so check the user who added it as well as the team owner
       addedByRestrictedAt: user.restrictedAt,
@@ -505,18 +527,35 @@ export async function checkDomainStatus(
     "Cloudflare custom hostname state",
   );
 
+  const verificationChallenges = buildVerificationChallenges(domain, hostname);
+
   if (active && record.reviewStatus !== "held") {
+    // Cloudflare keeps a domain active for a while after its record moves away
+    // (to the pre-Cloudflare host, say), so confirm it still resolves to us.
+    // Only a domain the DNS check flagged is checked, so the usual
+    // pending -> active flow costs no lookups.
+    let dnsOutdated = false;
+    if (record.dnsIssueDetectedAt) {
+      const state = await checkDns(domain);
+      // A failed lookup leaves the flag for the next check to settle
+      dnsOutdated = state === "unknown" || (await dnsNeedsUpdate(domain, state));
+    }
+
     const [updated] = await ctx.db
       .update(customDomain)
-      .set({ status: "active" })
+      .set({
+        status: "active",
+        ...(record.dnsIssueDetectedAt && !dnsOutdated && { dnsIssueDetectedAt: null }),
+        ...(dnsOutdated && { verificationDetails: verificationChallenges }),
+      })
       .where(and(eq(customDomain.id, record.id), domainCanGoLive));
     if (record.status !== "active" && updated.affectedRows > 0) {
       emitDomainVerified(ctx.db, ctx.workspace, { id: record.id, domain });
     }
-    return { status: "active" as const };
+    return dnsOutdated
+      ? { status: "active" as const, dnsOutdated: true as const, verificationChallenges }
+      : { status: "active" as const };
   }
-
-  const verificationChallenges = buildVerificationChallenges(domain, hostname);
 
   // Refresh stored challenges so the dashboard and reminder emails show the
   // current Cloudflare records instead of stale ones

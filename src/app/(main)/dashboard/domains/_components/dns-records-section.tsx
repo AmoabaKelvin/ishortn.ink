@@ -16,9 +16,11 @@ type Challenge = {
 
 type DNSRecordsSectionProps = {
   verificationChallenges: Challenge[];
+  // An active domain whose record points somewhere else, rather than a new one
+  outdated?: boolean;
 };
 
-export function DNSRecordsSection({ verificationChallenges }: DNSRecordsSectionProps) {
+export function DNSRecordsSection({ verificationChallenges, outdated }: DNSRecordsSectionProps) {
   const [copiedValue, setCopiedValue] = useState<string | null>(null);
 
   const isApexDomain = verificationChallenges.some(
@@ -36,10 +38,12 @@ export function DNSRecordsSection({ verificationChallenges }: DNSRecordsSectionP
     <div className="space-y-4">
       <div className="rounded-lg border border-amber-100 dark:border-amber-800 bg-amber-50 dark:bg-amber-500/10 p-3">
         <p className="text-[12px] font-medium text-amber-700 dark:text-amber-400">
-          DNS configuration required
+          {outdated ? "DNS needs updating" : "DNS configuration required"}
         </p>
         <p className="mt-0.5 text-[11px] text-amber-600 dark:text-amber-400">
-          The DNS records at your provider must match the following records to verify your domain.
+          {outdated
+            ? "Your DNS provider still points this domain at another host. Replace its record with the ones below and links start working again once the change propagates."
+            : "The DNS records at your provider must match the following records to verify your domain."}
         </p>
       </div>
 
