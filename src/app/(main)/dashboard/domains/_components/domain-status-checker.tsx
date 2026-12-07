@@ -19,6 +19,8 @@ interface DomainStatusCheckerProps {
 }
 
 const PENDING_FEEDBACK = "Records not detected yet. DNS changes can take up to 48 hours.";
+const DNS_OUTDATED_FEEDBACK =
+  "The domain still points somewhere else. DNS changes can take up to 48 hours.";
 const IN_REVIEW_FEEDBACK = "This domain is being reviewed. It usually goes live within 24 hours.";
 
 export default function DomainStatusChecker({ domain, onResult }: DomainStatusCheckerProps) {
@@ -47,6 +49,8 @@ export default function DomainStatusChecker({ domain, onResult }: DomainStatusCh
       });
     } else if (data.message) {
       setFeedback({ tone: "error", message: data.message });
+    } else if ("dnsOutdated" in data) {
+      setFeedback({ tone: "pending", message: DNS_OUTDATED_FEEDBACK });
     } else if (data.status !== "active") {
       setFeedback({
         tone: "pending",

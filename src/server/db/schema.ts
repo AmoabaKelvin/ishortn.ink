@@ -1020,6 +1020,10 @@ export const customDomain = mysqlTable(
     status: mysqlEnum("status", ["pending", "active", "invalid"]).default("pending"),
     verificationDetails: json("verificationDetails"),
     lastReminderSentAt: timestamp("lastReminderSentAt"),
+    // Daily DNS check of active domains (domain-dns-check.service.ts). dnsIssueDetectedAt is
+    // set while the hostname resolves somewhere other than Cloudflare; status is untouched.
+    dnsCheckedAt: timestamp("dnsCheckedAt"),
+    dnsIssueDetectedAt: timestamp("dnsIssueDetectedAt"),
     // Set when an account restriction released this apex's www fallback hostname,
     // so lifting the restriction re-adds it (and only then)
     wwwHostnameReleased: boolean("wwwHostnameReleased").default(false),
