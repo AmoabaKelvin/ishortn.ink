@@ -24,7 +24,7 @@ We make iShortn, so weigh what we say about our own product accordingly. The Bit
 | Premium | $199/month billed yearly | 110 | 3,000 |
 | Enterprise | Custom | Custom | Custom |
 
-The limit covers links and QR codes together. Bitly's help article ["What are my monthly limits?"](https://support.bitly.com/hc/en-us/articles/11243274022413-What-are-my-monthly-limits) says link redirects include bit.ly links, links on your custom domain and QR codes. Changing the URL behind a QR code uses up the same allowance as changing a link.
+The limit covers links and QR codes together. Bitly's help article ["What are my monthly limits?"](https://support.bitly.com/hc/en-us/articles/11243274022413-What-are-my-monthly-limits) says link redirects include bit.ly links, links on your custom domain and QR codes. Changing the URL behind a QR code uses up the same allowance as changing a link. For everything else each plan includes, see [Bitly pricing, plan by plan](/blog/is-bitly-worth-it).
 
 Two more rules from the help center change how far those numbers go:
 

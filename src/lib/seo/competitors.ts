@@ -83,6 +83,7 @@ export const competitors = {
       { href: "/docs/migrate-from-bitly", label: "Move your links from Bitly, step by step" },
       { href: "/docs/bulk-import", label: "CSV bulk import: file format and limits" },
       { href: "/blog/bitly-free-plan-limits", label: "Bitly free plan limits in 2026" },
+      { href: "/blog/is-bitly-worth-it", label: "Bitly pricing: what each plan costs" },
       { href: "/blog/bitly-alternatives", label: "The best Bitly alternatives, free and paid" },
       { href: "/blog/bitly-vs-tinyurl", label: "Bitly vs TinyURL vs iShortn" },
       { href: "/blog/best-free-url-shorteners", label: "The best free URL shorteners compared" },

@@ -1,20 +1,23 @@
 ---
-title: "Is Bitly Worth It in 2026? What Each Paid Plan Gets You"
-seoTitle: "Is Bitly Worth It? What Each Paid Plan Gets You"
-description: "Bitly is worth paying for if you need enterprise extras. For a small business, $10 a month buys 100 links and 30 days of data, and your own domain costs $348 a year."
+title: "Bitly Pricing in 2026: What Each Plan Costs and Whether It's Worth It"
+seoTitle: "Bitly Pricing 2026: Every Plan and Is It Worth It?"
+description: "Bitly pricing in 2026: Free, Core at $10 a month (yearly only), Growth at $29, Premium at $199 and Enterprise by quote. What each plan includes and who should pay for it."
 date: "2026-11-29"
+updated: "2026-12-08"
 author: "Kelvin Amoaba"
 tags: ["bitly", "bitly pricing", "url shortener", "comparison", "small business"]
 published: true
 ---
 
+Bitly has five plans. Free costs nothing. Core is $10 a month, sold only as a $120 yearly payment. Growth is $29 a month billed yearly or $35 month to month, Premium is $199 a month billed yearly or $300 month to month, and Enterprise is priced by quote.
+
 For most small businesses, creators and freelancers, Bitly isn't worth what it costs. The cheapest paid plan, Core, is $10 a month and can only be bought as a $120 yearly payment. That gets you 100 links a month, 30 days of click history, 5 destination changes a month and no custom domain. Your own domain starts on Growth at $348 a year. Device and city data start on Premium at $2,388 a year. Every plan below Enterprise has one user.
 
 Bitly is worth it for some people: large teams that need SSO and an uptime guarantee, companies whose tools already connect to Bitly, and anyone with years of bit.ly links they don't want to touch.
 
-We make iShortn, which competes with Bitly, so read our view of our own product with that in mind. Every Bitly figure here comes from Bitly's [pricing page](https://bitly.com/pages/pricing) and [help center](https://support.bitly.com), read on 28 November 2026. Bitly changes its plans often, so check those pages before you pay.
+We make iShortn, which competes with Bitly, so read our view of our own product with that in mind. Every Bitly figure here comes from Bitly's [pricing page](https://bitly.com/pages/pricing) and [help center](https://support.bitly.com), read on 28 November 2026 and checked again on 7 December 2026. Bitly changes its plans often, so check those pages before you pay.
 
-## What you get on each Bitly plan
+## Bitly pricing: what each plan costs and includes
 
 | | Free | Core | Growth | Premium | Enterprise |
 |---|---|---|---|---|---|
@@ -31,6 +34,12 @@ We make iShortn, which competes with Bitly, so read our view of our own product 
 | Ad page before links open | Yes | No | No | No | No |
 
 The free plan has its own guide: [Bitly free plan limits](/blog/bitly-free-plan-limits) covers every cap and what happens when you hit one.
+
+### Monthly or yearly billing
+
+Bitly's pricing page says you can "save up to 34%" by paying yearly. That's Premium: $300 a month on monthly billing against $199 a month billed yearly, which is $3,600 a year against $2,388. Growth is $35 a month or $29 billed yearly, so $420 a year against $348. Core has no monthly option at all.
+
+Every plan renews automatically at the end of the month or year you paid for. Bitly's pricing page doesn't offer a free trial of the paid plans. The Free plan is the only way to try Bitly, and it has no click data and no destination changes, so you can't test the features you'd be paying for. Bitly's [refund article](https://support.bitly.com/hc/en-us/articles/360025217612-Can-I-get-a-refund-if-I-cancel-my-Bitly-account) says fees aren't refundable, even if you cancel on the day you sign up. A yearly plan is a year's commitment.
 
 ## What a small business actually pays
 
@@ -86,7 +95,7 @@ iShortn Free has 30 links a month, 5 dynamic QR codes and 1,000 tracked clicks a
 
 There are limits on our side too. Free analytics covers the last 7 days, and past your monthly tracked clicks your links keep working but extra visits aren't counted until the next month. Free QR codes stop at 5 in total.
 
-iShortn isn't the only cheaper option. [Bitly alternatives](/blog/bitly-alternatives) compares six, including Short.io, Rebrandly and Dub, and [the best free URL shorteners](/blog/best-free-url-shorteners) compares free plans side by side. For a straight feature list, see [iShortn vs Bitly](/compare/bitly).
+iShortn isn't the only cheaper option. [Bitly alternatives](/blog/bitly-alternatives) compares six, including Short.io, Rebrandly and Dub, and [the best free URL shorteners](/blog/best-free-url-shorteners) compares free plans side by side. If you're choosing between Bitly and TinyURL, [Bitly vs TinyURL](/blog/bitly-vs-tinyurl) compares their free and paid plans. For a straight feature list, see [iShortn vs Bitly](/compare/bitly).
 
 ## A quick way to decide
 
@@ -109,6 +118,14 @@ What moves depends on the domain your links use.
 [Move your links from Bitly](/docs/migrate-from-bitly) walks through the import and the DNS change on iShortn. CSV import and custom domains are on Pro and Ultra. Before you cancel anything, read [how to cancel Bitly without breaking your links](/blog/cancel-bitly-subscription).
 
 ## Questions
+
+### How much does Bitly cost?
+
+Bitly Free is $0. Core is $10 a month, sold only as a $120 yearly payment. Growth is $29 a month billed yearly ($348) or $35 billed monthly. Premium is $199 a month billed yearly ($2,388) or $300 billed monthly. Enterprise has no public price, so you ask Bitly's sales team for a quote.
+
+### Does Bitly have a free trial?
+
+Not for its paid plans, going by its pricing page. Bitly offers the Free plan instead: 5 links and 2 QR codes a month, no click data, and an ad page before links open. Paid plans renew automatically, and Bitly says its fees aren't refundable.
 
 ### Is Bitly worth it compared to free URL shorteners?
 
