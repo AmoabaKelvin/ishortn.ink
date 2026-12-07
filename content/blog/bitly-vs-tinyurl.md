@@ -3,6 +3,7 @@ title: "Bitly vs TinyURL: Free Plans, Prices and Click Stats Compared (2026)"
 seoTitle: "Bitly vs TinyURL: Which Is Better in 2026?"
 description: "Bitly Free gives you 5 links a month and shows an ad page; TinyURL Free gives you 30 links but no click stats. Prices, limits and which to choose, checked November 2026."
 date: "2026-12-01"
+updated: "2026-12-08"
 author: "Kelvin Amoaba"
 tags: ["bitly", "tinyurl", "comparison", "url shortener", "free plans"]
 published: true
@@ -97,6 +98,16 @@ iShortn Free includes 5 dynamic QR codes. You can change where they point after 
 
 Both free plans include API access: Bitly allows 1,000 requests a month on Free, and TinyURL's help center says free users can use its API. iShortn's API starts on Pro. If you need free API calls, Bitly or TinyURL will suit you better.
 
+## Link safety
+
+A short link hides where it goes, which is why some people won't click one from a stranger. Bitly and TinyURL say very different amounts about how they deal with that.
+
+Bitly says its threat detection scans every new link and QR code when it's created, keeps watching for malicious activity afterwards, and can send visitors to a warning page instead of an unsafe destination. That's Bitly's own description, from its [Bitly vs TinyURL post](https://bitly.com/blog/bitly-vs-tinyurl/). The same post says TinyURL doesn't publicly document a comparable system, and adds that this doesn't make TinyURL unsafe.
+
+iShortn checks every destination when a link is created or edited, against Google Safe Browsing, a blocklist of known-bad domains and its own phishing checks, and refuses links that fail. Live links are re-checked against threat feeds several times a day, and anyone who opens a blocked link sees a notice instead of the page. Our [abuse policy](/docs/abuse) lists the checks.
+
+Whichever service made the link, you can check it before you open it. Paste it into a [URL expander](/url-expander) to see each redirect and the final address without visiting the page. It works with bit.ly, tinyurl.com and most other shorteners.
+
 ## Which one should you choose?
 
 **Choose TinyURL if** you want a short link in five seconds without signing up, or you want a cheap paid plan with your own domain and unlimited click tracking. Pro at $9 a month is the better deal of the two.
@@ -124,6 +135,14 @@ No. TinyURL's pricing table marks tracked clicks, the analytics dashboard and an
 ### Which is cheaper, Bitly or TinyURL?
 
 TinyURL. Its Pro plan is $9 a month billed yearly ($108 a year) with 3 branded domains. Bitly Core is $10 a month, billed yearly only, with no custom domain, and Bitly's first plan with a custom domain is Growth at $29 a month billed yearly or $35 billed monthly. iShortn Pro is $8 a month with 3 custom domains.
+
+### Are Bitly and TinyURL links safe?
+
+Both services are legitimate, but anyone can make a short link to a harmful page on either. Bitly says it scans new links and keeps monitoring them. Its comparison post says TinyURL doesn't publicly document a similar system. To check a link before you open it, paste it into a [URL expander](/url-expander), which shows the final address without loading the page.
+
+### Can you use a custom domain on Bitly or TinyURL for free?
+
+No. Bitly's custom domains start on Growth, at $29 a month billed yearly. TinyURL's branded domains start on Pro, at $9 a month billed yearly, with 3 included. iShortn's free plan doesn't include one either. Custom domains start on Pro at $8 a month, also with 3 included.
 
 ### Do Bitly and TinyURL links expire?
 

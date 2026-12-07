@@ -86,7 +86,7 @@ Compared with Short.io, the main difference is how links are counted. Pro gives 
 
 ## 4. TinyURL: two years of history for $9
 
-[TinyURL](https://tinyurl.com/app/pricing) Pro is $9 a month billed yearly ($108 a year) for 125 links a month, unlimited tracked clicks, 3 branded domains and 2 years of analytics history. Free gives 30 links a month that never expire, with no click stats and no editing. Our [TinyURL alternatives](/blog/tinyurl-alternatives) guide covers it in detail.
+[TinyURL](https://tinyurl.com/app/pricing) Pro is $9 a month billed yearly ($108 a year) for 125 links a month, unlimited tracked clicks, 3 branded domains and 2 years of analytics history. Free gives 30 links a month that never expire, with no click stats and no editing. Our [TinyURL alternatives](/blog/tinyurl-alternatives) guide covers it in detail. For TinyURL against Bitly specifically, see [Bitly vs TinyURL](/blog/bitly-vs-tinyurl).
 
 ## 5. Dub: a free plan with 3 domains
 

@@ -56,7 +56,7 @@ Free links use our `ishortn.ink` short domain. Every QR code uses one of your 30
 
 **When you need more:** [Pro](/pricing) is $8 a month, or $80 a year, with 1,000 links and 10,000 tracked clicks a month, a full year of detailed analytics, 3 custom domains, branded QR codes, password-protected links and the REST API. Compared with TinyURL Pro at $9 a month billed annually for 125 links, it costs a little less and includes eight times as many links. Ultra is $15 a month for unlimited links and domains, plus team workspaces.
 
-**Where iShortn falls short:** free analytics only goes back 7 days, there's no custom domain on Free, and the API needs Pro. See the full [TinyURL vs iShortn comparison](/compare/tinyurl).
+**Where iShortn falls short:** free analytics only goes back 7 days, there's no custom domain on Free, and the API needs Pro. See the full [TinyURL vs iShortn comparison](/compare/tinyurl), or [Bitly vs TinyURL](/blog/bitly-vs-tinyurl) if you're choosing between those two.
 
 ## 2. Short.io: the most free clicks and a free custom domain
 
