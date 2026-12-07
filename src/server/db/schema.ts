@@ -177,8 +177,8 @@ export const user = mysqlTable(
     droppedEventCount: int("droppedEventCount").default(0),
     eventTrackingPausedAt: timestamp("eventTrackingPausedAt"),
     lastViewedChangelogSlug: varchar("lastViewedChangelogSlug", { length: 100 }),
-    // Milestone, usage-alert, domain-reminder, broken-destination, first-link nudge, upgrade nudge
-    // and weekly summary emails. Account, billing and team emails ignore it.
+    // Milestone, usage-alert, domain-reminder, broken-destination, first-link nudge, upgrade nudge,
+    // domain setup and weekly summary emails. Account, billing and team emails ignore it.
     productEmailsEnabled: boolean("productEmailsEnabled").notNull().default(true),
     // Weekly click summary (see src/server/lib/weekly-summary.ts); sent only while
     // productEmailsEnabled is also on.
@@ -215,6 +215,9 @@ export const user = mysqlTable(
     // active Free account went out, and the angle it led with, so an account never gets a second.
     upgradeNudgeSentAt: timestamp("upgradeNudgeSentAt"),
     upgradeNudgeReason: varchar("upgradeNudgeReason", { length: 32 }),
+    // Custom-domain setup email (see src/server/lib/pro-domain-setup.ts): when the one email to a
+    // paying account that hadn't added a domain went out, so an account never gets a second.
+    domainSetupNudgeSentAt: timestamp("domainSetupNudgeSentAt"),
     // Restriction: can sign in and pay, but can't create or edit links, domains, bio pages or QR codes
     restrictedAt: timestamp("restrictedAt"),
     restrictedReason: varchar("restrictedReason", { length: 255 }),

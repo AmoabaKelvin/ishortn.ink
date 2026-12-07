@@ -15,7 +15,10 @@ type Env = CloudflareEnv & { CRON_SECRET: string; IP_HASH_SECRET?: string };
 // Next.js routes it runs. Hourly jobs share a slot rather than adding cron
 // expressions. The routes authenticate with the CRON_SECRET bearer token.
 const CRON_ROUTES = new Map([
-  ["0 9 * * *", ["/api/cron/domain-dns-check", "/api/cron/domain-reminders"]],
+  [
+    "0 9 * * *",
+    ["/api/cron/domain-dns-check", "/api/cron/domain-reminders", "/api/cron/pro-domain-setup"],
+  ],
   ["0 0 * * *", ["/api/cron/cleanup-teams"]],
   ["0 2 * * SUN", ["/api/cron/cleanup-analytics"]],
   ["0 4 * * *", ["/api/cron/cleanup-expired"]],
