@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import { isPlatformRequest } from "@/components/link-status/branding";
 import { LinkStatusPage } from "@/components/link-status/link-status-page";
 import { linkStatusMetadata } from "@/components/link-status/metadata";
-import { getBlockedLinkMessage } from "@/components/link-status/utils";
+import { getBlockedLinkStatus } from "@/components/link-status/utils";
 import { getRequestGeo } from "@/lib/platform";
 import { getLinkGeoRules, getRuleDevice, matchLinkRules } from "@/middlewares/resolve-link";
 import { db } from "@/server/db";
@@ -33,14 +33,15 @@ export default async function BlockedPage({ params, searchParams }: BlockedPageP
   if (!linkRecord) notFound();
 
   if (linkRecord.blocked) {
+    const { description, campaign } = getBlockedLinkStatus(linkRecord.blockedReason);
     return (
       <LinkStatusPage
         icon={<IconBan size={24} stroke={1.5} />}
         branded={await isPlatformRequest()}
         tone="red"
         title="Link unavailable"
-        description={getBlockedLinkMessage(linkRecord.blockedReason)}
-        campaign="blocked"
+        description={description}
+        campaign={campaign}
       />
     );
   }

@@ -6,7 +6,7 @@ import {
   INACTIVE_LINK_MESSAGE,
   UNSAFE_LINK_MESSAGE,
   getBlockedLinkMessage,
-  getSignupPageUrl,
+  getBlockedLinkStatus,
   getSignupUrl,
   isPlatformHost,
 } from "./utils";
@@ -35,6 +35,23 @@ describe("getBlockedLinkMessage", () => {
       null,
     ]) {
       expect(getBlockedLinkMessage(reason)).toBe(INACTIVE_LINK_MESSAGE);
+    }
+  });
+});
+
+describe("getBlockedLinkStatus", () => {
+  it("drops the sign-up prompt from unsafe-link pages", () => {
+    expect(getBlockedLinkStatus("phishing-rescan: safe-browsing")).toEqual({
+      description: UNSAFE_LINK_MESSAGE,
+    });
+  });
+
+  it("keeps the homepage prompt on inactive-link pages", () => {
+    for (const reason of ["Owner account banned", DELETION_CASCADE_REASON, null]) {
+      expect(getBlockedLinkStatus(reason)).toEqual({
+        description: INACTIVE_LINK_MESSAGE,
+        campaign: "blocked",
+      });
     }
   });
 });
@@ -69,17 +86,6 @@ describe("getSignupUrl", () => {
     );
     expect(getSignupUrl("expired")).toBe(
       "https://ishortn.ink/?utm_source=short_link&utm_medium=referral&utm_campaign=expired",
-    );
-  });
-});
-
-describe("getSignupPageUrl", () => {
-  it("tags the sign-up page link with the campaign", () => {
-    expect(getSignupPageUrl("blocked")).toBe(
-      "https://ishortn.ink/auth/sign-up?utm_source=short_link&utm_medium=referral&utm_campaign=blocked",
-    );
-    expect(getSignupPageUrl("not_found")).toBe(
-      "https://ishortn.ink/auth/sign-up?utm_source=short_link&utm_medium=referral&utm_campaign=not_found",
     );
   });
 });

@@ -28,7 +28,8 @@ type LinkStatusPageProps = {
   title: string;
   description: string;
   details?: { label: string; value: string };
-  // Homepage link shown on platform domains; omitted on custom domains.
+  // Homepage link shown on platform domains; omitted on custom domains and
+  // unsafe-link pages.
   campaign?: MarketingCampaign;
   // Server-known branding (from the request host). Left unset where reading
   // headers would make the route dynamic (the root not-found boundary).
@@ -37,7 +38,7 @@ type LinkStatusPageProps = {
 
 /**
  * Visitor-facing page for a short link that can't be followed. Platform
- * domains get iShortn branding and a tagged sign-up link; a customer's own
+ * domains get iShortn branding and a tagged homepage link; a customer's own
  * domain gets a neutral page with no iShortn marketing.
  */
 export function LinkStatusPage({
