@@ -3,7 +3,7 @@
 import { IconDownload, IconQrcode } from "@tabler/icons-react";
 import { Link } from "next-view-transitions";
 import { QRCodeCanvas, QRCodeSVG } from "qrcode.react";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { toSvgFile } from "@/app/(landing)/qr-code-generator/utils";
 import { Button } from "@/components/ui/button";
@@ -20,12 +20,28 @@ const subscribeNever = () => () => {};
 const readOrigin = () => window.location.origin;
 const readOriginOnServer = () => "https://ishortn.ink";
 
-export function PageQrDialog({ slug }: { slug: string }) {
-  const [open, setOpen] = useState(false);
+// `defaultOpen` comes from `?qr=1`, set when a page is created from a multi-link QR draft.
+export function PageQrDialog({
+  slug,
+  defaultOpen = false,
+}: {
+  slug: string;
+  defaultOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
   const ref = useRef<HTMLDivElement>(null);
   const svgRef = useRef<HTMLDivElement>(null);
   const origin = useSyncExternalStore(subscribeNever, readOrigin, readOriginOnServer);
   const url = `${origin}/p/${slug}`;
+
+  useEffect(() => {
+    if (!defaultOpen) return;
+    // Drop `?qr=1` so a refresh doesn't reopen the dialog. history.replaceState (which the app
+    // router follows) rather than router.replace, which would render the dynamic page again.
+    const current = new URL(window.location.href);
+    current.searchParams.delete("qr");
+    window.history.replaceState(window.history.state, "", current);
+  }, [defaultOpen]);
 
   function save(href: string, fileName: string) {
     const a = document.createElement("a");
