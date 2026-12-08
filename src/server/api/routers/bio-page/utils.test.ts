@@ -20,7 +20,16 @@ type TransactionClient = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 describe("reserved bio slugs", () => {
   test("excludes the /p route prefix and core app routes", () => {
-    for (const slug of ["p", "api", "trpc", "dashboard", "auth", "admin", "abuse"]) {
+    for (const slug of [
+      "p",
+      "api",
+      "trpc",
+      "dashboard",
+      "auth",
+      "admin",
+      "abuse",
+      "google-drive-link-shortener",
+    ]) {
       expect(RESERVED_BIO_SLUGS.has(slug)).toBe(true);
     }
   });

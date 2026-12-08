@@ -8,7 +8,7 @@ tags: ["qr code", "teachers", "education", "schools", "guide"]
 published: true
 ---
 
-A QR code saves a class of thirty from typing a forty-character Google Drive link, and nobody spends ten minutes fixing typos. That's most of the appeal. The rest comes from what you put behind the code: an answer key, a read-aloud recording, a station task, a form for parents.
+A QR code saves a class of thirty from typing a forty-character Google Drive link, and nobody spends ten minutes fixing typos. That's most of the appeal. The rest comes from what you put behind the code: an answer key, a read-aloud recording, a station task, a form for parents. To get a short link you can write on the board instead, paste the share link into our [Google Drive link shortener](/google-drive-link-shortener).
 
 This guide covers the classroom uses that work, which kind of code each one needs, how to make a whole set in one go, and the printing and school-network problems that catch teachers out.
 

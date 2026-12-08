@@ -173,6 +173,13 @@ export const pageCards = {
     visual: "links",
     visualLabel: "isht.app/new-drop · 142 clicks",
   }),
+  googleDriveLinkShortener: card({
+    eyebrow: "Google Drive link shortener",
+    title: "A short link for any Drive file",
+    subtitle: "Swap the file. Keep the link.",
+    visual: "links",
+    visualLabel: "isht.app/term-reading-list · 64 clicks",
+  }),
   extension: card({
     eyebrow: "Browser extension",
     title: "iShortn for Chrome",

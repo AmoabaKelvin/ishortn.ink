@@ -239,6 +239,7 @@ describe("reserved app route aliases", () => {
       "google-review-qr-code",
       "instagram-link-shortener",
       "tiktok-link-shortener",
+      "google-drive-link-shortener",
       "qr-code-generator",
       "whatsapp-link-generator",
       "gerador-de-link-whatsapp",
