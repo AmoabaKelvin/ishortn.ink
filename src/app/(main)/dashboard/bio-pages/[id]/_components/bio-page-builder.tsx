@@ -146,11 +146,13 @@ export function BioPageBuilder({
   initialData,
   plan,
   initialTab = "content",
+  openQr = false,
 }: {
   pageId: number;
   initialData: BioPageData;
   plan: Plan;
   initialTab?: "content" | "design" | "analytics";
+  openQr?: boolean;
 }) {
   const utils = api.useUtils();
   const router = useRouter();
@@ -325,7 +327,7 @@ export function BioPageBuilder({
         </div>
 
         <div className="flex items-center gap-3">
-          <PageQrDialog slug={page.slug} />
+          <PageQrDialog slug={page.slug} defaultOpen={openQr} />
           {page.isPublished && (
             <a
               href={`/p/${page.slug}`}

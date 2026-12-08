@@ -17,7 +17,8 @@ type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-// `?tab=analytics` deep-links to a tab; anything else opens the editor.
+// `?tab=analytics` deep-links to a tab; anything else opens the editor. `?qr=1` opens the page's QR
+// code once (set after creating a page from a multi-link QR draft).
 const tabSchema = z.enum(["content", "design", "analytics"]).catch("content");
 
 export default async function BioPageBuilderPage(props: Props) {
@@ -40,6 +41,7 @@ export default async function BioPageBuilderPage(props: Props) {
       initialData={page}
       plan={sub.plan}
       initialTab={tabSchema.parse(searchParams.tab)}
+      openQr={searchParams.qr === "1"}
     />
   );
 }

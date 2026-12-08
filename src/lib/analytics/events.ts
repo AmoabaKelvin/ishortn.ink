@@ -50,6 +50,9 @@ export const POSTHOG_EVENTS = {
   BIO_IMPORT_STARTED: "bio_import_started",
   BIO_IMPORT_COMPLETED: "bio_import_completed",
   BIO_IMPORT_FAILED: "bio_import_failed",
+  // A bio page was created; `source` (multi_link_draft, linktree, manual) and `link_count` (blocks
+  // added). Counts only, never labels or URLs.
+  BIO_PAGE_CREATED: "bio_page_created",
 
   // Folder events
   FOLDER_CREATED: "folder_created",
