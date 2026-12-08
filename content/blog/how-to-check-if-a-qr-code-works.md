@@ -49,7 +49,7 @@ Your office computer is a bad test. You're logged in to everything, you're on th
 
 Open the link on your phone with Wi-Fi turned off, in a private or incognito tab. Common failures this catches:
 
-- a Google Drive or SharePoint file that is still set to "only people in my organisation"
+- a Google Drive or SharePoint file that is still set to "only people in my organisation" (our [Google Drive link shortener](/google-drive-link-shortener) page shows which sharing setting to pick)
 - a form that has been closed to new responses
 - a staging or preview address that only works inside your network
 - a page that loads but is slow or unreadable on a phone

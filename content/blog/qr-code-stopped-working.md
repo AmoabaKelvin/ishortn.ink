@@ -42,7 +42,7 @@ It's a business model, not a scam, but it's easy to miss when you sign up to mak
 
 ## Cause 2: The destination page moved or was deleted
 
-This is the most common way for a static code to "stop working". Someone redesigns the website, the menu moves from `/menu` to `/food`, a Google Drive file gets deleted, or a PDF is replaced under a new link. The QR code still scans perfectly, and it opens a 404 page. To see where a dynamic code's short link points right now, paste it into the [URL expander](/url-expander).
+This is the most common way for a static code to "stop working". Someone redesigns the website, the menu moves from `/menu` to `/food`, a Google Drive file gets deleted, or a PDF is replaced under a new link. The QR code still scans perfectly, and it opens a 404 page. To see where a dynamic code's short link points right now, paste it into the [URL expander](/url-expander). For Drive files, the [Google Drive link shortener](/google-drive-link-shortener) gives you a short link you can point at the new file when the old one is replaced.
 
 **How to fix it:**
 
