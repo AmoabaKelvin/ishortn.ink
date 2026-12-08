@@ -125,6 +125,7 @@ describe("card copy", () => {
     googleReviewQrCode: "google-review-qr-code/page.tsx",
     instagramLinkShortener: "instagram-link-shortener/page.tsx",
     tiktokLinkShortener: "tiktok-link-shortener/page.tsx",
+    googleDriveLinkShortener: "google-drive-link-shortener/page.tsx",
     extension: "extension/page.tsx",
     whatsappLinkGenerator: "whatsapp-link-generator/page.tsx",
     whatsappLinkGeneratorPtBr: "gerador-de-link-whatsapp/page.tsx",
@@ -147,6 +148,7 @@ describe("card copy", () => {
     "qrLogo",
     "instagramLinkShortener",
     "tiktokLinkShortener",
+    "googleDriveLinkShortener",
     "googleReviewQrCode",
   ];
 
@@ -183,6 +185,14 @@ describe("card copy", () => {
     expect(card.title).toBe("One link in your TikTok bio, tracked");
     expect(card.subtitle).toBe("Clicks by country, device and app.");
     expect(landing(sources.tiktokLinkShortener)).toContain(`>${card.eyebrow}<`);
+  });
+
+  it("gives the Google Drive link shortener its own card copy", () => {
+    const card = pageCards.googleDriveLinkShortener;
+    expect(card.title).toBe("A short link for any Drive file");
+    expect(card.subtitle).toBe("Swap the file. Keep the link.");
+    expect(card.visualLabel).toBe("isht.app/term-reading-list · 64 clicks");
+    expect(landing(sources.googleDriveLinkShortener)).toContain(`>${card.eyebrow}<`);
   });
 
   it("gives the Google review QR code page its own card copy", () => {

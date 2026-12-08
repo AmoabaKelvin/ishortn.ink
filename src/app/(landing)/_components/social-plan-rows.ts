@@ -1,15 +1,6 @@
 import { PLAN_CAPS } from "@/lib/billing/plans";
-import { formatUsd } from "@/lib/billing/pricing";
-import { PLAN_PRICES_USD } from "@/lib/constants/plan-pricing";
 
-const count = (value: number | undefined) =>
-  value === undefined ? "Unlimited" : value.toLocaleString("en-US");
-const price = (plan: keyof typeof PLAN_PRICES_USD) =>
-  plan === "free" ? "$0" : `$${formatUsd(PLAN_PRICES_USD[plan])} a month`;
-const dateRange = (days: number | undefined) =>
-  days === undefined ? "All ranges" : `Last ${days} days`;
-const optionalCount = (value: number | undefined, none: string) =>
-  value === 0 ? none : count(value);
+import { count, dateRange, optionalCount, price } from "./plan-row-values";
 
 const { free, pro, ultra } = PLAN_CAPS;
 

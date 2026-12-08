@@ -79,6 +79,7 @@ export function buildLlmsTxt({
 - [Free Google review QR code: turn your review link into a QR code and printable sign, and count scans](${SITE}/google-review-qr-code)
 - [Free Instagram link shortener: tracked short links for an Instagram bio, Story link stickers and DMs](${SITE}/instagram-link-shortener)
 - [Free TikTok link shortener: a tracked short link for your TikTok bio and the TikToks you share](${SITE}/tiktok-link-shortener)
+- [Free Google Drive link shortener: a short, tracked link for a Drive file, folder, Doc, Sheet or Slides deck](${SITE}/google-drive-link-shortener)
 - [Chrome extension](${SITE}/extension)
 - [Documentation](${SITE}/docs)
 - [Plans and limits](${SITE}/docs/plans)

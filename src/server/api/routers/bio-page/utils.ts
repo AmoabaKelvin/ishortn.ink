@@ -49,6 +49,7 @@ export const RESERVED_BIO_SLUGS = new Set([
   "google-review-qr-code",
   "instagram-link-shortener",
   "tiktok-link-shortener",
+  "google-drive-link-shortener",
   "whatsapp-link-generator",
   "gerador-de-link-whatsapp",
   "admin",

@@ -23,6 +23,7 @@ const columns: { title: string; links: { label: string; href: string; lang?: str
       { label: "Google review QR code", href: "/google-review-qr-code" },
       { label: "Instagram link shortener", href: "/instagram-link-shortener" },
       { label: "TikTok link shortener", href: "/tiktok-link-shortener" },
+      { label: "Google Drive link shortener", href: "/google-drive-link-shortener" },
       { label: "Chrome extension", href: "/extension" },
       { label: "WhatsApp link generator", href: "/whatsapp-link-generator" },
       {

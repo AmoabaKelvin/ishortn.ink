@@ -42,7 +42,7 @@ On a work or school Google account, your administrator may block sharing outside
 
 **For a file that will never change.** Paste the Drive link into our free [QR code generator](/qr-code-generator) and download PNG for screens or SVG for print. No account needed. It's a static code: the link is stored in the pattern, it never expires, and nothing sits between the scan and your file.
 
-**For a file you'll update, or if you want scan counts.** Use a dynamic code. It stores a short link, and the short link points at your file. You can change where it points after printing, and every scan is counted. More on that below.
+**For a file you'll update, or if you want scan counts.** Use a dynamic code. It stores a short link, and the short link points at your file. You can change where it points after printing, and every scan is counted. More on that below. If you only need a short link to type or read out, the [Google Drive link shortener](/google-drive-link-shortener) makes one from the same share link.
 
 Either way, print the code at least 2 to 3 cm wide for something read at arm's length, and bigger for a poster across a room. Our guide on [how to check if a QR code works](/blog/how-to-check-if-a-qr-code-works) covers size and testing.
 
