@@ -14,6 +14,12 @@
   color-scheme: light;
 }
 
+/* Launch strip (launch-strip.tsx): server-rendered on every marketing page, shown only once its
+   inline script marks <html> before first paint, so it never shifts the page. */
+html:not([data-launch-strip]) .launch-strip {
+  display: none;
+}
+
 [data-theme="site"] ::selection {
   background: #171717;
   color: #fff;
