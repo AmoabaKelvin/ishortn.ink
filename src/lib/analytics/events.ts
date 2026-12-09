@@ -60,6 +60,9 @@ export const POSTHOG_EVENTS = {
   // Subscription events
   SUBSCRIPTION_UPGRADED: "subscription_upgraded",
   SUBSCRIPTION_DOWNGRADED: "subscription_downgraded",
+  // The hosted checkout URL arrived and the page is leaving for it; `checkout_redirect_ms` is the
+  // time since the checkout request started, with `plan`, `interval`, `source` and `retried`.
+  CHECKOUT_REDIRECTED: "checkout_redirected",
   // Pause offered in the cancel flow (downgrade-feedback-modal.tsx)
   CANCEL_OFFER_SHOWN: "cancel_offer_shown",
   SUBSCRIPTION_PAUSED: "subscription_paused",

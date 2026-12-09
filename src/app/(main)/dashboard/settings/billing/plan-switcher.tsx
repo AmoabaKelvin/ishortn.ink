@@ -7,16 +7,22 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { POSTHOG_EVENTS, trackEvent } from "@/lib/analytics/events";
+import { PLAN_NAMES } from "@/lib/billing/entitlements";
 import { STALE_BILLING_MESSAGE } from "@/lib/billing/plan-change-copy";
 import { scheduledPause } from "@/lib/billing/plans";
 import {
   planPriceDisplay,
+  planPriceShort,
   resolveBillingInterval,
   subscribedPriceDisplay,
 } from "@/lib/billing/pricing";
 import { cn } from "@/lib/utils";
 import { api } from "@/trpc/react";
 
+import {
+  CheckoutHandoffPanel,
+  useCheckoutHandoff,
+} from "../../pricing/_components/checkout-handoff";
 import { DowngradeFeedbackModal } from "../../pricing/_components/downgrade-feedback-modal";
 import { PlanChangeConfirmDialog } from "../../pricing/_components/plan-change-confirm-dialog";
 
@@ -81,10 +87,16 @@ export function PlanSwitcher({
     kind: "switch" | "upgrade";
   } | null>(null);
 
+  const checkout = useCheckoutHandoff();
+
   const createCheckoutOrUpdate = api.lemonsqueezy.createCheckoutOrUpdate.useMutation({
-    onSuccess: (data) => {
+    onSuccess: (data, variables) => {
       if (data.status === "redirect") {
-        window.location.assign(data.url);
+        checkout.redirect(data.url, {
+          plan: variables.plan,
+          interval: variables.interval,
+          source: variables.source,
+        });
         return;
       }
       if (data.status === "updated") {
@@ -100,6 +112,7 @@ export function PlanSwitcher({
     },
     onError: (error, variables) => {
       setLoadingPlan(null);
+      checkout.reset();
       if (error.message === STALE_BILLING_MESSAGE) {
         // The subscription changed under this screen (e.g. the checkout webhook landed): reload
         // the billing state and ask for confirmation instead of charging it straight away.
@@ -126,6 +139,8 @@ export function PlanSwitcher({
   }, []);
 
   const runUpgrade = (plan: Exclude<Plan, "free">) => {
+    const label = `${PLAN_NAMES[plan]} · ${planPriceShort(plan, interval, promo)}`;
+    if (subscriptionMode === "checkout" && !checkout.begin(label)) return;
     setLoadingPlan(plan);
     createCheckoutOrUpdate.mutate({
       plan,
@@ -200,7 +215,26 @@ export function PlanSwitcher({
         </p>
       )}
 
-      <div className="mt-3 divide-y divide-neutral-100 dark:divide-border/50 overflow-hidden rounded-lg border border-neutral-200 dark:border-border">
+      {checkout.handoff && (
+        <CheckoutHandoffPanel
+          handoff={checkout.handoff}
+          slow={checkout.slow}
+          onRetry={() => {
+            const variables = createCheckoutOrUpdate.variables;
+            if (!variables) return;
+            checkout.retry();
+            createCheckoutOrUpdate.mutate(variables);
+          }}
+          className="mt-3 rounded-lg py-10"
+        />
+      )}
+
+      <div
+        className={cn(
+          "mt-3 divide-y divide-neutral-100 dark:divide-border/50 overflow-hidden rounded-lg border border-neutral-200 dark:border-border",
+          checkout.handoff && "hidden",
+        )}
+      >
         {PLANS.map((plan) => {
           const isCurrentTier = plan.id === currentPlan;
           const matchesCurrent =
