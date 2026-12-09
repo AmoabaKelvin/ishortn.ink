@@ -39,6 +39,18 @@ describe("email links", () => {
     );
   });
 
+  test("event usage checkout links open the Pro monthly checkout under each email's source", () => {
+    expect(EMAIL_LINKS.eventUsage.proCheckout[90].path).toBe(
+      "/dashboard/pricing?plan=pro&interval=monthly&source=events_email_90",
+    );
+    expect(EMAIL_LINKS.eventUsage.proCheckout[100].path).toBe(
+      "/dashboard/pricing?plan=pro&interval=monthly&source=events_email_100",
+    );
+    expect(EMAIL_LINKS.pausedReminder.checkout.path).toBe(
+      "/dashboard/pricing?plan=pro&interval=monthly&source=events_email_paused_reminder",
+    );
+  });
+
   test("weekly summary upgrade links open the analytics upgrade card under the email's source", () => {
     const { upgrade } = EMAIL_LINKS.weeklySummary;
     expect(upgrade.history.path).toBe(

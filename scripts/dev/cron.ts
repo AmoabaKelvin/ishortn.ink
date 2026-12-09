@@ -16,6 +16,7 @@ const CRON_ROUTES = [
   "link-health",
   "phishing-rescan",
   "api-access-sunset",
+  "events-paused-reminder",
   "first-link-nudge",
   "promo-paused-notice",
   "scheduled-reports",

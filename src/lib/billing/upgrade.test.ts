@@ -97,6 +97,21 @@ describe("getUpgradeReason", () => {
     );
   });
 
+  test("tracked-click emails explain the checkout they lead to", () => {
+    expect(getUpgradeReason("events_email_100", "pro")).toBe(
+      "Recording every click again is on Pro",
+    );
+    expect(getUpgradeReason("events_email_paused_reminder", "pro")).toBe(
+      "Recording every click again is on Pro",
+    );
+    expect(getUpgradeReason("events_email_90", "pro")).toBe(
+      "More tracked clicks each month are on Pro",
+    );
+    expect(getUpgradeReason("events_email_80", "ultra")).toBe(
+      "More tracked clicks each month are on Ultra",
+    );
+  });
+
   test("sidebar and analytics prompts get their own lines", () => {
     for (const source of [
       "sidebar_hidden_clicks",

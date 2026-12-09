@@ -1,4 +1,7 @@
-import { promoBannerState } from "@/app/(main)/dashboard/_components/promo-banner-state";
+import {
+  canDirectCheckout,
+  promoBannerState,
+} from "@/app/(main)/dashboard/_components/promo-banner-state";
 import { eventsUpgradeTarget } from "@/app/(main)/dashboard/_components/tracking-paused";
 import EventUsageAlertEmail, { eventUsageSubject } from "@/emails/event-usage-alert";
 import { EMAIL_LINKS, emailLinkUrl } from "@/lib/email/links";
@@ -18,6 +21,8 @@ export type SendEventUsageEmailInput = {
   plan: Plan;
   /** Whether upgrading starts a new checkout, the only path a promo discount applies to. */
   subscriptionMode: SubscriptionMode;
+  /** Restricted accounts go through the pricing page, as in the dashboard (canDirectCheckout). */
+  restricted: boolean;
   /** When the monthly counter resets (first event of next month). */
   resetsAt: Date;
 };
@@ -51,16 +56,35 @@ export function eventUsagePromo(
   });
 }
 
+/** Whether the account's upgrade is a new checkout, so its emails may open the checkout directly. */
+export function eventUsageDirectCheckout(
+  plan: Plan,
+  subscriptionMode: SubscriptionMode,
+  restricted: boolean,
+): boolean {
+  return canDirectCheckout({
+    subscription: { plan, isTeamWorkspace: false, subscriptionMode },
+    isRestricted: restricted,
+  });
+}
+
 /**
- * The plan that raises the cap and a tracked link to pricing that preselects it, one per alert
- * level, so upgrades can be attributed to each email. Null for Ultra, which has no cap.
+ * The plan that raises the cap and a tracked link for it, one per alert level, so upgrades can be
+ * attributed to each email. At 90% and 100% a new checkout opens the Pro monthly checkout
+ * directly; the 80% email and everyone else get the pricing page with the plan preselected.
+ * Null for Ultra, which has no cap.
  */
-export function eventUsageUpgrade(plan: Plan, threshold: number) {
+export function eventUsageUpgrade(plan: Plan, threshold: number, directCheckout = false) {
   const target = eventsUpgradeTarget(plan);
   if (!target) return null;
+  if (directCheckout && target.plan === "pro" && threshold >= 90) {
+    const links = EMAIL_LINKS.eventUsage.proCheckout;
+    const link = threshold >= 100 ? links[100] : links[90];
+    return { plan: target.plan, label: target.label, url: emailLinkUrl(link), checkout: true };
+  }
   const links = EMAIL_LINKS.eventUsage[target.plan];
   const link = threshold >= 100 ? links[100] : threshold >= 90 ? links[90] : links[80];
-  return { plan: target.plan, label: target.label, url: emailLinkUrl(link) };
+  return { plan: target.plan, label: target.label, url: emailLinkUrl(link), checkout: false };
 }
 
 export async function sendEventUsageEmail({
@@ -71,10 +95,15 @@ export async function sendEventUsageEmail({
   currentCount,
   plan,
   subscriptionMode,
+  restricted,
   resetsAt,
 }: SendEventUsageEmailInput) {
   const promo = eventUsagePromo(plan, subscriptionMode);
-  const upgrade = eventUsageUpgrade(plan, threshold);
+  const upgrade = eventUsageUpgrade(
+    plan,
+    threshold,
+    eventUsageDirectCheckout(plan, subscriptionMode, restricted),
+  );
   if (!upgrade) return;
   const { notificationSettingsUrl, headers } = productNotificationOptions(userId);
   const resetDate = resetsAt.toLocaleDateString("en-US", { month: "long", day: "numeric" });
@@ -98,6 +127,6 @@ export async function sendEventUsageEmail({
       notificationSettingsUrl,
     }),
     headers,
-    context: { threshold, plan, promo: promo?.code ?? null },
+    context: { threshold, plan, promo: promo?.code ?? null, checkout: upgrade.checkout },
   });
 }

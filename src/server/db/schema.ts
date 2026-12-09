@@ -211,6 +211,9 @@ export const user = mysqlTable(
     // Paused-tracking promo notice (see src/server/lib/promo-paused-notice.ts): the promo code
     // whose one notice this account was sent, so it gets at most one per promo.
     promoNoticeSentFor: varchar("promoNoticeSentFor", { length: 32 }),
+    // Paused-tracking reminder (see src/server/lib/events-paused-reminder.ts): when the one
+    // reminder for the month's pause went out, so an account gets at most one per month.
+    pausedReminderSentAt: timestamp("pausedReminderSentAt"),
     // Upgrade nudge (see src/server/lib/upgrade-nudge.ts): when the one email offering Pro to an
     // active Free account went out, and the angle it led with, so an account never gets a second.
     upgradeNudgeSentAt: timestamp("upgradeNudgeSentAt"),
