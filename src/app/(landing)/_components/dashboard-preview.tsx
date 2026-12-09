@@ -86,7 +86,7 @@ export const DashboardPreview = () => (
           align="left"
           eyebrow={<Eyebrow icon={<SiteIcon name="chart-area-line-filled" />}>Analytics</Eyebrow>}
           title="Know who clicked, where, and when"
-          subtitle={`Every short link and QR code gets its own dashboard: clicks over time, country, city, device, browser and referrer, with bots filtered out. Free keeps ${PLAN_CAPS.free.analyticsRangeLimitDays} days of history; Pro and Ultra keep all of it and export clicks to CSV.`}
+          subtitle={`Every short link and QR code gets its own dashboard: clicks over time, country, city, device, browser and referrer, with bots filtered out. Free keeps ${PLAN_CAPS.free.analyticsRangeLimitDays} days of history; Pro keeps a year of detailed history, Ultra keeps all of it, and both export clicks to CSV.`}
           actions={
             <ButtonLink variant="secondary" href="/features">
               See all features

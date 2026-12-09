@@ -3,6 +3,7 @@ import { describe, expect, it } from "bun:test";
 import { FREE_QR_CODE_LIMIT } from "@/lib/billing/entitlements";
 import { PLAN_PRICES_USD } from "@/lib/constants/plan-pricing";
 import { competitors } from "@/lib/seo/competitors";
+import { PRO_RETENTION_DAYS } from "@/server/api/routers/analytics/analytics-cleanup.service";
 
 import { landingPageCopy } from "./landing-page";
 import { linkOwnershipFaq } from "./link-ownership";
@@ -30,6 +31,16 @@ describe("homepage FAQ", () => {
 
   it("includes the link ownership answer shared with the pricing FAQ", () => {
     expect(answerTo(linkOwnershipFaq.question)).toBe(linkOwnershipFaq.answer);
+  });
+
+  // The cleanup job deletes Pro's raw clicks after PRO_RETENTION_DAYS and skips Ultra entirely.
+  it("states the analytics retention the cleanup job enforces", () => {
+    const answer = answerTo("Can I track the performance of my links?");
+    expect(PRO_RETENTION_DAYS).toBe(365);
+    expect(answer).toContain(
+      "Pro keeps detailed click data for 1 year and daily click totals after that, and Ultra keeps detailed click data with no time limit.",
+    );
+    expect(answer).not.toContain("Pro and Ultra keep it without a time limit");
   });
 
   it("makes no overstated safety claims", () => {

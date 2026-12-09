@@ -95,6 +95,12 @@ describe("solution copy", () => {
     }
   });
 
+  // Pro's detailed analytics are pruned after a year (analytics-cleanup.service.ts).
+  it("doesn't promise Pro an unlimited analytics history", () => {
+    expect(allCopy).not.toMatch(/full (?:scan |click )?history/);
+    expect(allCopy).toContain("Pro keeps a year of detailed history");
+  });
+
   it("offers the nonprofit code only on the churches and nonprofits page", () => {
     const churches = solutions["churches-and-nonprofits"];
     expect(churches.discount?.code).toBe("NONPROFIT20");

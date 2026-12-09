@@ -16,7 +16,7 @@ import {
 
 // Retention periods in days
 const FREE_RETENTION_DAYS = 30;
-const PRO_RETENTION_DAYS = 365; // 1 year
+export const PRO_RETENTION_DAYS = 365; // 1 year
 
 interface AnalyticsCleanupResult {
   linkVisitsDeleted: number;

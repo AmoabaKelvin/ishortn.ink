@@ -97,7 +97,7 @@ Links to spam, phishing or malware break iShortn's [terms](/terms), and we block
 
 ### What's the best Bitly alternative for marketers?
 
-It depends on the budget and team size. For small businesses and freelancers, iShortn Pro ($8 a month) gives you 3 custom domains, unlimited click history and campaign UTM defaults. Short.io is the best free option if you need a custom domain right away. For large teams that need SSO, stay with Bitly's Teams plan or compare enterprise options.
+It depends on the budget and team size. For small businesses and freelancers, iShortn Pro ($8 a month) gives you 3 custom domains, a year of detailed click history and campaign UTM defaults. Short.io is the best free option if you need a custom domain right away. For large teams that need SSO, stay with Bitly's Teams plan or compare enterprise options.
 
 ### Can I use a URL shortener for affiliate links?
 
