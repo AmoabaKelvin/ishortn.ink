@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 
 import {
   extractFaqs,
@@ -198,4 +198,26 @@ describe("blog content", () => {
       }
     }
   }, 30_000);
+});
+
+// The cleanup job deletes Pro's detailed clicks after PRO_RETENTION_DAYS (1 year); only Ultra is exempt.
+describe("blog analytics retention claims", () => {
+  const unlimitedHistory =
+    /\bunlimited (?:click |scan )?(?:history|analytics)\b|\b(?:no|without a) time limit\b/i;
+
+  it("never claims Pro keeps click or scan history without a limit", () => {
+    const offending: string[] = [];
+    for (const file of readdirSync("content/blog").filter((f) => f.endsWith(".md"))) {
+      const text = readFileSync(`content/blog/${file}`, "utf8");
+      for (const sentence of text.split(/(?<=[.!?])\s+|\n+/)) {
+        const proAt = sentence.search(/\bPro\b/);
+        if (proAt === -1) continue;
+        // Only the part about Pro: a clause about Ultra later in the sentence may say "all of it".
+        const ultraAt = sentence.indexOf("Ultra", proAt);
+        const aboutPro = sentence.slice(proAt, ultraAt === -1 ? undefined : ultraAt);
+        if (unlimitedHistory.test(aboutPro)) offending.push(`${file}: ${sentence.trim()}`);
+      }
+    }
+    expect(offending).toEqual([]);
+  });
 });
