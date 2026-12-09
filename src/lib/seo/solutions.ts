@@ -118,7 +118,7 @@ export const solutions = {
       },
       {
         title: "A code for each table, location or window",
-        body: `Give each location or placement its own code and compare them. Scans show the day, country, city and device. Free accounts see the last ${freeDays} days, and Pro keeps the full history.`,
+        body: `Give each location or placement its own code and compare them. Scans show the day, country, city and device. Free accounts see the last ${freeDays} days, and Pro keeps a year of detailed history.`,
         icon: IconMapPinFilled,
       },
       {
@@ -165,7 +165,7 @@ export const solutions = {
       {
         plan: "pro",
         title: `Pro, ${proMonthly} a month, or ${usd(PLAN_PRICES_ANNUAL_USD.pro / 12)} a month billed yearly`,
-        body: `Unlimited codes, your own domain and the full scan history. For groups with more than ${freeQrCodes} locations or placements.`,
+        body: `Unlimited codes, your own domain and a year of scan history. For groups with more than ${freeQrCodes} locations or placements.`,
       },
       {
         plan: "ultra",
@@ -199,7 +199,7 @@ export const solutions = {
       },
       {
         question: "Can I see how many people scanned the menu?",
-        answer: `Yes. iShortn counts every scan with the day, country, city and device type. Free shows the last ${freeDays} days. Pro and Ultra keep the full history.`,
+        answer: `Yes. iShortn counts every scan with the day, country, city and device type. Free shows the last ${freeDays} days. Pro keeps a year of detailed history, and Ultra keeps all of it.`,
       },
       {
         question: "Can the code use my restaurant's own domain?",
@@ -271,7 +271,7 @@ export const solutions = {
       },
       {
         title: "A code for each spot",
-        body: `Give the counter, the window, the receipts and the market stall banner their own codes and compare them. Scans show the day, country, city and device. Free accounts see the last ${freeDays} days, and Pro keeps the full history.`,
+        body: `Give the counter, the window, the receipts and the market stall banner their own codes and compare them. Scans show the day, country, city and device. Free accounts see the last ${freeDays} days, and Pro keeps a year of detailed history.`,
         icon: IconMapPinFilled,
       },
       {
@@ -313,7 +313,7 @@ export const solutions = {
       {
         plan: "pro",
         title: `Pro, ${proMonthly} a month, or ${usd(PLAN_PRICES_ANNUAL_USD.pro / 12)} a month billed yearly`,
-        body: `Unlimited codes, ${proDomains} custom domains such as go.yourshop.com, the full scan history and scheduled links for seasonal offers. For shops with more than ${freeQrCodes} placements.`,
+        body: `Unlimited codes, ${proDomains} custom domains such as go.yourshop.com, a year of scan history and scheduled links for seasonal offers. For shops with more than ${freeQrCodes} placements.`,
       },
       {
         plan: "ultra",
@@ -416,7 +416,7 @@ export const solutions = {
     benefits: [
       {
         title: "See which links people tap",
-        body: `Each link block on the page gets its own short link, so every button has its own click count, with the country, city, device and referrer. Free accounts see the last ${freeDays} days, and Pro keeps the full history.`,
+        body: `Each link block on the page gets its own short link, so every button has its own click count, with the country, city, device and referrer. Free accounts see the last ${freeDays} days, and Pro keeps a year of detailed history.`,
         icon: IconChartPieFilled,
       },
       {
@@ -468,7 +468,7 @@ export const solutions = {
       {
         plan: "pro",
         title: `Pro, ${proMonthly} a month, or ${usd(PLAN_PRICES_ANNUAL_USD.pro / 12)} a month billed yearly`,
-        body: `${count(PLAN_CAPS.pro.bioPageLimit)} bio pages with no link block limit, your own domain, custom colours and fonts, no badge and the full click history. Link blocks on Pro count toward its ${count(PLAN_CAPS.pro.linksLimit)} links a month.`,
+        body: `${count(PLAN_CAPS.pro.bioPageLimit)} bio pages with no link block limit, your own domain, custom colours and fonts, no badge and a year of click history. Link blocks on Pro count toward its ${count(PLAN_CAPS.pro.linksLimit)} links a month.`,
       },
       {
         plan: "ultra",
@@ -493,7 +493,7 @@ export const solutions = {
       },
       {
         question: "Can I see which links people click?",
-        answer: `Yes. Each bio page counts views, and each link block counts clicks with the country, device and referrer. Free shows the last ${freeDays} days. Pro and Ultra keep the full history.`,
+        answer: `Yes. Each bio page counts views, and each link block counts clicks with the country, device and referrer. Free shows the last ${freeDays} days. Pro keeps a year of detailed history, and Ultra keeps all of it.`,
       },
       {
         question: "Do bio page links count toward my monthly links?",
@@ -578,7 +578,7 @@ export const solutions = {
       },
       {
         title: "See what people respond to",
-        body: `Each scan records the day, city and device. Give the bulletin and the poster their own codes and compare them. Free shows the last ${freeDays} days, and Pro keeps the full history.`,
+        body: `Each scan records the day, city and device. Give the bulletin and the poster their own codes and compare them. Free shows the last ${freeDays} days, and Pro keeps a year of detailed history.`,
         icon: IconChartPieFilled,
       },
     ],
@@ -610,7 +610,7 @@ export const solutions = {
       {
         plan: "pro",
         title: `Pro, ${proMonthly} a month, or ${usd(PLAN_PRICES_ANNUAL_USD.pro)} a year`,
-        body: "Unlimited codes, your own domain such as give.yourchurch.org, the full scan history, scheduled links and password protection.",
+        body: "Unlimited codes, your own domain such as give.yourchurch.org, a year of scan history, scheduled links and password protection.",
       },
       {
         plan: "ultra",
@@ -718,7 +718,7 @@ export const solutions = {
       },
       {
         title: "Scan numbers for every job",
-        body: "Each scan records the day, country, city, device and referrer, and unique visitors are counted separately. To show a client the results, turn on a read-only stats page for the link and send them the address. They don't need an account, and the page never shows the destination or your workspace. Pro and Ultra keep the full history, and campaign analytics export to CSV.",
+        body: "Each scan records the day, country, city, device and referrer, and unique visitors are counted separately. To show a client the results, turn on a read-only stats page for the link and send them the address. They don't need an account, and the page never shows the destination or your workspace. Pro keeps a year of detailed history, Ultra keeps all of it, and campaign analytics export to CSV.",
         icon: IconReportAnalyticsFilled,
       },
       {
@@ -868,7 +868,7 @@ export const solutions = {
       },
       {
         title: "A code for each poster spot",
-        body: `Give the café window, the noticeboard and the handout flyers their own codes and compare them. Scans show the day, country, city and device. Free accounts see the last ${freeDays} days, and Pro keeps the full history.`,
+        body: `Give the café window, the noticeboard and the handout flyers their own codes and compare them. Scans show the day, country, city and device. Free accounts see the last ${freeDays} days, and Pro keeps a year of detailed history.`,
         icon: IconMapPinFilled,
       },
       {
@@ -915,7 +915,7 @@ export const solutions = {
       {
         plan: "pro",
         title: `Pro, ${proMonthly} a month, or ${usd(PLAN_PRICES_ANNUAL_USD.pro)} a year`,
-        body: "Unlimited codes, scheduled go-live, your own domain such as go.yourevent.com and the full scan history. For clubs and venues that run events all year.",
+        body: "Unlimited codes, scheduled go-live, your own domain such as go.yourevent.com and a year of scan history. For clubs and venues that run events all year.",
       },
       {
         plan: "ultra",
@@ -1012,7 +1012,7 @@ export const solutions = {
       },
       {
         title: "See which signs get scanned",
-        body: `Give each sign, rider and flyer its own code and compare them. Scans show the day, country, city and device. Free accounts see the last ${freeDays} days, and Pro keeps the full history.`,
+        body: `Give each sign, rider and flyer its own code and compare them. Scans show the day, country, city and device. Free accounts see the last ${freeDays} days, and Pro keeps a year of detailed history.`,
         icon: IconMapPinFilled,
       },
       {
@@ -1059,7 +1059,7 @@ export const solutions = {
       {
         plan: "pro",
         title: `Pro, ${proMonthly} a month, or ${usd(PLAN_PRICES_ANNUAL_USD.pro)} a year`,
-        body: `Unlimited codes, ${proDomains} custom domains, the full scan history and scheduled links. For agents with more than ${freeQrCodes} signs and flyers out at once.`,
+        body: `Unlimited codes, ${proDomains} custom domains, a year of scan history and scheduled links. For agents with more than ${freeQrCodes} signs and flyers out at once.`,
       },
       {
         plan: "ultra",
