@@ -180,6 +180,11 @@ export const pageCards = {
     visual: "links",
     visualLabel: "isht.app/term-reading-list · 64 clicks",
   }),
+  teamSetup: card({
+    eyebrow: "Team setup",
+    title: "We'll set up iShortn for your team",
+    subtitle: "Your domain, your links, your QR codes and your team, at the normal plan price.",
+  }),
   extension: card({
     eyebrow: "Browser extension",
     title: "iShortn for Chrome",

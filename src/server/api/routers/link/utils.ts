@@ -3,7 +3,11 @@ import { CsvError, parse } from "csv-parse/sync";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { getBioLinkBlockLimit, getPlanCaps } from "@/lib/billing/plans";
+import {
+  CUSTOM_DOMAIN_IMPORT_ALLOWANCE,
+  getBioLinkBlockLimit,
+  getPlanCaps,
+} from "@/lib/billing/plans";
 import { DEFAULT_PLATFORM_DOMAIN, isPlatformDomain } from "@/lib/constants/domains";
 import { formatReferrerLabel } from "@/lib/core/analytics/referrer";
 import { getStringFromCache, setStringInCache } from "@/lib/core/cache";
@@ -100,13 +104,7 @@ export function intentLandingAction<T extends { url: string | null; createdAt: D
   return newest.url === url && recent ? { action: "existing", link: newest } : { action: "editor" };
 }
 
-/**
- * Lifetime number of CSV-imported links on the workspace's own active custom
- * domain that skip the monthly link limit on capped paid plans. Moving a branded
- * domain from another shortener is migration, not new link creation, and would
- * otherwise take several months of allowance.
- */
-export const CUSTOM_DOMAIN_IMPORT_ALLOWANCE = 5000;
+export { CUSTOM_DOMAIN_IMPORT_ALLOWANCE };
 
 /** What's left of CUSTOM_DOMAIN_IMPORT_ALLOWANCE; 0 on free and on uncapped plans. */
 export function customDomainImportAllowanceLeft(

@@ -80,6 +80,7 @@ export const competitors = {
       },
     ],
     relatedGuides: [
+      { href: "/teams/setup", label: "Want us to move your Bitly links for you? Team setup" },
       { href: "/docs/migrate-from-bitly", label: "Move your links from Bitly, step by step" },
       { href: "/docs/bulk-import", label: "CSV bulk import: file format and limits" },
       { href: "/blog/bitly-free-plan-limits", label: "Bitly free plan limits in 2026" },

@@ -128,6 +128,14 @@ export const PLAN_CAPS: PlanCapsByPlan = {
   },
 };
 
+/**
+ * Lifetime number of CSV-imported links on the workspace's own active custom
+ * domain that skip the monthly link limit on capped paid plans. Moving a branded
+ * domain from another shortener is migration, not new link creation, and would
+ * otherwise take several months of allowance.
+ */
+export const CUSTOM_DOMAIN_IMPORT_ALLOWANCE = 5000;
+
 export type ApiRateLimits = {
   perMinute: number;
   perDay: number;
