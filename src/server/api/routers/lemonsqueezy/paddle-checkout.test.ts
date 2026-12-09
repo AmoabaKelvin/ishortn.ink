@@ -10,6 +10,8 @@ import {
 } from "bun:test";
 
 import { env } from "@/env.mjs";
+import { checkoutSource, readAttribution } from "@/lib/billing/attribution";
+import { planSignupHref } from "@/lib/billing/pricing";
 import { checkoutDiscountCode } from "@/lib/billing/promo";
 import { PaddleApiError } from "@/lib/paddle/client";
 import { buildPaddleConfig } from "@/lib/paddle/config";
@@ -397,6 +399,28 @@ describe("startNewCheckout", () => {
     expect(lemonSqueezyConfigured).toBe(1);
     expect(calls.createTransaction).toHaveLength(0);
     expect(starts).toEqual([expect.objectContaining({ provider: "lemonsqueezy" })]);
+  });
+
+  test("a checkout after a public plan button's sign-up logs the button's source", async () => {
+    const next = new URL(planSignupHref("pro", "monthly"), "https://ishortn.test").searchParams.get(
+      "next",
+    );
+    // What /dashboard/pricing sends for the ?plan= entry it lands on after sign-up.
+    const attribution = readAttribution(new URL(next ?? "", "https://ishortn.test").searchParams);
+    const { client } = stubPaddle({});
+
+    await startNewCheckout(
+      {
+        recordStart,
+        paddleConfig: null,
+        paddleClient: client,
+        createLemonSqueezyCheckout,
+        configureLemonSqueezy,
+      },
+      { ...input("user_public"), source: checkoutSource(attribution, "auto_signup") },
+    );
+
+    expect(starts).toEqual([expect.objectContaining({ source: "pricing_public" })]);
   });
 
   test("a user outside the allowlist stays on Lemon Squeezy", async () => {
