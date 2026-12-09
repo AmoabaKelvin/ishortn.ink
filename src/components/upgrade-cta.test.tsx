@@ -412,9 +412,25 @@ describe("promo offer in upgrade prompts", () => {
       `1,284 older clicks are hidden on Free (last 7 days shown). Upgrade to Pro for $6.40/month for 12 months to see all of them. ${offerLine}`,
     );
 
-    const none = render(<LimitedAnalyticsNotice hiddenClicks={0} source="analytics_overview" />);
-    expect(none.replace(/<[^>]+>/g, "")).toBe(
+    // Nothing to show when the window hides no clicks, except outside the hidden-clicks pages.
+    for (const source of ["analytics_overview", "link_analytics"]) {
+      expect(withPromo(<LimitedAnalyticsNotice hiddenClicks={0} source={source} />)).toBe("");
+    }
+    const qr = render(<LimitedAnalyticsNotice hiddenClicks={0} source="qr_analytics" />);
+    expect(qr.replace(/<[^>]+>/g, "")).toBe(
       "Viewing limited analytics (last 7 days). Upgrade to Pro for full data.",
+    );
+
+    // With the days known, the count leads with them.
+    const span = withPromo(
+      <LimitedAnalyticsNotice
+        hiddenClicks={1284}
+        hiddenClickSpan={{ from: "2025-11-01", to: "2025-11-24" }}
+        source="link_analytics"
+      />,
+    );
+    expect(span.replace(/<[^>]+>/g, "")).toBe(
+      `1,284 clicks from 1–24 Nov 2025 are hidden on Free (last 7 days shown). Upgrade to Pro for $6.40/month for 12 months to see all of them. ${offerLine}`,
     );
   });
 });

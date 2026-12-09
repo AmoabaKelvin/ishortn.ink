@@ -1,3 +1,5 @@
+import { SIDEBAR_DOMAIN_MIN_RECENT_LINKS } from "@/lib/billing/upgrade";
+
 import type { RouterOutputs } from "@/trpc/shared";
 
 export type SidebarUpgradeSignals = NonNullable<RouterOutputs["subscriptions"]["upgradeSignals"]>;
@@ -70,7 +72,7 @@ export function sidebarUpgradeReason({
     };
   }
 
-  if (signals?.workDomain) {
+  if (signals?.workDomain && signals.recentLinks >= SIDEBAR_DOMAIN_MIN_RECENT_LINKS) {
     return { source: "sidebar_domain", label: `Use links.${signals.workDomain}` };
   }
 

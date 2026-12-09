@@ -1,4 +1,5 @@
-import { and, count, eq, isNull } from "drizzle-orm";
+import { subDays } from "date-fns";
+import { and, count, eq, gte, isNull } from "drizzle-orm";
 
 import {
   accountGraceNotice,
@@ -9,6 +10,7 @@ import {
   unpaidRecoveryPlan,
 } from "@/lib/billing/entitlements";
 import { getPlanCaps, getSubscriptionMode } from "@/lib/billing/plans";
+import { SIDEBAR_DOMAIN_MIN_RECENT_LINKS, SIDEBAR_DOMAIN_RECENT_DAYS } from "@/lib/billing/upgrade";
 import { freeAnalyticsWindowStart } from "@/lib/core/analytics";
 import { companyEmailDomain } from "@/lib/email/company-domain";
 import { customDomain, folder, link, user } from "@/server/db/schema";
@@ -22,7 +24,7 @@ import { workspaceFilter } from "@/server/lib/workspace";
 
 import { createTRPCRouter, workspaceProcedure } from "../../trpc";
 import { notRejectedDomain } from "../domains/domains.service";
-import { countClicksBefore } from "../link/link.service";
+import { hiddenClicksBefore } from "../link/link.service";
 import { countWorkspaceQrCodes } from "../qrcode/qrcode-bulk.service";
 import { workEmailDomain } from "./utils";
 
@@ -214,14 +216,15 @@ export const subscriptionsRouter = createTRPCRouter({
   upgradeSignals: workspaceProcedure.query(async ({ ctx }) => {
     if (ctx.workspace.type === "team" || ctx.workspace.plan !== "free") return null;
 
-    const [hiddenClicks, userRecord, domains] = await Promise.all([
-      countClicksBefore(
+    const now = new Date();
+    const [hidden, userRecord, domains, recentLinks] = await Promise.all([
+      hiddenClicksBefore(
         ctx.db,
         ctx.db
           .select({ id: link.id })
           .from(link)
           .where(workspaceFilter(ctx.workspace, link.userId, link.teamId)),
-        freeAnalyticsWindowStart(new Date()),
+        freeAnalyticsWindowStart(now),
       ),
       ctx.db.query.user.findFirst({
         where: eq(user.id, ctx.auth.userId),
@@ -232,10 +235,22 @@ export const subscriptionsRouter = createTRPCRouter({
         .from(customDomain)
         .where(workspaceFilter(ctx.workspace, customDomain.userId, customDomain.teamId))
         .limit(1),
+      ctx.db
+        .select({ id: link.id })
+        .from(link)
+        .where(
+          and(
+            workspaceFilter(ctx.workspace, link.userId, link.teamId),
+            gte(link.createdAt, subDays(now, SIDEBAR_DOMAIN_RECENT_DAYS)),
+          ),
+        )
+        .limit(SIDEBAR_DOMAIN_MIN_RECENT_LINKS),
     ]);
 
     return {
-      hiddenClicks,
+      hiddenClicks: hidden.count,
+      // Links created in the last SIDEBAR_DOMAIN_RECENT_DAYS days, counted up to the threshold.
+      recentLinks: recentLinks.length,
       // Only suggested while the account has no custom domain of its own.
       workDomain: domains.length > 0 ? null : workEmailDomain(userRecord?.email),
     };

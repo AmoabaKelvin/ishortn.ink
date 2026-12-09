@@ -9,13 +9,13 @@ import { bucketKey, freeAnalyticsWindowStart } from "@/lib/core/analytics";
 import { db } from "@/server/db";
 import * as schema from "@/server/db/schema";
 
-import { countClicksBefore } from "./link.service";
+import { hiddenClicksBefore } from "./link.service";
 
 // Runs against a disposable MySQL with the schema pushed (test/setup.ts points
 // the app's db client at it); see CONTRIBUTING.md, "Database tests".
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 
-describe.skipIf(!testDatabaseUrl)("countClicksBefore (MySQL)", () => {
+describe.skipIf(!testDatabaseUrl)("hiddenClicksBefore (MySQL)", () => {
   const USER = "hidden_clicks_test";
   const now = new Date();
   const windowStart = freeAnalyticsWindowStart(now);
@@ -73,11 +73,23 @@ describe.skipIf(!testDatabaseUrl)("countClicksBefore (MySQL)", () => {
   afterAll(cleanup);
 
   test("counts raw and archived clicks before the window for one link", async () => {
-    expect(await countClicksBefore(db, [linkIds[0]!], windowStart)).toBe(2 + 40);
+    expect(await hiddenClicksBefore(db, [linkIds[0]!], windowStart)).toEqual({
+      count: 2 + 40,
+      span: {
+        from: bucketKey(subDays(now, 60)),
+        to: bucketKey(new Date(windowStart.getTime() - 1000)),
+      },
+    });
   });
 
-  test("sums across links", async () => {
-    expect(await countClicksBefore(db, linkIds, windowStart)).toBe(2 + 40 + 1 + 1000);
+  test("sums across links, spanning the oldest archived day to the newest raw click", async () => {
+    expect(await hiddenClicksBefore(db, linkIds, windowStart)).toEqual({
+      count: 2 + 40 + 1 + 1000,
+      span: {
+        from: bucketKey(subDays(now, 90)),
+        to: bucketKey(new Date(windowStart.getTime() - 1000)),
+      },
+    });
   });
 
   test("takes a subquery of link ids", async () => {
@@ -85,11 +97,12 @@ describe.skipIf(!testDatabaseUrl)("countClicksBefore (MySQL)", () => {
       .select({ id: schema.link.id })
       .from(schema.link)
       .where(eq(schema.link.userId, USER));
-    expect(await countClicksBefore(db, userLinks, windowStart)).toBe(2 + 40 + 1 + 1000);
+    expect((await hiddenClicksBefore(db, userLinks, windowStart)).count).toBe(2 + 40 + 1 + 1000);
   });
 
   test("is zero with no older clicks or no links", async () => {
-    expect(await countClicksBefore(db, linkIds, subDays(now, 365))).toBe(0);
-    expect(await countClicksBefore(db, [], windowStart)).toBe(0);
+    const none = { count: 0, span: null };
+    expect(await hiddenClicksBefore(db, linkIds, subDays(now, 365))).toEqual(none);
+    expect(await hiddenClicksBefore(db, [], windowStart)).toEqual(none);
   });
 });

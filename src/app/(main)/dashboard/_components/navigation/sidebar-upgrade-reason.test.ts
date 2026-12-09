@@ -10,7 +10,7 @@ const base = {
   events: { count: 100, limit: 1000 },
   qrCodes: { count: 1, limit: 5 },
   linksAtLimit: false,
-  signals: { hiddenClicks: 0, workDomain: null },
+  signals: { hiddenClicks: 0, workDomain: null, recentLinks: 3 },
 };
 
 describe("sidebarUpgradeReason", () => {
@@ -23,7 +23,7 @@ describe("sidebarUpgradeReason", () => {
         ...base,
         events: { count: 600, limit: 1000 },
         qrCodes: { count: 5, limit: 5 },
-        signals: { hiddenClicks: 40, workDomain: "acme.com" },
+        signals: { hiddenClicks: 40, workDomain: "acme.com", recentLinks: 3 },
       }),
     ).toEqual({ source: "sidebar_visits_cap", label: "600/1,000 tracked clicks used" });
   });
@@ -40,7 +40,7 @@ describe("sidebarUpgradeReason", () => {
       sidebarUpgradeReason({
         ...base,
         qrCodes: { count: 5, limit: 5 },
-        signals: { hiddenClicks, workDomain: "acme.com" },
+        signals: { hiddenClicks, workDomain: "acme.com", recentLinks: 3 },
       });
     expect(reason(1284)).toEqual({
       source: "sidebar_hidden_clicks",
@@ -55,15 +55,20 @@ describe("sidebarUpgradeReason", () => {
       sidebarUpgradeReason({
         ...base,
         qrCodes: { count: 5, limit: 5 },
-        signals: { hiddenClicks: 0, workDomain: "acme.com" },
+        signals: { hiddenClicks: 0, workDomain: "acme.com", recentLinks: 3 },
       }),
     ).toEqual({ source: "sidebar_qr_cap", label: "5/5 QR codes used" });
   });
 
-  test("then a branded domain from a work email", () => {
-    expect(
-      sidebarUpgradeReason({ ...base, signals: { hiddenClicks: 0, workDomain: "acme.com" } }),
-    ).toEqual({ source: "sidebar_domain", label: "Use links.acme.com" });
+  test("then a branded domain from a work email, once 3 links were created in 30 days", () => {
+    const reason = (recentLinks: number) =>
+      sidebarUpgradeReason({
+        ...base,
+        signals: { hiddenClicks: 0, workDomain: "acme.com", recentLinks },
+      });
+    expect(reason(3)).toEqual({ source: "sidebar_domain", label: "Use links.acme.com" });
+    expect(reason(2)).toEqual({ source: "sidebar_free", label: "Upgrade to Pro" });
+    expect(reason(0).source).toBe("sidebar_free");
   });
 
   test("falls back to the generic button, skipping signal reasons until they arrive", () => {
