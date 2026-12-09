@@ -111,6 +111,7 @@ export async function reserveEventUsage(
           currentCount: newCount,
           plan,
           subscriptionMode: getSubscriptionMode(ctx.subscription),
+          restricted: !!ctx.userRecord.restrictedAt,
           email: ctx.userRecord.email,
         }
       : null;

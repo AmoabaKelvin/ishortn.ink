@@ -2,7 +2,7 @@ import { addMonths } from "date-fns";
 
 import { PLAN_PRICES_ANNUAL_USD, PLAN_PRICES_USD } from "@/lib/constants/plan-pricing";
 
-import { withAttribution } from "./attribution";
+import { checkoutSource, withAttribution } from "./attribution";
 import {
   FIRST_YEAR_MONTHS,
   planChangeDiscount,
@@ -243,15 +243,22 @@ export function subscribedPriceDisplay(
   };
 }
 
+/** `source` of checkouts started from a public plan button when the visit carried none. */
+export const PUBLIC_PRICING_SOURCE = "pricing_public";
+
 /**
  * Sign-up link for a paid plan; after sign-up the dashboard pricing page starts its checkout,
- * attributed to the visit's source and UTM tags.
+ * attributed to the visit's source and UTM tags. A visit with neither a source nor a utm_source is
+ * logged under PUBLIC_PRICING_SOURCE rather than the page's generic `auto_signup`.
  */
 export function planSignupHref(
   plan: Exclude<Plan, "free">,
   interval: BillingInterval,
   attribution: Attribution = {},
 ): string {
-  const next = withAttribution(`/dashboard/pricing?plan=${plan}&interval=${interval}`, attribution);
+  const next = withAttribution(`/dashboard/pricing?plan=${plan}&interval=${interval}`, {
+    ...attribution,
+    source: checkoutSource(attribution) ? attribution.source : PUBLIC_PRICING_SOURCE,
+  });
   return `/auth/sign-up?next=${encodeURIComponent(next)}`;
 }

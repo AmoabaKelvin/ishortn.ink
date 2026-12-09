@@ -15,7 +15,7 @@ import { PLAN_NAMES } from "@/lib/billing/entitlements";
 import { STALE_BILLING_MESSAGE } from "@/lib/billing/plan-change-copy";
 import { PLAN_FEATURES } from "@/lib/billing/plan-features";
 import { getPlanCaps } from "@/lib/billing/plans";
-import { planPriceDisplay, resolveBillingInterval } from "@/lib/billing/pricing";
+import { planPriceDisplay, planPriceShort, resolveBillingInterval } from "@/lib/billing/pricing";
 import { promoBannerText } from "@/lib/billing/promo";
 import {
   checkoutReturnSearch,
@@ -28,6 +28,7 @@ import { cn } from "@/lib/utils";
 import { api } from "@/trpc/react";
 
 import { ResumeSubscriptionButton } from "../../settings/billing/resume-subscription-button";
+import { CheckoutHandoffPanel, useCheckoutHandoff } from "./checkout-handoff";
 import { DowngradeFeedbackModal } from "./downgrade-feedback-modal";
 import { PlanChangeConfirmDialog } from "./plan-change-confirm-dialog";
 
@@ -165,6 +166,12 @@ export function PricingCards({
     null,
   );
   const [confirmOpen, setConfirmOpen] = useState(autoUpgrade !== null && autoCheckout === null);
+  const handoffLabel = (plan: PaidPricingPlan, at: BillingInterval) =>
+    `${plan.name} · ${planPriceShort(plan.id, at, promo)}`;
+  // A ?plan= arrival shows the handoff from the first paint, before its request starts.
+  const checkout = useCheckoutHandoff({
+    initialLabel: autoCheckout ? handoffLabel(autoCheckout, interval) : null,
+  });
   const [pendingChange, setPendingChange] = useState<PendingChange | null>(
     autoUpgrade && autoCheckout === null ? { plan: autoUpgrade, kind: "upgrade" } : null,
   );
@@ -173,7 +180,11 @@ export function PricingCards({
     onSuccess: (data, variables) => {
       if (data.status === "redirect") {
         replaceWithCheckoutReturn(variables.plan);
-        window.location.assign(data.url);
+        checkout.redirect(data.url, {
+          plan: variables.plan,
+          interval: variables.interval,
+          source: variables.source,
+        });
       } else if (data.status === "updated") {
         trackEvent(POSTHOG_EVENTS.SUBSCRIPTION_UPGRADED, {
           from_plan: currentPlan,
@@ -186,6 +197,7 @@ export function PricingCards({
     },
     onError: (error, variables) => {
       setLoadingPlan(null);
+      checkout.reset();
       const plan = paidPlans.find((p) => p.id === variables.plan);
       if (error.message === STALE_BILLING_MESSAGE && plan) {
         // The subscription changed under this screen (e.g. the checkout webhook landed): reload
@@ -202,6 +214,10 @@ export function PricingCards({
 
   // With an unpaid subscription the server sends this to the card update unless `newSubscription`.
   const runUpgrade = (plan: PaidPricingPlan, newSubscription?: boolean) => {
+    // New checkouts leave for the hosted page; an unpaid subscription's card update stays in-app.
+    const opensCheckout =
+      subscriptionMode === "checkout" && (!unpaidRecoveryPlan || newSubscription);
+    if (opensCheckout && !checkout.begin(handoffLabel(plan, interval))) return;
     setLoadingPlan(plan.id);
     createCheckoutOrUpdateMutation.mutate({
       plan: plan.id,
@@ -234,10 +250,12 @@ export function PricingCards({
   };
 
   const { mutate: createCheckoutOrUpdate } = createCheckoutOrUpdateMutation;
+  const { begin: beginHandoff } = checkout;
   useEffect(() => {
     if (!autoCheckout || autoCheckoutFired.current) return;
     autoCheckoutFired.current = true;
     replaceWithCheckoutReturn(autoCheckout.id);
+    beginHandoff(handoffLabel(autoCheckout, interval));
     createCheckoutOrUpdate({
       plan: autoCheckout.id,
       interval,
@@ -246,6 +264,25 @@ export function PricingCards({
       utm,
     });
   }, [attribution, autoCheckout, createCheckoutOrUpdate, interval, planMode, utm]);
+
+  if (checkout.handoff) {
+    return (
+      <CheckoutHandoffPanel
+        handoff={checkout.handoff}
+        slow={checkout.slow}
+        onRetry={() => {
+          const variables = createCheckoutOrUpdateMutation.variables;
+          if (!variables) return;
+          checkout.retry();
+          createCheckoutOrUpdate(variables);
+        }}
+        className="mx-auto max-w-md"
+      />
+    );
+  }
+
+  // On phones the cards stack, so the plan an arrival came for goes first and Free goes last.
+  const featuredPlan = highlightPlan ?? autoUpgrade?.id ?? null;
 
   return (
     <div className="space-y-8">
@@ -359,6 +396,8 @@ export function PricingCards({
               key={plan.id}
               className={cn(
                 "relative flex flex-col rounded-2xl border bg-white dark:bg-card p-6 shadow-sm transition-shadow hover:shadow-md",
+                featuredPlan && plan.id === featuredPlan && "order-first sm:order-none",
+                featuredPlan && plan.id === "free" && "order-last sm:order-none",
                 isEmphasized &&
                   !isCurrentPlan &&
                   "border-gray-900 dark:border-border ring-1 ring-gray-900 dark:ring-border",

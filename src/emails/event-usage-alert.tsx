@@ -1,7 +1,9 @@
 import { Text } from "@react-email/components";
 
 import { PLAN_CAPS, type Plan } from "@/lib/billing/plans";
+import { planPriceDisplay, planPriceShort } from "@/lib/billing/pricing";
 import { promoOfferLine, type Promo } from "@/lib/billing/promo";
+import { UPGRADE_PROMPT_INTERVAL, type UpgradePlan } from "@/lib/billing/upgrade";
 import { EMAIL_LINKS, emailLinkUrl } from "@/lib/email/links";
 
 import { EmailButton, EmailLayout, text } from "./_components/layout";
@@ -14,14 +16,28 @@ type EventUsageAlertEmailProps = {
   resetDate: string;
   /** The month's count reaches the limit before the reset at its current pace. */
   onPaceToReachLimit: boolean;
-  /** The next plan up; its tracked-click allowance is read from PLAN_CAPS. */
-  upgrade: { plan: Exclude<Plan, "free">; label: string; url: string };
+  /**
+   * The next plan up; its tracked-click allowance is read from PLAN_CAPS. `checkout` means the
+   * link opens its monthly checkout, so the email quotes that price.
+   */
+  upgrade: { plan: UpgradePlan; label: string; url: string; checkout: boolean };
   /** Running offer, only passed when the upgrade would be a new checkout. */
   promo?: Promo | null;
   notificationSettingsUrl: string;
 };
 
 const PLAN_NAMES = { free: "Free", pro: "Pro", ultra: "Ultra" } satisfies Record<Plan, string>;
+
+/**
+ * The price a direct-checkout email quotes on the interval it checks out on: `full` for the body
+ * ("$8/month", or "$6.40/month for 12 months" in a promo) and `perMonth` for the button ("$8/month").
+ */
+export function checkoutPriceCopy(plan: UpgradePlan, promo: Promo | null | undefined) {
+  return {
+    full: planPriceShort(plan, UPGRADE_PROMPT_INTERVAL, promo ?? null),
+    perMonth: `$${planPriceDisplay(plan, UPGRADE_PROMPT_INTERVAL, promo ?? null).perMonth}/month`,
+  };
+}
 
 export function eventUsageSubject({
   threshold,
@@ -48,10 +64,19 @@ export const EventUsageAlertEmail = (props: EventUsageAlertEmailProps) => {
   const capReached = threshold >= 100;
   const upgradeName = PLAN_NAMES[upgrade.plan];
   const upgradeLimit = PLAN_CAPS[upgrade.plan].eventsLimit;
+  const price = upgrade.checkout ? checkoutPriceCopy(upgrade.plan, promo) : null;
   const upgradeOffer =
     upgradeLimit === undefined
       ? `${upgradeName} has no monthly limit on tracked clicks`
       : `${upgradeName} includes ${upgradeLimit.toLocaleString()} tracked clicks a month`;
+  const pricedOffer = price ? `${upgradeOffer} at ${price.full}` : upgradeOffer;
+  const buttonLabel = price
+    ? capReached
+      ? `Keep tracking every click: ${upgradeName}, ${price.perMonth}`
+      : `${upgrade.label}, ${price.perMonth}`
+    : capReached
+      ? "Track every click"
+      : upgrade.label;
 
   return (
     <EmailLayout
@@ -75,14 +100,12 @@ export const EventUsageAlertEmail = (props: EventUsageAlertEmailProps) => {
 
       <Text style={text}>
         {capReached
-          ? `${upgradeOffer}, and upgrading resumes tracking straight away.`
-          : `${upgradeOffer}.`}
+          ? `${pricedOffer}, and upgrading resumes tracking straight away.`
+          : `${pricedOffer}.`}
         {promo && ` ${promoOfferLine(promo, upgradeName)}`}
       </Text>
 
-      <EmailButton href={upgrade.url}>
-        {capReached ? "Track every click" : upgrade.label}
-      </EmailButton>
+      <EmailButton href={upgrade.url}>{buttonLabel}</EmailButton>
     </EmailLayout>
   );
 };
@@ -97,7 +120,8 @@ EventUsageAlertEmail.PreviewProps = {
   upgrade: {
     plan: "pro",
     label: "Upgrade to Pro",
-    url: emailLinkUrl(EMAIL_LINKS.eventUsage.pro[100]),
+    url: emailLinkUrl(EMAIL_LINKS.eventUsage.proCheckout[100]),
+    checkout: true,
   },
   notificationSettingsUrl: "https://ishortn.ink/dashboard/settings#notifications",
 } satisfies EventUsageAlertEmailProps;

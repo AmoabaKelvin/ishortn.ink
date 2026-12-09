@@ -19,6 +19,7 @@ import {
 
 import type { SidebarUpgradeReason, SidebarUpgradeSignals } from "./sidebar-upgrade-reason";
 import type { Promo } from "@/lib/billing/promo";
+import type { ReactNode } from "react";
 
 export type EventUsage = {
   count: number;
@@ -210,16 +211,89 @@ export function FreeUpgradeButton({ reason, shown, promo }: FreeUpgradeButtonPro
 
 type ReasonInputs = Omit<Parameters<typeof sidebarUpgradeReason>[0], "signals">;
 
-function StreamedUpgradeButton({
+function StreamedReason({
   signals,
   inputs,
-  ...props
-}: Omit<FreeUpgradeButtonProps, "reason"> & {
+  children,
+}: {
   signals: Promise<SidebarUpgradeSignals | null>;
   inputs: ReasonInputs;
+  children: (reason: SidebarUpgradeReason) => ReactNode;
 }) {
-  const reason = sidebarUpgradeReason({ ...inputs, signals: use(signals) });
-  return <FreeUpgradeButton reason={reason} {...props} />;
+  return children(sidebarUpgradeReason({ ...inputs, signals: use(signals) }));
+}
+
+// Free accounts without a loaded cap fall back to the Free plan's monthly link limit.
+const FREE_LINK_LIMIT = 30;
+
+/**
+ * The sidebar CTA's compact copy for the mobile top bar, where the sidebar is behind the menu.
+ * Same reason, source and destination; its impressions and clicks carry `surface: mobile_header`.
+ */
+function MobileUpgradeLink({ reason, shown }: { reason: SidebarUpgradeReason; shown: boolean }) {
+  const offer = useLimitPromptOffer("pro");
+  // The reasons whose sidebar button quotes the price and opens the checkout.
+  const opensCheckout =
+    reason.source === EVENTS_PAUSED_SOURCE ||
+    hiddenClicksPromptsCheckout(reason.source, reason.hiddenClicks ?? 0);
+  const isGeneric = reason.label === "Upgrade to Pro";
+  return (
+    <UpgradeCta
+      requiredPlan="pro"
+      source={reason.source}
+      shown={shown}
+      promo={offer.promo}
+      cta={opensCheckout ? offer.cta : undefined}
+      trackingProperties={{
+        surface: "mobile_header",
+        ...(reason.hiddenClicks && { hidden_clicks: reason.hiddenClicks }),
+        ...(opensCheckout && { price_shown: offer.priceShown }),
+      }}
+      aria-label={isGeneric ? "Upgrade to Pro" : `${reason.label}. Upgrade to Pro`}
+      title={isGeneric ? undefined : reason.label}
+      className="flex h-8 shrink-0 items-center gap-1 rounded-lg bg-blue-600 px-3 text-[12px] font-medium text-white transition-colors hover:bg-blue-700"
+    >
+      Upgrade
+      <IconArrowUpRight size={13} stroke={2} aria-hidden="true" className="shrink-0" />
+    </UpgradeCta>
+  );
+}
+
+export function MobileHeaderUpgrade({
+  monthlyLinkCount,
+  linkLimit,
+  eventUsage,
+  qrCodeUsage,
+  upgradeSignals,
+  shown,
+}: Pick<
+  SidebarStatsProps,
+  "monthlyLinkCount" | "linkLimit" | "eventUsage" | "qrCodeUsage" | "upgradeSignals" | "shown"
+>) {
+  const linksAtLimit = monthlyLinkCount >= (linkLimit ?? FREE_LINK_LIMIT);
+  const inputs: ReasonInputs = { events: eventUsage, qrCodes: qrCodeUsage, linksAtLimit };
+  if (!upgradeSignals) {
+    return (
+      <MobileUpgradeLink
+        reason={sidebarUpgradeReason({ ...inputs, signals: null })}
+        shown={shown}
+      />
+    );
+  }
+  return (
+    <Suspense
+      fallback={
+        <MobileUpgradeLink
+          reason={sidebarUpgradeReason({ linksAtLimit, signals: null })}
+          shown={false}
+        />
+      }
+    >
+      <StreamedReason signals={upgradeSignals} inputs={inputs}>
+        {(reason) => <MobileUpgradeLink reason={reason} shown={shown} />}
+      </StreamedReason>
+    </Suspense>
+  );
 }
 
 type SidebarStatsProps = {
@@ -249,7 +323,7 @@ export function SidebarStats({
   shown,
 }: SidebarStatsProps) {
   const linkCap = linkLimit ?? undefined;
-  const linkLimitValue = linkCap ?? (userHasPaidPlan ? undefined : 30);
+  const linkLimitValue = linkCap ?? (userHasPaidPlan ? undefined : FREE_LINK_LIMIT);
   const percentage =
     linkLimitValue != null ? Math.min((monthlyLinkCount / (linkLimitValue || 1)) * 100, 100) : 0;
   const isNearLimit = linkLimitValue != null ? monthlyLinkCount >= linkLimitValue * 0.83 : false;
@@ -354,12 +428,9 @@ export function SidebarStats({
               />
             }
           >
-            <StreamedUpgradeButton
-              signals={upgradeSignals}
-              inputs={reasonInputs}
-              shown={shown}
-              promo={promo}
-            />
+            <StreamedReason signals={upgradeSignals} inputs={reasonInputs}>
+              {(reason) => <FreeUpgradeButton reason={reason} shown={shown} promo={promo} />}
+            </StreamedReason>
           </Suspense>
         ) : (
           <FreeUpgradeButton

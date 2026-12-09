@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { PLAN_PRICES_ANNUAL_USD, PLAN_PRICES_USD } from "@/lib/constants/plan-pricing";
 
+import { checkoutSource, readAttribution } from "./attribution";
 import {
   formatUsd,
   planChangeDiscountTo,
@@ -131,10 +132,14 @@ describe("planSignupHref", () => {
   test("carries the selected interval through sign-up", () => {
     const annual = new URL(planSignupHref("pro", "annual"), "https://ishortn.ink");
     expect(annual.pathname).toBe("/auth/sign-up");
-    expect(annual.searchParams.get("next")).toBe("/dashboard/pricing?plan=pro&interval=annual");
+    expect(annual.searchParams.get("next")).toBe(
+      "/dashboard/pricing?plan=pro&interval=annual&source=pricing_public",
+    );
 
     const monthly = new URL(planSignupHref("ultra", "monthly"), "https://ishortn.ink");
-    expect(monthly.searchParams.get("next")).toBe("/dashboard/pricing?plan=ultra&interval=monthly");
+    expect(monthly.searchParams.get("next")).toBe(
+      "/dashboard/pricing?plan=ultra&interval=monthly&source=pricing_public",
+    );
   });
 
   test("links with interval=monthly when no interval was picked", () => {
@@ -142,7 +147,24 @@ describe("planSignupHref", () => {
       planSignupHref("pro", resolveBillingInterval(null)),
       "https://ishortn.ink",
     );
-    expect(href.searchParams.get("next")).toBe("/dashboard/pricing?plan=pro&interval=monthly");
+    expect(href.searchParams.get("next")).toBe(
+      "/dashboard/pricing?plan=pro&interval=monthly&source=pricing_public",
+    );
+  });
+
+  test("keeps the visit's own source instead of the public pricing fallback", () => {
+    const href = planSignupHref("pro", "monthly", { source: "compare_bitly" });
+    expect(new URL(href, "https://ishortn.ink").searchParams.get("next")).toBe(
+      "/dashboard/pricing?plan=pro&interval=monthly&source=compare_bitly",
+    );
+  });
+
+  test("logs the checkout after sign-up under the plan button's source, not auto_signup", () => {
+    const next = new URL(planSignupHref("ultra", "annual"), "https://ishortn.ink").searchParams.get(
+      "next",
+    );
+    const attribution = readAttribution(new URL(next ?? "", "https://ishortn.ink").searchParams);
+    expect(checkoutSource(attribution, "auto_signup")).toBe("pricing_public");
   });
 
   test("carries the visit's source and UTM tags to the checkout after sign-up", () => {

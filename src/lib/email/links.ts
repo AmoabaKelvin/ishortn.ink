@@ -1,4 +1,8 @@
-import { weeklySummaryUpgradePath } from "@/lib/billing/upgrade";
+import {
+  buildCheckoutUrl,
+  UPGRADE_PROMPT_INTERVAL,
+  weeklySummaryUpgradePath,
+} from "@/lib/billing/upgrade";
 import { APP_BASE_DOMAIN } from "@/lib/constants/domains";
 
 import type { UpgradePlan } from "@/lib/billing/upgrade";
@@ -49,6 +53,8 @@ const scheduledReport = transactional("scheduled_report");
 
 const pricing = (plan: UpgradePlan, source: string) =>
   `/dashboard/pricing?highlight=${plan}&source=${source}`;
+// The pricing page entry that opens the hosted checkout, for Free accounts starting a new one.
+const proCheckout = (source: string) => buildCheckoutUrl("pro", UPGRADE_PROMPT_INTERVAL, source);
 
 /**
  * Fixed short links for static email calls to action, one per template and button, so clicks are
@@ -114,11 +120,23 @@ export const EMAIL_LINKS = {
       90: eventUsage("pro_90", "e-events-pro-90", pricing("pro", "events_email_90")),
       100: eventUsage("pro_100", "e-events-pro-100", pricing("pro", "events_email_100")),
     },
+    // Sent instead of the pro links at 90% and 100% when the upgrade is a new checkout.
+    proCheckout: {
+      90: eventUsage("pro_90_checkout", "e-events-pro-90-co", proCheckout("events_email_90")),
+      100: eventUsage("pro_100_checkout", "e-events-pro-100-co", proCheckout("events_email_100")),
+    },
     ultra: {
       80: eventUsage("ultra_80", "e-events-ultra-80", pricing("ultra", "events_email_80")),
       90: eventUsage("ultra_90", "e-events-ultra-90", pricing("ultra", "events_email_90")),
       100: eventUsage("ultra_100", "e-events-ultra-100", pricing("ultra", "events_email_100")),
     },
+  },
+  pausedReminder: {
+    checkout: eventUsage(
+      "paused_reminder_checkout",
+      "e-events-reminder",
+      proCheckout("events_email_paused_reminder"),
+    ),
   },
   promoPaused: {
     pro: promoPaused("upgrade_pro", "e-paused-pro", pricing("pro", "events_promo_email")),
@@ -158,7 +176,9 @@ export const ALL_EMAIL_LINKS: readonly EmailLink[] = [
   ...Object.values(EMAIL_LINKS.upgradeNudge),
   ...Object.values(EMAIL_LINKS.proDomainSetup),
   ...Object.values(EMAIL_LINKS.eventUsage.pro),
+  ...Object.values(EMAIL_LINKS.eventUsage.proCheckout),
   ...Object.values(EMAIL_LINKS.eventUsage.ultra),
+  ...Object.values(EMAIL_LINKS.pausedReminder),
   ...Object.values(EMAIL_LINKS.promoPaused),
   ...Object.values(EMAIL_LINKS.planGrace),
   ...Object.values(EMAIL_LINKS.domainReminder),

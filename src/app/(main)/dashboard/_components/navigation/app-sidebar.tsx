@@ -45,7 +45,7 @@ import { cn } from "@/lib/utils";
 
 import { AudienceFeedbackPrompt } from "./audience-feedback-prompt";
 import { FeedbackModal } from "./feedback-modal";
-import { SidebarStats } from "./sidebar-stats";
+import { MobileHeaderUpgrade, SidebarStats } from "./sidebar-stats";
 import { ThemeToggle } from "./theme-toggle";
 import { WorkspaceSwitcher } from "./workspace-switcher";
 
@@ -161,6 +161,8 @@ export function AppSidebar({
   const setIsMobileMenuOpen = (open: boolean) => setMenuOpenPath(open ? pathname : null);
   // Below lg the sidebar stays mounted off-canvas while the menu is closed.
   const isDesktop = useMediaQuery("(min-width: 1024px)");
+  // Not `!isDesktop`: both are false until hydrated, so neither placement counts an impression early.
+  const isBelowDesktop = useMediaQuery("(max-width: 1023px)");
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const { user } = useUser();
@@ -206,6 +208,18 @@ export function AppSidebar({
         <Link href="/dashboard">
           <Wordmark className={sidebarWordmarkClass} />
         </Link>
+        {currentWorkspace.type === "personal" && !userHasPaidPlan && (
+          <div className="ml-auto">
+            <MobileHeaderUpgrade
+              monthlyLinkCount={monthlyLinkCount}
+              linkLimit={linkLimit}
+              eventUsage={eventUsage}
+              qrCodeUsage={qrCodeUsage}
+              upgradeSignals={upgradeSignals}
+              shown={isBelowDesktop}
+            />
+          </div>
+        )}
       </div>
 
       {/* Sidebar */}

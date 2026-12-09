@@ -103,6 +103,7 @@ export default async function LinkAnalyticsPage(props: LinksAnalyticsPageProps) 
     archived,
     automatedClicks,
     hiddenClicks,
+    hiddenClickSpan,
     destinationDown,
     domain,
     range,
@@ -137,6 +138,7 @@ export default async function LinkAnalyticsPage(props: LinksAnalyticsPageProps) 
           {!isProPlan && (
             <LimitedAnalyticsNotice
               hiddenClicks={hiddenClicks}
+              hiddenClickSpan={hiddenClickSpan}
               source="link_analytics"
               className="mt-1"
             />
