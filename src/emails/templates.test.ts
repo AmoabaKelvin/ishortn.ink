@@ -22,6 +22,7 @@ import {
 import { EmailLayout, EMAIL_POSTAL_ADDRESS } from "./_components/layout";
 import { planGraceSubject } from "./_components/plan-grace-subject";
 import EventUsageAlertEmail, { eventUsageSubject } from "./event-usage-alert";
+import EventsPausedReminderEmail, { eventsPausedReminderSubject } from "./events-paused-reminder";
 import FirstLinkNudgeEmail from "./first-link-nudge";
 import PlanGraceEmail, { type PlanGraceEmailProps } from "./plan-grace";
 import ProDomainSetupEmail, { customDomainAllowance } from "./pro-domain-setup";
@@ -51,7 +52,7 @@ const files = readdirSync(import.meta.dir).filter(
 
 describe("email templates", () => {
   test("every template is covered", () => {
-    expect(files.length).toBe(26);
+    expect(files.length).toBe(27);
   });
 
   for (const file of files) {
@@ -248,6 +249,47 @@ describe("welcome", () => {
       expect(text).toContain("The iShortn team");
       expect(text).not.toContain("Founder");
     }
+  });
+});
+
+describe("events paused reminder", () => {
+  test("states the lost clicks, the free resume date and the Pro price, and opens the checkout", async () => {
+    const props = EventsPausedReminderEmail.PreviewProps;
+    const html = await render(createElement(EventsPausedReminderEmail, props));
+
+    expect(eventsPausedReminderSubject(props)).toBe(
+      "2,694 clicks weren't recorded since December 2",
+    );
+    expect(html).toMatch(/<h1[^>]*>2,694 clicks weren&#x27;t recorded since December 2<\/h1>/);
+    expect(html).toContain("<!-- -->2,694 clicks<!-- --> reached your links");
+    expect(html).toContain("Tracking resumes for free on <!-- -->January 1");
+    expect(html).toContain(
+      "Pro records up to <!-- -->10,000<!-- --> clicks a month at <!-- -->$8/month",
+    );
+    expect(html).toContain("Keep tracking every click: Pro, <!-- -->$8/month");
+    expect(html).toContain('href="https://ishortn.ink/e-events-reminder"');
+    expect(html).not.toContain("Launch week");
+    expect(html).toContain("Email settings");
+  });
+
+  test("large counts use en-US separators", () => {
+    expect(eventsPausedReminderSubject({ dropped: 30_212, pausedOn: "December 1" })).toBe(
+      "30,212 clicks weren't recorded since December 1",
+    );
+    expect(eventsPausedReminderSubject({ dropped: 1_234_567, pausedOn: "December 1" })).toBe(
+      "1,234,567 clicks weren't recorded since December 1",
+    );
+  });
+
+  test("in a promo it quotes the discounted price and the offer", async () => {
+    const html = await render(
+      createElement(EventsPausedReminderEmail, {
+        ...EventsPausedReminderEmail.PreviewProps,
+        promo: ACTIVE_PROMO,
+      }),
+    );
+    expect(html).toContain("$6.40/month for 12 months");
+    expect(html).toContain("Launch week: Pro is 20% off your first year");
   });
 });
 
@@ -880,7 +922,7 @@ describe("cap, grace, promo-paused and upgrade-nudge copy", () => {
       [ACTIVE_PROMO, null].flatMap((promo) =>
         [true, false].map((onPaceToReachLimit) => {
           const limit = PLAN_CAPS[plan].eventsLimit ?? 0;
-          const upgrade = eventUsageUpgrade(plan, threshold);
+          const upgrade = eventUsageUpgrade(plan, threshold, onPaceToReachLimit);
           if (!upgrade) throw new Error(`no upgrade for ${plan}`);
           const props = {
             ...EventUsageAlertEmail.PreviewProps,
@@ -914,6 +956,15 @@ describe("cap, grace, promo-paused and upgrade-nudge copy", () => {
     };
   });
 
+  const pausedReminder = [ACTIVE_PROMO, null].map((promo) => {
+    const props = { ...EventsPausedReminderEmail.PreviewProps, promo };
+    return {
+      name: `events paused reminder${promo ? " in promo" : ""}`,
+      subject: eventsPausedReminderSubject(props),
+      element: createElement(EventsPausedReminderEmail, props),
+    };
+  });
+
   const planGrace = (["started", "reminder", "ended"] as const).flatMap((kind) =>
     (["lapsed", "over_plan", "team"] as const).flatMap((reason) =>
       [undefined, "https://ishortn.ink/dashboard/settings/billing/update-payment"].map(
@@ -943,7 +994,13 @@ describe("cap, grace, promo-paused and upgrade-nudge copy", () => {
     }),
   );
 
-  for (const email of [...eventUsage, ...promoPaused, ...planGrace, ...upgradeNudge]) {
+  for (const email of [
+    ...eventUsage,
+    ...promoPaused,
+    ...pausedReminder,
+    ...planGrace,
+    ...upgradeNudge,
+  ]) {
     test(`${email.name}: no exclamation marks, em dashes or old wording`, async () => {
       // The plain-text part carries the preview text and the body.
       const { text } = await renderEmail(email.element, "ama@example.com");

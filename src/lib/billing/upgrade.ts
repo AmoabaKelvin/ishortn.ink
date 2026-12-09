@@ -126,6 +126,11 @@ const UPGRADE_REASONS = new Map(
     campaign_unarchive: "More active campaigns are on {plan}",
     campaign_utm_defaults: "Campaign UTM defaults are on {plan}",
     custom_domain: "Custom domains are on {plan}",
+    // Pro accounts get these too (with Ultra), so the line can't name the Free cap.
+    events_email_80: "More tracked clicks each month are on {plan}",
+    events_email_90: "More tracked clicks each month are on {plan}",
+    events_email_100: "Recording every click again is on {plan}",
+    events_email_paused_reminder: "Recording every click again is on {plan}",
     events_paused_banner: "Recording every click again is on {plan}",
     first_link_own_domain: "Custom domains are on {plan}",
     folder_create: "More folders are on {plan}",

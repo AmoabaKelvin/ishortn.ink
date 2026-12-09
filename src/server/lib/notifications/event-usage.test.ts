@@ -8,10 +8,20 @@ import { PLAN_CAPS, type Plan } from "@/lib/billing/plans";
 import { ACTIVE_PROMO, type Promo } from "@/lib/billing/promo";
 import { ALL_EMAIL_LINKS, emailLinkUrl } from "@/lib/email/links";
 
-import { eventUsagePromo, eventUsageUpgrade, onPaceToReachLimit } from "./event-usage";
+import {
+  eventUsageDirectCheckout,
+  eventUsagePromo,
+  eventUsageUpgrade,
+  onPaceToReachLimit,
+} from "./event-usage";
 
-const renderAlert = async (plan: Plan, threshold: number, promo: Promo | null = null) => {
-  const upgrade = eventUsageUpgrade(plan, threshold);
+const renderAlert = async (
+  plan: Plan,
+  threshold: number,
+  promo: Promo | null = null,
+  directCheckout = false,
+) => {
+  const upgrade = eventUsageUpgrade(plan, threshold, directCheckout);
   if (!upgrade) throw new Error(`no upgrade for ${plan}`);
   const limit = PLAN_CAPS[plan].eventsLimit ?? 0;
   const html = await render(
@@ -75,6 +85,65 @@ describe("event usage alert email", () => {
       "Launch week: Pro is 20% off your first year until Wednesday 16 December.",
     );
     expect(url.searchParams.get("source")).toBe("events_email_90");
+  });
+});
+
+describe("event usage alert checkout", () => {
+  test("a Free new checkout opens the Pro monthly checkout at 90% and 100%", async () => {
+    for (const threshold of [90, 100]) {
+      const { link, url } = await renderAlert("free", threshold, null, true);
+      expect(url.pathname).toBe("/dashboard/pricing");
+      expect(url.searchParams.get("plan")).toBe("pro");
+      expect(url.searchParams.get("interval")).toBe("monthly");
+      expect(url.searchParams.get("source")).toBe(`events_email_${threshold}`);
+      expect(url.searchParams.has("highlight")).toBe(false);
+      expect(link.utm.utm_content).toBe(`pro_${threshold}_checkout`);
+    }
+  });
+
+  test("the 80% email keeps the plan comparison", async () => {
+    const { url } = await renderAlert("free", 80, null, true);
+    expect(url.searchParams.get("highlight")).toBe("pro");
+    expect(url.searchParams.get("source")).toBe("events_email_80");
+    expect(url.searchParams.has("plan")).toBe(false);
+  });
+
+  test("the checkout emails quote the monthly Pro price in the button and body", async () => {
+    const capped = await renderAlert("free", 100, null, true);
+    expect(capped.html).toContain("Keep tracking every click: Pro, $8/month");
+    expect(capped.html).toContain(
+      "Pro includes 10,000 tracked clicks a month at $8/month, and upgrading resumes tracking straight away.",
+    );
+
+    const near = await renderAlert("free", 90, null, true);
+    expect(near.html).toContain("Upgrade to Pro, $8/month");
+    expect(near.html).toContain("Pro includes 10,000 tracked clicks a month at $8/month.");
+  });
+
+  test("in a promo the quoted price is the discounted one, with the offer line", async () => {
+    const { html } = await renderAlert("free", 100, ACTIVE_PROMO, true);
+    expect(html).toContain("Keep tracking every click: Pro, $6.40/month");
+    expect(html).toContain("at $6.40/month for 12 months, and upgrading resumes tracking");
+    expect(html).toContain("Launch week: Pro is 20% off your first year");
+  });
+
+  test("the pricing-page emails don't quote a price", async () => {
+    const { html } = await renderAlert("free", 100);
+    expect(html).not.toContain("$8/month");
+  });
+
+  test("only Free, unrestricted accounts starting a new checkout go to the checkout", () => {
+    expect(eventUsageDirectCheckout("free", "checkout", false)).toBe(true);
+    expect(eventUsageDirectCheckout("free", "resume", false)).toBe(false);
+    expect(eventUsageDirectCheckout("free", "checkout", true)).toBe(false);
+    expect(eventUsageDirectCheckout("pro", "update", false)).toBe(false);
+  });
+
+  test("everyone else keeps the pricing link", () => {
+    expect(eventUsageUpgrade("free", 100, false)?.checkout).toBe(false);
+    expect(eventUsageUpgrade("free", 100, false)?.url).toBe("https://ishortn.ink/e-events-pro-100");
+    // A Pro account is never a new checkout, but the Ultra link stays a comparison either way.
+    expect(eventUsageUpgrade("pro", 100, true)?.url).toBe("https://ishortn.ink/e-events-ultra-100");
   });
 });
 
