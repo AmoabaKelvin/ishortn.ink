@@ -33,6 +33,7 @@ const MARKETING_PATHS = new Set([
   "/instagram-link-shortener",
   "/tiktok-link-shortener",
   "/google-drive-link-shortener",
+  "/teams/setup",
   "/extension",
   "/whatsapp-link-generator",
   "/gerador-de-link-whatsapp",

@@ -93,6 +93,8 @@ export const POSTHOG_EVENTS = {
   // Free tools on the marketing site; `tool` names the tool, no user input in properties
   FREE_TOOL_USED: "free_tool_used",
   FREE_TOOL_SIGNUP_CLICKED: "free_tool_signup_clicked",
+  // "Email us about setup" on /teams/setup; `position` (hero, how-it-works, bottom), no address
+  TEAM_SETUP_CONTACT_CLICKED: "team_setup_contact_clicked",
 
   // Clerk replaced the sign-up/sign-in placeholder (auth-form-ready.tsx)
   AUTH_FORM_READY: "auth_form_ready",

@@ -126,6 +126,7 @@ describe("card copy", () => {
     instagramLinkShortener: "instagram-link-shortener/page.tsx",
     tiktokLinkShortener: "tiktok-link-shortener/page.tsx",
     googleDriveLinkShortener: "google-drive-link-shortener/page.tsx",
+    teamSetup: "teams/setup/page.tsx",
     extension: "extension/page.tsx",
     whatsappLinkGenerator: "whatsapp-link-generator/page.tsx",
     whatsappLinkGeneratorPtBr: "gerador-de-link-whatsapp/page.tsx",
@@ -212,8 +213,8 @@ describe("card copy", () => {
       expect(source).toContain(`>${card.title}<`);
       // Home, pricing, compare, the open-source page and the link and QR code trackers write a
       // card-length subtitle of their own (compare's and the trackers' leads are built from the
-      // plan constants, so they aren't literals in the page source; the open-source and pt-BR
-      // WhatsApp leads are too long for a card).
+      // plan constants, so they aren't literals in the page source; the open-source, pt-BR
+      // WhatsApp and team setup leads are too long for a card).
       const ownSubtitle = [
         "home",
         "pricing",
@@ -222,6 +223,7 @@ describe("card copy", () => {
         "linkTracker",
         "qrCodeTracker",
         "whatsappLinkGeneratorPtBr",
+        "teamSetup",
       ];
       if (!ownSubtitle.includes(key)) {
         expect(source).toContain(card.subtitle);

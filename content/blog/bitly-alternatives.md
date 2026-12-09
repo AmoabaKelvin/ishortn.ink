@@ -3,7 +3,7 @@ title: "Bitly Alternatives in 2026: 6 Free and Cheaper Options"
 seoTitle: "Bitly Alternatives 2026: Free, No Ads, Enterprise"
 description: "Bitly Free allows 5 links a month, with no click stats and an ad page. Compare free, ad-free, cheaper and enterprise alternatives. Prices checked November 2026."
 date: "2026-03-01"
-updated: "2026-11-29"
+updated: "2026-12-09"
 author: "Kelvin Amoaba"
 tags: ["bitly alternative", "url shortener", "comparison", "link management"]
 published: true
@@ -48,6 +48,8 @@ Our post on [Bitly's free plan limits](/blog/bitly-free-plan-limits) covers each
 The free plan gives you 30 new links a month on our `ishortn.ink` domain, 1,000 tracked clicks a month and 7 days of analytics with location, device, browser and referrer. You can change a link's destination at any time, and there's no ad page in front of your links. You also get 5 dynamic QR codes that never expire. Each QR code uses one of your 30 monthly links, the same way Bitly counts them.
 
 Pro is $8 a month or $80 a year. It adds 1,000 links and 10,000 tracked clicks a month, a full year of detailed analytics, 3 custom domains, password-protected links, geo and device targeting, CSV import and the REST API. Ultra is $15 a month for unlimited links, tracked clicks and domains, plus team workspaces. The [pricing page](/pricing) lists every limit.
+
+If you'd rather not do the move yourself, we'll [set it up for your team](/teams/setup): your domain, your Bitly links and your QR codes, at the normal plan price.
 
 Two things help when you report to someone else or your budget changes. Any link or QR code can have a read-only stats page that you send to a client or manager, and they don't need an account. On Free that page shows the last 7 days. And if you pay monthly, you can pause billing for 1 to 3 months instead of cancelling. Your links keep redirecting while it's paused.
 

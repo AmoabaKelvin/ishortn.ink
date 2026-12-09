@@ -1,4 +1,5 @@
 import { IconTagFilled } from "@tabler/icons-react";
+import { Link } from "next-view-transitions";
 
 import { JsonLd } from "@/components/seo/json-ld";
 import { FREE_QR_CODE_LIMIT } from "@/lib/billing/entitlements";
@@ -17,10 +18,11 @@ import { Faq } from "../_components/faq";
 import { Footer } from "../_components/footer";
 import { Header } from "../_components/header";
 import { Pricing } from "../_components/pricing";
-import { Eyebrow, h1Class, leadClass, Section } from "../_components/site-primitives";
+import { bodyClass, Eyebrow, h1Class, leadClass, Section } from "../_components/site-primitives";
 import { Testimonial } from "../_components/testimonial";
 
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 
 // Static, but re-rendered every 5 minutes so a time-boxed promo appears and disappears within
 // minutes of its window without making the page render per request.
@@ -44,7 +46,10 @@ export const metadata: Metadata = {
   },
 };
 
-const pricingFaqs = [
+const inlineLink =
+  "font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-900";
+
+const pricingFaqs: { q: string; a: string; body?: ReactNode }[] = [
   {
     q: "What counts as a tracked click?",
     a: "A single click or QR scan on one of your short links, or a view of one of your bio pages. Free includes 1,000 tracked clicks per month, Pro 10,000, and Ultra is unlimited. Over the limit your links keep redirecting, but new clicks aren't recorded until the next month.",
@@ -73,6 +78,20 @@ const pricingFaqs = [
   {
     q: "Can my link-in-bio page use my own domain?",
     a: `Yes, from Pro. Pro includes ${PLAN_CAPS.pro.bioPageLimit} bio pages on your custom domain with no iShortn branding, and Ultra has unlimited pages. Free includes one page on isht.app with up to ${PLAN_CAPS.free.bioLinkBlocksPerPageLimit} link blocks.`,
+  },
+  {
+    q: "Can you set up iShortn for my team?",
+    a: "Yes. Send us your Bitly export, spreadsheet or Linktree and we connect your domain, import your links, make your QR codes and invite your team, at the normal plan price. See the team setup page.",
+    body: (
+      <>
+        Yes. Send us your Bitly export, spreadsheet or Linktree and we connect your domain, import
+        your links, make your QR codes and invite your team, at the normal plan price. See{" "}
+        <Link href="/teams/setup" className={inlineLink}>
+          team setup
+        </Link>
+        .
+      </>
+    ),
   },
   {
     q: "Is the API available on every plan?",
@@ -109,6 +128,16 @@ export default function PricingPage() {
         trackPricingEvents
         className="pt-8 sm:pt-10"
       />
+
+      <Section className="py-8 sm:py-10">
+        <p className={cn(bodyClass, "text-center")}>
+          Moving a team from Bitly or Linktree?{" "}
+          <Link href="/teams/setup" className={inlineLink}>
+            We&apos;ll set it up for you
+          </Link>{" "}
+          at the same price.
+        </p>
+      </Section>
 
       <Testimonial />
 
