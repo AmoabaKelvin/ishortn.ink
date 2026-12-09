@@ -88,6 +88,7 @@ export default async function AnalyticsOverviewPage(props: AnalyticsOverviewPage
     archived,
     automatedClicks,
     hiddenClicks,
+    hiddenClickSpan,
     range,
     custom,
     window,
@@ -119,6 +120,7 @@ export default async function AnalyticsOverviewPage(props: AnalyticsOverviewPage
           {!isProPlan && !emailUpgrade && (
             <LimitedAnalyticsNotice
               hiddenClicks={hiddenClicks}
+              hiddenClickSpan={hiddenClickSpan}
               source="analytics_overview"
               className="mt-1"
             />

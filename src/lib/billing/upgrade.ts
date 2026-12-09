@@ -104,6 +104,13 @@ export const HIDDEN_CLICKS_CHECKOUT_MIN = 50;
 export const hiddenClicksPromptsCheckout = (source: string, hiddenClicks: number) =>
   HIDDEN_CLICKS_SOURCES.has(source) && hiddenClicks >= HIDDEN_CLICKS_CHECKOUT_MIN;
 
+/**
+ * The sidebar's "Use links.<domain>" prompt waits for an account that is actively creating links:
+ * at least this many in the last SIDEBAR_DOMAIN_RECENT_DAYS days.
+ */
+export const SIDEBAR_DOMAIN_MIN_RECENT_LINKS = 3;
+export const SIDEBAR_DOMAIN_RECENT_DAYS = 30;
+
 // Reason line shown above the pricing cards, keyed by upgrade source. `{plan}`
 // becomes the highlighted plan's name. Unknown sources, and the generic entry points
 // (sidebar_free, sidebar_free_at_limit, promo_banner), show no line.

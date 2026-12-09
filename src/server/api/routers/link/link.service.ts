@@ -177,7 +177,7 @@ import type { ScrapedMetadata } from "@/server/lib/metadata";
 import type { UrlSafetyDeps, UrlSafetyResult } from "@/server/lib/phishing";
 import type { CreatedLink } from "@/server/lib/phishing/follow-up";
 import type { WorkspaceContext } from "@/server/lib/workspace";
-import type { SQLWrapper } from "drizzle-orm";
+import type { SQL, SQLWrapper } from "drizzle-orm";
 
 const log = logger.child({ component: "link.service" });
 
@@ -1549,32 +1549,53 @@ export const getLinkVisitsInWindow = (
     }),
   ]);
 
+/** UTC days ("YYYY-MM-DD") of the first and last of a set of clicks. */
+export type ClickSpan = { from: string; to: string };
+
+type HiddenClicks = { count: number; span: ClickSpan | null };
+
+const NO_HIDDEN_CLICKS: HiddenClicks = { count: 0, span: null };
+
 /**
- * Clicks on these links before `before`, raw visits plus archived daily summaries, in one
- * statement: the count uses the (linkId, createdAt) index, the subquery the (linkId, date) one.
- * Summary rows only hold whole days, and `before` is a UTC midnight, so neither side overlaps.
+ * Clicks on these links before `before` (what the Free window hides), raw visits plus archived
+ * daily summaries, with the UTC days of the first and last of them, in one statement: the raw
+ * aggregates use the (linkId, createdAt) index, the subqueries the (linkId, date) one. Summary
+ * rows only hold whole days, and `before` is a UTC midnight, so neither side overlaps.
  * `linkIds` may be a subquery selecting link ids, so a whole workspace needs no id list.
  */
-export const countClicksBefore = async (
+export const hiddenClicksBefore = async (
   db: WorkspaceTRPCContext["db"],
   linkIds: number[] | SQLWrapper,
   before: Date,
-) => {
-  if (Array.isArray(linkIds) && linkIds.length === 0) return 0;
-  const archived = db
-    .select({ clicks: sql`coalesce(sum(${linkVisitDailySummary.clicks}), 0)` })
-    .from(linkVisitDailySummary)
-    .where(
-      and(
-        inArray(linkVisitDailySummary.linkId, linkIds),
-        lt(linkVisitDailySummary.date, bucketKey(before)),
-      ),
-    );
+): Promise<HiddenClicks> => {
+  if (Array.isArray(linkIds) && linkIds.length === 0) return NO_HIDDEN_CLICKS;
+  const archived = <T>(aggregate: SQL) =>
+    sql<T>`(select ${aggregate} from ${linkVisitDailySummary} where ${and(
+      inArray(linkVisitDailySummary.linkId, linkIds),
+      lt(linkVisitDailySummary.date, bucketKey(before)),
+    )})`;
   const [row] = await db
-    .select({ clicks: sql<number>`count(*) + (${archived})`.mapWith(Number) })
+    .select({
+      raw: sql<number>`count(*)`.mapWith(Number),
+      rawFrom: sql`min(${linkVisit.createdAt})`.mapWith(linkVisit.createdAt),
+      rawTo: sql`max(${linkVisit.createdAt})`.mapWith(linkVisit.createdAt),
+      archived: archived<number>(sql`coalesce(sum(${linkVisitDailySummary.clicks}), 0)`).mapWith(
+        Number,
+      ),
+      archivedFrom: archived<string | null>(sql`min(${linkVisitDailySummary.date})`),
+      archivedTo: archived<string | null>(sql`max(${linkVisitDailySummary.date})`),
+    })
     .from(linkVisit)
     .where(and(inArray(linkVisit.linkId, linkIds), lt(linkVisit.createdAt, before)));
-  return row?.clicks ?? 0;
+  if (!row) return NO_HIDDEN_CLICKS;
+  const count = row.raw + row.archived;
+  const days = [row.rawFrom, row.rawTo]
+    .flatMap((at) => (at ? [bucketKey(at)] : []))
+    .concat([row.archivedFrom, row.archivedTo].filter((day): day is string => Boolean(day)))
+    .sort();
+  const from = days[0];
+  const to = days.at(-1);
+  return { count, span: count > 0 && from && to ? { from, to } : null };
 };
 
 export const getLinkVisits = async (ctx: WorkspaceTRPCContext, input: LinkVisitsInput) => {
@@ -1619,7 +1640,7 @@ export const getLinkVisits = async (ctx: WorkspaceTRPCContext, input: LinkVisits
     linkGeoRules,
     prevCounts,
     prevSummaries,
-    hiddenClicks,
+    hidden,
     downByLink,
   ] = await Promise.all([
     getLinkVisitsInWindow(ctx.db, foundLink.id, startDate, now),
@@ -1684,8 +1705,8 @@ export const getLinkVisits = async (ctx: WorkspaceTRPCContext, input: LinkVisits
           )
       : Promise.resolve(null),
     userHasPaidPlan
-      ? Promise.resolve(0)
-      : countClicksBefore(ctx.db, [foundLink.id], freeAnalyticsWindowStart(now)),
+      ? NO_HIDDEN_CLICKS
+      : hiddenClicksBefore(ctx.db, [foundLink.id], freeAnalyticsWindowStart(now)),
     getDestinationDownByLinkId(ctx.db, plan, [foundLink.id]),
   ]);
 
@@ -1719,7 +1740,8 @@ export const getLinkVisits = async (ctx: WorkspaceTRPCContext, input: LinkVisits
       previous,
       archived,
       automatedClicks,
-      hiddenClicks,
+      hiddenClicks: hidden.count,
+      hiddenClickSpan: hidden.span,
       destinationDown,
       domain,
       range,
@@ -1760,7 +1782,8 @@ export const getLinkVisits = async (ctx: WorkspaceTRPCContext, input: LinkVisits
     previous,
     archived,
     automatedClicks,
-    hiddenClicks,
+    hiddenClicks: hidden.count,
+    hiddenClickSpan: hidden.span,
     destinationDown,
     domain,
     range,
@@ -1790,6 +1813,7 @@ export const getAllUserAnalytics = async (ctx: WorkspaceTRPCContext, input: AllA
     archived: summarizeArchived([]),
     automatedClicks: 0,
     hiddenClicks: 0,
+    hiddenClickSpan: NO_HIDDEN_CLICKS.span,
     range,
     custom,
     window,
@@ -1808,7 +1832,7 @@ export const getAllUserAnalytics = async (ctx: WorkspaceTRPCContext, input: AllA
 
   // Fetch all visits for all links, plus the per-day counts archived from
   // visits past the retention window (summed in SQL, so one row per day).
-  const [totalVisits, uniqueVisits, summaries, [counts], hiddenClicks] = await Promise.all([
+  const [totalVisits, uniqueVisits, summaries, [counts], hidden] = await Promise.all([
     ctx.db.query.linkVisit.findMany({
       where: (visit, { inArray, and, gte, lte }) =>
         and(
@@ -1851,14 +1875,14 @@ export const getAllUserAnalytics = async (ctx: WorkspaceTRPCContext, input: AllA
         ),
       ),
     userHasPaidPlan
-      ? Promise.resolve(0)
-      : countClicksBefore(ctx.db, linkIds, freeAnalyticsWindowStart(now)),
+      ? NO_HIDDEN_CLICKS
+      : hiddenClicksBefore(ctx.db, linkIds, freeAnalyticsWindowStart(now)),
   ]);
 
   const archived = summarizeArchived(summaries);
 
   if (totalVisits.length === 0) {
-    return { ...empty, archived, hiddenClicks };
+    return { ...empty, archived, hiddenClicks: hidden.count, hiddenClickSpan: hidden.span };
   }
 
   // Aggregate clicks by link
@@ -1912,7 +1936,8 @@ export const getAllUserAnalytics = async (ctx: WorkspaceTRPCContext, input: AllA
     clicksByDestination,
     archived,
     automatedClicks: counts?.automated ?? 0,
-    hiddenClicks,
+    hiddenClicks: hidden.count,
+    hiddenClickSpan: hidden.span,
     range,
     custom,
     window,

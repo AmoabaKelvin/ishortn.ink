@@ -1,7 +1,7 @@
 "use client";
 
 import { ComparePlansLink, UpgradeCta } from "@/components/upgrade-cta";
-import { hiddenClicksPromptsCheckout } from "@/lib/billing/upgrade";
+import { HIDDEN_CLICKS_SOURCES, hiddenClicksPromptsCheckout } from "@/lib/billing/upgrade";
 import { cn } from "@/lib/utils";
 
 import { PromoOfferSuffix, useLimitPromptOffer } from "../../_components/upgrade-offer";
@@ -11,6 +11,8 @@ import { limitedAnalyticsCopy } from "./limited-analytics-copy";
 type LimitedAnalyticsNoticeProps = {
   /** Clicks older than the Free analytics window. */
   hiddenClicks: number;
+  /** UTC days of the first and last hidden click, when the page has them. */
+  hiddenClickSpan?: { from: string; to: string } | null;
   /** Where the prompt sits, for upgrade-prompt analytics. */
   source: string;
   className?: string;
@@ -19,13 +21,19 @@ type LimitedAnalyticsNoticeProps = {
 const LINK_CLASS =
   "font-medium text-blue-600 underline-offset-2 hover:underline dark:text-blue-400";
 
-/** The Free-plan line under an analytics page title: what the window hides, and the upgrade link. */
+/**
+ * The Free-plan line under an analytics page title: what the window hides, and the upgrade link.
+ * On hidden-clicks pages it only shows when the window actually hides clicks; the range selector
+ * still prompts when a longer range is picked.
+ */
 export function LimitedAnalyticsNotice({
   hiddenClicks,
+  hiddenClickSpan,
   source,
   className,
 }: LimitedAnalyticsNoticeProps) {
-  const { lead, tail } = limitedAnalyticsCopy(hiddenClicks);
+  if (hiddenClicks <= 0 && HIDDEN_CLICKS_SOURCES.has(source)) return null;
+  const { lead, tail } = limitedAnalyticsCopy(hiddenClicks, hiddenClickSpan);
   return (
     <p className={cn("text-[13px] text-neutral-400 dark:text-muted-foreground", className)}>
       {lead}{" "}

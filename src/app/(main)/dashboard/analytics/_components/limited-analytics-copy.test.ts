@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
-import { limitedAnalyticsCopy, lockedRangeCopy } from "./limited-analytics-copy";
+import { formatDaySpan, limitedAnalyticsCopy, lockedRangeCopy } from "./limited-analytics-copy";
 
-const sentence = (hiddenClicks: number) => {
-  const { lead, tail } = limitedAnalyticsCopy(hiddenClicks);
+const sentence = (hiddenClicks: number, span?: { from: string; to: string }) => {
+  const { lead, tail } = limitedAnalyticsCopy(hiddenClicks, span);
   return `${lead} Upgrade to Pro ${tail}`;
 };
 
@@ -28,6 +28,37 @@ describe("limitedAnalyticsCopy", () => {
       "1,284 older clicks are hidden on Free (last 7 days shown). Upgrade to Pro to see all of them.",
     );
     expect(sentence(12_345_678)).toStartWith("12,345,678 older clicks");
+  });
+
+  test("leads with the count and the days the hidden clicks fall on", () => {
+    const thisYear = new Date().getUTCFullYear();
+    expect(sentence(312, { from: `${thisYear}-11-01`, to: `${thisYear}-11-24` })).toBe(
+      "312 clicks from 1–24 Nov are hidden on Free (last 7 days shown). Upgrade to Pro to see all of them.",
+    );
+    expect(sentence(1, { from: `${thisYear}-11-24`, to: `${thisYear}-11-24` })).toBe(
+      "1 click from 24 Nov is hidden on Free (last 7 days shown). Upgrade to Pro to see it.",
+    );
+  });
+});
+
+describe("formatDaySpan", () => {
+  const now = new Date("2026-12-09T12:00:00Z");
+
+  test("collapses one day and one month", () => {
+    expect(formatDaySpan({ from: "2026-11-24", to: "2026-11-24" }, now)).toBe("24 Nov");
+    expect(formatDaySpan({ from: "2026-11-01", to: "2026-11-24" }, now)).toBe("1–24 Nov");
+  });
+
+  test("names both months across a month", () => {
+    expect(formatDaySpan({ from: "2026-09-28", to: "2026-11-24" }, now)).toBe("28 Sep – 24 Nov");
+  });
+
+  test("adds years across a year or outside the current one", () => {
+    expect(formatDaySpan({ from: "2025-12-28", to: "2026-01-03" }, now)).toBe(
+      "28 Dec 2025 – 3 Jan 2026",
+    );
+    expect(formatDaySpan({ from: "2025-03-01", to: "2025-03-14" }, now)).toBe("1–14 Mar 2025");
+    expect(formatDaySpan({ from: "2025-03-14", to: "2025-03-14" }, now)).toBe("14 Mar 2025");
   });
 });
 

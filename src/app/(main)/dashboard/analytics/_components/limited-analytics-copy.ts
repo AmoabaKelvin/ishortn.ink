@@ -2,16 +2,51 @@ import { PLAN_CAPS } from "@/lib/billing/plans";
 
 const window = `last ${PLAN_CAPS.free.analyticsRangeLimitDays} days`;
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/**
+ * A span of UTC days ("YYYY-MM-DD") as short as it reads clearly: "24 Nov", "1–24 Nov",
+ * "28 Oct – 24 Nov", with years once it crosses one or isn't the current year. Formatted by hand
+ * so the server render and hydration agree whatever the locale or time zone.
+ */
+export const formatDaySpan = ({ from, to }: { from: string; to: string }, now = new Date()) => {
+  const parse = (day: string) => {
+    const [year = "", month = "", date = ""] = day.split("-");
+    return { year: Number(year), month: MONTHS[Number(month) - 1] ?? "", date: Number(date) };
+  };
+  const start = parse(from);
+  const end = parse(to);
+  const withYear = start.year !== end.year || end.year !== now.getUTCFullYear();
+  const label = (day: typeof start) =>
+    withYear ? `${day.date} ${day.month} ${day.year}` : `${day.date} ${day.month}`;
+  if (from === to) return label(end);
+  if (start.year === end.year && start.month === end.month) return `${start.date}–${label(end)}`;
+  return `${label(start)} – ${label(end)}`;
+};
+
 /**
  * The Free analytics upgrade sentence, split around the inline "Upgrade to Pro" link. With clicks
- * older than the Free window it names how many; otherwise it keeps the generic line.
+ * older than the Free window it names how many, and when they're known the days they fall on;
+ * otherwise it keeps the generic line.
  */
-export const limitedAnalyticsCopy = (hiddenClicks: number) => {
+export const limitedAnalyticsCopy = (
+  hiddenClicks: number,
+  span?: { from: string; to: string } | null,
+) => {
   if (hiddenClicks <= 0) {
     return { lead: `Viewing limited analytics (${window}).`, tail: "for full data." };
   }
   // A fixed locale so the server render and hydration format the count the same way.
   const count = hiddenClicks.toLocaleString("en-US");
+  if (span) {
+    const days = formatDaySpan(span);
+    return hiddenClicks === 1
+      ? { lead: `1 click from ${days} is hidden on Free (${window} shown).`, tail: "to see it." }
+      : {
+          lead: `${count} clicks from ${days} are hidden on Free (${window} shown).`,
+          tail: "to see all of them.",
+        };
+  }
   return hiddenClicks === 1
     ? { lead: `${count} older click is hidden on Free (${window} shown).`, tail: "to see it." }
     : {
