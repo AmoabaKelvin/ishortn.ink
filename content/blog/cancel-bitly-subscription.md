@@ -1,14 +1,14 @@
 ---
-title: "How to Cancel Bitly Without Breaking Your Links and QR Codes"
-seoTitle: "How to Cancel Bitly Without Breaking Your Links"
-description: "Cancelling Bitly takes a minute. What happens to your links and printed QR codes afterwards depends on their domain. What to check, export and move first, in order."
+title: "How to Cancel Your Bitly Subscription Without Breaking Links and QR Codes"
+seoTitle: "How to Cancel a Bitly Subscription and Keep Links"
+description: "To cancel Bitly, open Settings, then Billing and usage, then Downgrade to free. What happens to your links and QR codes, how to delete the account, and what to export first."
 date: "2026-11-29"
 author: "Kelvin Amoaba"
 tags: ["bitly", "cancel bitly", "migration", "custom domain", "qr code"]
 published: true
 ---
 
-The cancel button is the easy part. It sits in your billing settings and takes about a minute. The part that needs thought is what your existing links and printed QR codes do once the plan ends, and Bitly's answer depends on which domain each link uses.
+To cancel a Bitly subscription, open **Settings → Billing and usage** and click **Downgrade to free**. Your paid plan runs to the end of the period you've paid for, there's no refund, and the account then becomes a Free account. That part takes about a minute. The part that needs thought is what your existing links and printed QR codes do once the plan ends, and Bitly's answer depends on which domain each link uses.
 
 This guide covers the steps to cancel, what happens to each kind of link, and what to export and move before you click anything. It's written for teams with links on brochures, packaging, manuals or sales decks, where a broken link can't be fixed by editing a post.
 
@@ -35,9 +35,19 @@ You keep your paid features until the end of the current billing period. After t
 
 Cancelling doesn't trigger a refund. Bitly's [refund article](https://support.bitly.com/hc/en-us/articles/360025217612-Can-I-get-a-refund-if-I-cancel-my-Bitly-account) says all fees are non-refundable, even if you cancel on the day you signed up. On an annual plan, that can mean months of paid time left, which is useful: it's your window to move links without rushing.
 
-### Cancelling isn't deleting
+### If you pay through the App Store or Google Play
 
-Downgrading to Free keeps the account. Deleting it is a separate step under **Settings → Profile → Delete Account**, and Bitly asks you to downgrade first ([delete account article](https://support.bitly.com/hc/en-us/articles/360004560491-How-do-I-delete-my-Bitly-account)). Deletion can take up to 30 days and can't be undone. After that you can't edit links or see any click data.
+If your Bitly plan is billed by Apple or Google rather than on bitly.com, cancel it where you pay. On an iPhone or iPad, that's **Settings → your name → Subscriptions** ([Apple's steps](https://support.apple.com/en-us/118428)). On Android, it's **Google Play → profile icon → Payments & subscriptions → Subscriptions** ([Google's steps](https://support.google.com/googleplay/answer/7018481)). Your receipt email shows who bills you. Check it before you click anything, so you don't cancel in one place and keep paying in the other.
+
+## How to delete your Bitly account
+
+Cancelling only downgrades the account. Deleting it is a separate step, and Bitly asks you to downgrade to Free first ([delete account article](https://support.bitly.com/hc/en-us/articles/360004560491-How-do-I-delete-my-Bitly-account)):
+
+1. Downgrade to Free as above and wait until the paid period ends.
+2. Open **Settings → Profile**.
+3. Click **Delete Account** and confirm.
+
+Deletion can take up to 30 days and can't be undone. Your `bit.ly` links keep redirecting afterwards, but you can no longer edit them or see their clicks.
 
 Don't delete the account until every link you care about has moved and you've checked it. Until then, the Bitly account is your way back if something goes wrong.
 
@@ -116,6 +126,18 @@ And since you're reading this because you're leaving a tool, here's how leaving 
 If you're still deciding where to go, [our list of Bitly alternatives](/blog/bitly-alternatives) compares six options on price and limits, and [Bitly's free plan limits](/blog/bitly-free-plan-limits) explains what you keep if you stay on Bitly Free. If shared-domain link takeovers are part of why you're leaving, [this piece on hijacked Bitly links](/blog/bitly-link-hijacking) explains why your own domain protects you.
 
 ## Questions
+
+### How do I cancel my Bitly subscription?
+
+Log in to Bitly, open **Settings → Billing and usage** and click **Downgrade to free**, then confirm. Your paid features stay on until the end of the billing period. If you pay through the App Store or Google Play, cancel there instead. On a custom Enterprise plan, Bitly asks you to contact your account manager.
+
+### How do I delete my Bitly account?
+
+Downgrade to Free first, then open **Settings → Profile → Delete Account**. Bitly says deletion can take up to 30 days and can't be reversed. `bit.ly` links keep working after deletion, but you lose editing and click data, so export your links before you start.
+
+### Will Bitly charge me again after I cancel?
+
+Not once the downgrade takes effect. Paid plans renew automatically until you downgrade, so cancel before your renewal date. You keep the paid plan until the end of the period you've already paid for, and Bitly doesn't refund that period.
 
 ### Do Bitly links stop working if I cancel?
 

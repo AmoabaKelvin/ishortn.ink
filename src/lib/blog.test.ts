@@ -151,8 +151,8 @@ describe("extractFaqs", () => {
     expect(packaging.length).toBe(5);
     expect(packaging[0]!.question).toBe("What size should a QR code on a product label be?");
     const cancel = faqsOf("cancel-bitly-subscription");
-    expect(cancel.length).toBe(5);
-    expect(cancel[0]!.question).toBe("Do Bitly links stop working if I cancel?");
+    expect(cancel.length).toBe(8);
+    expect(cancel[0]!.question).toBe("How do I cancel my Bitly subscription?");
     const googleReviews = faqsOf("qr-code-for-google-reviews");
     expect(googleReviews.length).toBe(7);
     expect(googleReviews[0]!.question).toBe("How do I create a QR code for a Google review?");

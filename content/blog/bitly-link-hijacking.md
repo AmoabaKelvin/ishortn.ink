@@ -61,7 +61,7 @@ iShortn is also open source, so you can [self-host it](/docs/self-hosting) if yo
 
 ## If you're moving from Bitly
 
-You can't take `bit.ly` links with you, because Bitly owns that domain. Those links keep working as long as Bitly keeps them. If you already use a branded domain on Bitly, you can move it with the exact same addresses, so printed QR codes keep working. [Move your links from Bitly](/docs/migrate-from-bitly) covers the export, the DNS change and the import.
+You can't take `bit.ly` links with you, because Bitly owns that domain. Those links keep working as long as Bitly keeps them. If you already use a branded domain on Bitly, you can move it with the exact same addresses, so printed QR codes keep working. [Move your links from Bitly](/docs/migrate-from-bitly) covers the export, the DNS change and the import. If you're leaving Bitly altogether, [how to cancel a Bitly subscription](/blog/cancel-bitly-subscription) covers what to export first and what happens to each kind of link.
 
 For a side-by-side look, see [iShortn vs Bitly](/compare/bitly), [the best Bitly alternatives](/blog/bitly-alternatives) and [Bitly's free plan limits](/blog/bitly-free-plan-limits).
 
