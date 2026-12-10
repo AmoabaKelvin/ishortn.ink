@@ -5,7 +5,7 @@ import { SHORTEN_INTENT_COOKIE } from "@/lib/auth/shorten-intent";
 
 type PageLocation = Pick<Location, "href" | "host" | "pathname">;
 
-interface PageviewClient {
+export interface PageviewClient {
   capture(
     event: string,
     properties: Record<string, string | boolean>,
@@ -23,7 +23,7 @@ interface IdentityClient {
   has_opted_out_capturing(): boolean;
 }
 
-type Run<T> = (call: (client: T) => void) => void;
+export type Run<T> = (call: (client: T) => void) => void;
 
 const SIGN_UP_PAGE = /^\/auth\/sign-up(?:\/|$)/;
 

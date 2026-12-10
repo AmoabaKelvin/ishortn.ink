@@ -10,7 +10,7 @@ import type { ReactNode } from "react";
 
 export default function LandingLayout({ children }: { children: ReactNode }) {
   return (
-    <AnalyticsProviders>
+    <AnalyticsProviders deferPostHog>
       <div data-theme="site" className="min-h-screen">
         <FirstTouchCapture />
         <ClerkWarmup clerk={getClerkScripts()} />
