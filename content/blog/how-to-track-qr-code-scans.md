@@ -47,7 +47,7 @@ Because the code contains the short link, you can also change the destination la
 3. Style it (colors, pixel and corner shapes) and download it.
 4. Click the QR code card any time to see its scans.
 
-On the [free plan](/pricing) you get 5 dynamic QR codes. They don't expire, have no ads and include scan analytics with a 7-day view. Scans count toward the free plan's 1,000 tracked clicks a month; above that, codes keep redirecting but new scans aren't recorded until the month resets. Pro ($8/month) keeps 1 year of detailed scan history and adds a world map view.
+On the [free plan](/pricing) you get 5 dynamic QR codes. They don't expire, have no ads and include scan analytics with a 7-day view. Scans count toward the free plan's 1,000 tracked clicks a month; above that, codes keep redirecting but new scans aren't recorded until the month resets. Pro ($8/month) keeps 1 year of detailed scan history and adds a world map view. If you're choosing between QR tools, the [Hovercode vs iShortn pricing comparison](/compare/hovercode) shows the free and paid scan limits side by side.
 
 **Use this method when** the destination isn't your website: [a Google Business review link](/blog/qr-code-for-google-reviews), a WhatsApp chat, an app store page, [a YouTube video](/blog/qr-code-for-youtube-video) or a PDF. You can't add Google Analytics to those pages, so the scan count is the only data you'll get. For a review sign, the [Google review QR code generator](/google-review-qr-code) checks your review link and opens a tracked code with it already filled in.
 

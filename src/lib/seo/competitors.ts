@@ -4,7 +4,8 @@
 // guide is an optional blog post slug linked from the comparison page once the post is live.
 // Optional, filled per competitor: seoTitle replaces the generated comparison title in the page
 // <title> and Open Graph title (keep it under 60 characters, with the brand once); metaDescription
-// replaces the generated meta description;
+// replaces the generated meta description; pricingTitle replaces the "How the pricing compares"
+// heading; pricingPlans ({ name, price, includes }[]) lists the competitor's plans under pricing;
 // migrationSteps renders an ordered "How to move" list; faqs renders an FAQ section with FAQPage
 // JSON-LD; relatedGuides renders a "Related reading" list (blog links appear once the post is live);
 // linksStayYours renders the "Your links stay yours" section from src/lib/copy/link-ownership.ts.
@@ -728,13 +729,13 @@ export const competitors = {
     name: "Hovercode",
     slug: "hovercode",
     category: "QR code generator",
-    seoTitle: "Hovercode vs iShortn: Free Dynamic QR Codes Compared (2026)",
-    pricesCheckedOn: "2026-11-26",
+    seoTitle: "Hovercode Pricing 2026: Free vs Pro, Compared to iShortn",
+    pricesCheckedOn: "2026-12-10",
     tagline: "QR code generator with dynamic codes on the free plan",
     description:
       "Hovercode Free gives you 3 dynamic QR codes with total and unique scan counts. iShortn Free gives you 5, with the country, city, device and referrer behind each scan. Here's how the two compare on price, analytics, custom domains and what happens to printed codes if you stop paying.",
     metaDescription:
-      "Hovercode Free gives 3 dynamic QR codes with scan counts; iShortn Free gives 5 with country, device and referrer data. Pro is $8/mo vs $12. Checked Nov 2026.",
+      "Hovercode pricing: Free has 3 dynamic QR codes, Pro is $12/mo for 100 in total, Business $39/mo. What each plan includes and how iShortn's $8 Pro compares.",
     freeLinks: "3 in total (they don't expire), plus 3 short links in total",
     freeAnalytics:
       "Free: total and unique scans, 3 months of history. Device and location per scan from Pro ($12/mo)",
@@ -745,12 +746,45 @@ export const competitors = {
     teamFeatures: "From Business ($39/mo): up to 10 members; SSO on Scale ($249/mo)",
     passwordProtection: "Not listed on Hovercode's pricing page",
     pricing:
-      "Free, Pro $12/mo (100 dynamic QR codes in total), Business $39/mo, Business Plus $99/mo, Scale $249/mo (12 months for the price of 10 when billed yearly)",
+      'Free, then Pro $12/mo, Business $39/mo, Business Plus $99/mo and Scale $249/mo. Paying yearly gives 12 months for the price of 10. Limits marked "in total" don\'t reset each month.',
+    pricingTitle: "Hovercode pricing, plan by plan",
+    pricingPlans: [
+      {
+        name: "Free",
+        price: "$0",
+        includes:
+          "3 dynamic QR codes in total that don't expire, 3 short links, 1 multi-link page, your logo on codes, total and unique scan counts with 3 months of history.",
+      },
+      {
+        name: "Pro",
+        price: "$12/mo or $120/yr",
+        includes:
+          "100 dynamic QR codes and 100 short links in total, 5 multi-link pages, 1 custom domain, 12 months of analytics with the time, device and estimated location of each scan.",
+      },
+      {
+        name: "Business",
+        price: "$39/mo or $390/yr",
+        includes:
+          "600 dynamic QR codes and 600 short links a month, 10 custom domains, up to 10 team members, API, bulk QR generator, CSV exports.",
+      },
+      {
+        name: "Business Plus",
+        price: "$99/mo or $990/yr",
+        includes:
+          "2,000 dynamic QR codes and 2,000 short links a month, 50 custom domains, up to 25 team members, up to 10 workspaces, webhooks.",
+      },
+      {
+        name: "Scale",
+        price: "$249/mo or $2,490/yr",
+        includes:
+          "5,000 dynamic QR codes a month, SSO, audit log, pay by invoice, unlimited team members.",
+      },
+    ],
     whySwitch: [
       "iShortn Free includes 5 dynamic QR codes to Hovercode's 3, and none of them expire",
       "iShortn Free shows the country, city, device, browser and referrer of each scan for up to 1,000 scans and clicks a month; Hovercode Free shows total and unique scan counts, and per-scan device and location start on its paid plans",
       "iShortn Pro is $8 a month ($80 a year) with unlimited dynamic QR codes and 3 custom domains; Hovercode Pro is $12 a month for 100 dynamic QR codes in total and 1 custom domain",
-      "If a paid plan ends, every iShortn QR code keeps redirecting. On Hovercode, codes beyond your first 3 become inactive when you cancel, until you subscribe again",
+      "If a paid plan ends, every iShortn QR code keeps redirecting, including codes on your own domain. On Hovercode, codes beyond your first 3 become inactive when you cancel, and codes on your custom domain stop working, until you subscribe again",
       "Team workspaces with no member limit come with iShortn Ultra at $15 a month; Hovercode's team features start on Business at $39 a month for up to 10 members",
       "Hovercode is the better fit if you need QR codes for PDFs, forms or GS1 Digital Link product packaging, a bulk QR generator, or 3 months of scan history without paying. iShortn's dashboard keeps 7 days of history on Free",
     ],
@@ -772,12 +806,22 @@ export const competitors = {
       {
         question: "How much does Hovercode cost?",
         answer:
-          "Hovercode lists Free, Pro at $12 a month, Business at $39, Business Plus at $99 and Scale at $249. Billed yearly they cost $120, $390, $990 and $2,490, which is 12 months for the price of 10. Prices from hovercode.com/pricing in US dollars, checked 26 November 2026.",
+          "Hovercode has a free plan, then Pro at $12 a month, Business at $39, Business Plus at $99 and Scale at $249. Billed yearly they cost $120, $390, $990 and $2,490, which is 12 months for the price of 10. Prices from hovercode.com/pricing in US dollars, checked 10 December 2026.",
+      },
+      {
+        question: "What do you get with Hovercode Pro?",
+        answer:
+          'Hovercode Pro is $12 a month or $120 a year. It includes 100 dynamic QR codes and 100 short links in total, which don\'t reset each month, plus 5 multi-link pages, 1 custom domain and 12 months of analytics with the device and estimated location of each scan. Paid plans also remove the "Powered by Hovercode" branding. iShortn Pro is $8 a month or $80 a year, with no cap on QR codes, 1,000 new links a month, 3 custom domains and a year of detailed analytics.',
+      },
+      {
+        question: "Is Hovercode free?",
+        answer:
+          "Yes, Hovercode has a free plan with no time limit. It includes 3 dynamic QR codes in total, which never expire, with unlimited scans and total and unique scan counts for 3 months. Static codes are unlimited on every plan. iShortn Free includes 5 dynamic QR codes and records the country, city, device and referrer of each scan, for up to 1,000 scans and clicks a month.",
       },
       {
         question: "Do Hovercode QR codes expire?",
         answer:
-          "Your first 3 Hovercode dynamic QR codes never expire, even on the free plan. Hovercode says codes you create beyond those 3 on a paid plan become inactive if you cancel, and come back if you subscribe again. iShortn QR codes keep redirecting on every plan, including after a paid plan ends, unless you set an expiry date or scan limit yourself.",
+          "Your first 3 Hovercode dynamic QR codes never expire, even on the free plan. Hovercode says codes beyond those 3 become inactive if you cancel a paid plan, and come back if you subscribe again. Codes on your custom domain stop working after you cancel. iShortn QR codes keep redirecting on every plan, including after a paid plan ends, unless you set an expiry date or scan limit yourself.",
       },
       {
         question: "Can I see where my QR code scans come from on Hovercode's free plan?",

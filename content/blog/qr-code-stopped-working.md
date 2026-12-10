@@ -32,6 +32,8 @@ If scanning shows an "expired", "deactivated" or "renew your plan" page, this is
 
 Many QR code generators let you create dynamic codes during a free trial or on a subscription, and switch those codes off when the trial ends or the subscription lapses. This is in their own documentation. The QR Code Generator (TQRCG), for example, says in its [help center](https://docs.the-qrcode-generator.com/en/articles/13009388-what-happens-to-qr-codes-when-my-subscription-or-trial-expires-and-can-i-reactivate-them) that "if your subscription expires, all dynamic QR codes linked to your account will become inactive", and that after a trial "up to two dynamic QR codes might remain active with ads, while the rest become inactive." QR Code Generator PRO's [tracking guide](https://www.qr-code-generator.com/blog/qr-code-tracking/) describes its dynamic codes as working "while your plan is active."
 
+Hovercode works the same way past its free allowance. Its [pricing FAQ](https://hovercode.com/pricing/) says codes beyond your first 3 become inactive when you cancel and come back if you subscribe again, and codes on your custom domain stop working. Our [Hovercode pricing comparison](/compare/hovercode) lists what each of its plans includes.
+
 It's a business model, not a scam, but it's easy to miss when you sign up to make one code for a flyer.
 
 **How to fix it:**
