@@ -315,13 +315,27 @@ export default async function ComparePage({ params }: { params: Promise<{ slug: 
       <Section>
         <SectionHeading
           eyebrow={<Eyebrow icon={<IconTagFilled aria-hidden="true" />}>Pricing</Eyebrow>}
-          title="How the pricing compares"
+          title={
+            "pricingTitle" in competitor ? competitor.pricingTitle : "How the pricing compares"
+          }
         />
         <div className="mt-14 grid gap-4 md:grid-cols-2">
           <div className={cn(cardClass, "p-6 sm:p-8")}>
             <h3 className={h3Class}>{competitor.name}</h3>
             <p className="mt-1 text-base text-neutral-600 sm:text-sm">{competitor.tagline}</p>
             <p className={cn(bodyClass, "mt-5")}>{competitor.pricing}</p>
+            {"pricingPlans" in competitor && (
+              <dl className="mt-5 space-y-3">
+                {competitor.pricingPlans.map((plan) => (
+                  <div key={plan.name}>
+                    <dt className="font-medium text-neutral-900">
+                      {plan.name} {plan.price}
+                    </dt>
+                    <dd className={bodyClass}>{plan.includes}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
           </div>
 
           <div className={cn(cardClass, "flex flex-col justify-between p-6 sm:p-8")}>
