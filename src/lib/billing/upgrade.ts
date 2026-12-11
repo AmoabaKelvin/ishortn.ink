@@ -185,6 +185,14 @@ export function getUpgradeReason(
 }
 
 /**
+ * The emphasized pricing card's badge. "Removes this limit" only when the prompt that sent the
+ * user named a limit (`getUpgradeReason`); general Upgrade entry points keep "Popular".
+ */
+export function pricingBadgeLabel(isHighlighted: boolean, highlightReason: string | null) {
+  return isHighlighted && highlightReason ? "Removes this limit" : "Popular";
+}
+
+/**
  * The plan card to preselect from `?highlight=`, or null when the value is not
  * a paid plan above the current one. Highlighting never starts a checkout.
  */

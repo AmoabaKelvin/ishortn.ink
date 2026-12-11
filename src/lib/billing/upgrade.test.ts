@@ -10,6 +10,7 @@ import {
   hiddenClicksPromptsCheckout,
   nextPlanFor,
   priceShownKey,
+  pricingBadgeLabel,
   resolveAutoUpgradePlan,
   resolveHighlightPlan,
   UPGRADE_PROMPT_INTERVAL,
@@ -79,6 +80,26 @@ describe("nextPlanFor", () => {
   test("free limits lift on Pro, Pro limits on Ultra", () => {
     expect(nextPlanFor("free")).toBe("pro");
     expect(nextPlanFor("pro")).toBe("ultra");
+  });
+});
+
+describe("pricingBadgeLabel", () => {
+  test("a highlighted plan with a limit reason says it removes the limit", () => {
+    const reason = getUpgradeReason("custom_domain", "pro");
+    expect(reason).not.toBeNull();
+    expect(pricingBadgeLabel(true, reason)).toBe("Removes this limit");
+  });
+
+  test("general upgrade entry points without a reason keep Popular", () => {
+    for (const source of ["sidebar_free", "sidebar_free_at_limit", "promo_banner", null]) {
+      const reason = getUpgradeReason(source, "pro");
+      expect(reason).toBeNull();
+      expect(pricingBadgeLabel(true, reason)).toBe("Popular");
+    }
+  });
+
+  test("the popular card without a highlight says Popular", () => {
+    expect(pricingBadgeLabel(false, null)).toBe("Popular");
   });
 });
 
