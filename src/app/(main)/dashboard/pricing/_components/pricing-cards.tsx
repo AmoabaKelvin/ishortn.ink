@@ -20,6 +20,7 @@ import { promoBannerText } from "@/lib/billing/promo";
 import {
   checkoutReturnSearch,
   getUpgradeReason,
+  pricingBadgeLabel,
   resolveAutoUpgradePlan,
   resolveHighlightPlan,
 } from "@/lib/billing/upgrade";
@@ -409,7 +410,7 @@ export function PricingCards({
                 <div className="absolute -top-3 left-1/2 -translate-x-1/2">
                   <Badge className="whitespace-nowrap bg-gray-900 text-white dark:bg-muted dark:text-foreground px-3 py-1">
                     <Sparkles className="h-3 w-3 mr-1" />
-                    {isHighlighted ? "Removes this limit" : "Popular"}
+                    {pricingBadgeLabel(isHighlighted, highlightReason)}
                   </Badge>
                 </div>
               )}
