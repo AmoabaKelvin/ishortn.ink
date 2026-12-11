@@ -62,6 +62,7 @@ import {
   trackLinkCreateFailed,
   type SafetyRejection,
 } from "../../_components/safety-review-request";
+import { SlowCreateHint } from "../../_components/slow-create-hint";
 import { PromoOfferSuffix, useUpgradeOffer } from "../../_components/upgrade-offer";
 import { StaticPayloadFields } from "../_components/static-payload-fields";
 import UpgradeText from "../_components/upgrade-text";
@@ -960,18 +961,27 @@ function QRCodeCreationPage() {
           </div>
 
           {/* Generate Button */}
-          <Button
-            className="w-full bg-blue-600 text-[13px] hover:bg-blue-700"
-            onClick={handleSaveQRCode}
-            disabled={!canCreateMoreQRCodes || vcardLocked || isSaving}
-          >
-            {isSaving ? (
-              <IconLoader2 size={16} stroke={2} className="mr-2 animate-spin" />
-            ) : (
-              <IconDownload size={16} stroke={2} className="mr-2" />
-            )}
-            {isSaving ? "Generating..." : "Generate & Download"}
-          </Button>
+          <div>
+            <Button
+              className="w-full bg-blue-600 text-[13px] hover:bg-blue-700"
+              onClick={handleSaveQRCode}
+              disabled={!canCreateMoreQRCodes || vcardLocked || isSaving}
+            >
+              {isSaving ? (
+                <IconLoader2 size={16} stroke={2} className="mr-2 animate-spin" />
+              ) : (
+                <IconDownload size={16} stroke={2} className="mr-2" />
+              )}
+              {isSaving ? "Generating..." : "Generate & Download"}
+            </Button>
+            {/* Only the Link type's create runs the destination check; isSaving also stays on
+                through rendering, upload and navigation. */}
+            <SlowCreateHint
+              pending={qrCodeCreateMutation.isLoading}
+              subject="QR code"
+              className="mt-2"
+            />
+          </div>
         </div>
       </div>
     </section>
