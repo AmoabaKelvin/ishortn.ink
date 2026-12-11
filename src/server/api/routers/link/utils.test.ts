@@ -240,6 +240,7 @@ describe("reserved app route aliases", () => {
       "instagram-link-shortener",
       "tiktok-link-shortener",
       "google-drive-link-shortener",
+      "youtube-link-shortener",
       "qr-code-generator",
       "whatsapp-link-generator",
       "gerador-de-link-whatsapp",

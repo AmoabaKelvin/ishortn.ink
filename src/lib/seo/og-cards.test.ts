@@ -126,6 +126,7 @@ describe("card copy", () => {
     instagramLinkShortener: "instagram-link-shortener/page.tsx",
     tiktokLinkShortener: "tiktok-link-shortener/page.tsx",
     googleDriveLinkShortener: "google-drive-link-shortener/page.tsx",
+    youtubeLinkShortener: "youtube-link-shortener/page.tsx",
     teamSetup: "teams/setup/page.tsx",
     extension: "extension/page.tsx",
     whatsappLinkGenerator: "whatsapp-link-generator/page.tsx",
@@ -142,6 +143,7 @@ describe("card copy", () => {
   // The logo card leads with the outcome too ("Your logo in the middle of the code").
   // The Instagram card leads with where the link goes; its eyebrow is the page's H1.
   // The TikTok card leads with the outcome and uses the page's H1 as its eyebrow.
+  // The YouTube card leads with the outcome; its eyebrow is the page's H1.
   // The Google review QR card leads with the outcome; it repeats the page's eyebrow.
   const ownCopy = [
     "bulkQr",
@@ -150,6 +152,7 @@ describe("card copy", () => {
     "instagramLinkShortener",
     "tiktokLinkShortener",
     "googleDriveLinkShortener",
+    "youtubeLinkShortener",
     "googleReviewQrCode",
   ];
 
@@ -194,6 +197,14 @@ describe("card copy", () => {
     expect(card.subtitle).toBe("Swap the file. Keep the link.");
     expect(card.visualLabel).toBe("isht.app/term-reading-list · 64 clicks");
     expect(landing(sources.googleDriveLinkShortener)).toContain(`>${card.eyebrow}<`);
+  });
+
+  it("gives the YouTube link shortener its own card copy", () => {
+    const card = pageCards.youtubeLinkShortener;
+    expect(card.title).toBe("A short link for any YouTube video");
+    expect(card.subtitle).toBe("New video. Same link.");
+    expect(card.visualLabel).toBe("isht.app/sourdough-101 · 212 clicks");
+    expect(landing(sources.youtubeLinkShortener)).toContain(`>${card.eyebrow}<`);
   });
 
   it("gives the Google review QR code page its own card copy", () => {

@@ -89,6 +89,15 @@ describe("sitemap", () => {
     expect(entry?.lastModified).toBe("2026-12-08");
   });
 
+  it("lists the YouTube link shortener", async () => {
+    const entry = (await entries()).find(
+      (e) => e.url === "https://ishortn.ink/youtube-link-shortener",
+    );
+    expect(entry?.priority).toBe(0.9);
+    expect(entry?.changeFrequency).toBe("monthly");
+    expect(entry?.lastModified).toBe("2026-12-11");
+  });
+
   it("lists the QR code tracker", async () => {
     const entry = (await entries()).find((e) => e.url === "https://ishortn.ink/qr-code-tracker");
     expect(entry?.priority).toBe(0.9);

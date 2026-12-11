@@ -29,6 +29,7 @@ describe("reserved bio slugs", () => {
       "admin",
       "abuse",
       "google-drive-link-shortener",
+      "youtube-link-shortener",
     ]) {
       expect(RESERVED_BIO_SLUGS.has(slug)).toBe(true);
     }
