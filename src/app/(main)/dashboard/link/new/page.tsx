@@ -853,11 +853,12 @@ function CreateLinkForm({
 
             {/* Submit: right after the essentials so it's reachable without opening the
                 advanced sections. It stays pinned to the bottom of the viewport while the
-                form is on screen; below md it sits last so it stays pinned all the way down. */}
+                form is on screen; below md it sits last so it stays pinned all the way down.
+                Its pending state stays opaque because it floats over form fields. */}
             <div className="sticky bottom-[max(1rem,env(safe-area-inset-bottom))] z-10 max-md:order-last">
               <Button
                 type="submit"
-                className="w-full bg-blue-600 text-[13px] hover:bg-blue-700"
+                className="w-full bg-blue-600 text-[13px] hover:bg-blue-700 disabled:pointer-events-auto disabled:cursor-not-allowed disabled:bg-blue-500 disabled:opacity-100"
                 disabled={formUpdateMutation.isLoading}
               >
                 {formUpdateMutation.isLoading ? "Creating..." : "Create Link"}
