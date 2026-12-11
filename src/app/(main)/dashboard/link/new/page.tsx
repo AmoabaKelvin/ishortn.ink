@@ -77,6 +77,7 @@ import {
   type SafetyRejection,
 } from "../../_components/safety-review-request";
 import { PlanBadge, SectionToggle } from "../../_components/section-toggle";
+import { SlowCreateHint } from "../../_components/slow-create-hint";
 import { useUpgradeOffer } from "../../_components/upgrade-offer";
 import { UtmParamsForm } from "../../_components/utm-params-form";
 import { UtmTemplateSelector } from "../../_components/utm-template-selector";
@@ -862,6 +863,12 @@ function CreateLinkForm({
               >
                 {formUpdateMutation.isLoading ? "Creating..." : "Create Link"}
               </Button>
+              {/* Pinned over scrolling fields, so it needs its own surface. */}
+              <SlowCreateHint
+                pending={formUpdateMutation.isLoading}
+                subject="link"
+                className="mt-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 dark:border-border dark:bg-card"
+              />
             </div>
 
             {/* Custom Metadata Section */}

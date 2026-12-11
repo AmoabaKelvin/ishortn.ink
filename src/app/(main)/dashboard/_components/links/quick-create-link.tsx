@@ -19,6 +19,7 @@ import {
   trackLinkCreateFailed,
   type SafetyRejection,
 } from "../safety-review-request";
+import { SlowCreateHint } from "../slow-create-hint";
 import { useUpgradeOffer } from "../upgrade-offer";
 
 import type { CreatedLink } from "./link-ready-dialog";
@@ -156,6 +157,11 @@ export function QuickCreateLink({ onCreated }: QuickCreateLinkProps) {
               {quickShorten.isLoading ? "Shortening..." : "Shorten"}
             </Button>
           </form>
+          <SlowCreateHint
+            pending={quickShorten.isLoading}
+            subject="link"
+            className="mt-2 max-w-md"
+          />
           <TransitionLink
             href="/dashboard/link/new"
             className="mt-4 rounded-md text-[12px] text-neutral-500 transition-colors hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-foreground"
