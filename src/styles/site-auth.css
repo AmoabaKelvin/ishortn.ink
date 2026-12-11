@@ -29,6 +29,18 @@
   display: none;
 }
 
+/* Sign-up "Clicked the link in your email?" line: shown on Clerk's email link card, and
+   before any card mounts on a server-rendered verify-email-address step (a reload).
+   Hidden on every other card, including the email code one. The step class sits on
+   .cl-cardBox, the outer element of the card. */
+[data-theme="site"] [data-email-link-hint]:not([data-email-link-hint="verify"]),
+[data-theme="site"] :has(.cl-cardBox:not(.cl-signUp-emailLink)) > [data-email-link-hint] {
+  display: none;
+}
+[data-theme="site"] :has(.cl-signUp-emailLink) > [data-email-link-hint] {
+  display: block;
+}
+
 /* Social buttons: stacked full width. First one primary, the rest soft. */
 [data-theme="site"] .cl-socialButtons {
   grid-template-columns: minmax(0, 1fr) !important;
