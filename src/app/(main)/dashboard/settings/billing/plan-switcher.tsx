@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { POSTHOG_EVENTS, trackEvent } from "@/lib/analytics/events";
 import { PLAN_NAMES } from "@/lib/billing/entitlements";
-import { STALE_BILLING_MESSAGE } from "@/lib/billing/plan-change-copy";
+import { CHECKOUT_FAILED_MESSAGE, STALE_BILLING_MESSAGE } from "@/lib/billing/plan-change-copy";
 import { scheduledPause } from "@/lib/billing/plans";
 import {
   planPriceDisplay,
@@ -91,12 +91,18 @@ export function PlanSwitcher({
 
   const createCheckoutOrUpdate = api.lemonsqueezy.createCheckoutOrUpdate.useMutation({
     onSuccess: (data, variables) => {
+      const tracking = {
+        plan: variables.plan,
+        interval: variables.interval,
+        source: variables.source,
+      };
+      if (data.status === "redirect" && data.url) {
+        checkout.redirect(data.url, tracking);
+        return;
+      }
       if (data.status === "redirect") {
-        checkout.redirect(data.url, {
-          plan: variables.plan,
-          interval: variables.interval,
-          source: variables.source,
-        });
+        setLoadingPlan(null);
+        checkout.fail(CHECKOUT_FAILED_MESSAGE, { ...tracking, reason: "no_url" });
         return;
       }
       if (data.status === "updated") {
@@ -112,8 +118,8 @@ export function PlanSwitcher({
     },
     onError: (error, variables) => {
       setLoadingPlan(null);
-      checkout.reset();
       if (error.message === STALE_BILLING_MESSAGE) {
+        checkout.reset();
         // The subscription changed under this screen (e.g. the checkout webhook landed): reload
         // the billing state and ask for confirmation instead of charging it straight away.
         toast(error.message);
@@ -123,6 +129,17 @@ export function PlanSwitcher({
         });
         setConfirmOpen(true);
         startRefresh(() => router.refresh());
+        return;
+      }
+      if (subscriptionMode === "checkout") {
+        // Without `data` the request never got a response from the API (offline, blocked, timed out).
+        checkout.fail(error.data ? error.message : CHECKOUT_FAILED_MESSAGE, {
+          plan: variables.plan,
+          interval: variables.interval,
+          source: variables.source,
+          reason: "request_error",
+          error_code: error.data?.code,
+        });
         return;
       }
       toast.error(error.message);
@@ -225,6 +242,7 @@ export function PlanSwitcher({
             checkout.retry();
             createCheckoutOrUpdate.mutate(variables);
           }}
+          onCancel={checkout.reset}
           className="mt-3 rounded-lg py-10"
         />
       )}

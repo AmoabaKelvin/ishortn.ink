@@ -9,6 +9,12 @@ export const STALE_BILLING_MESSAGE =
   "Your subscription changed since this page loaded. Review the change and confirm it.";
 
 /**
+ * Shown when a checkout request fails without a message of our own (the request didn't reach the
+ * server, or no URL came back).
+ */
+export const CHECKOUT_FAILED_MESSAGE = "We couldn't open the checkout. Please try again.";
+
+/**
  * What an in-place plan change charges today:
  * - `list_price`: no preview exists (Lemon Squeezy); the copy quotes the list price.
  * - `amount_due`: Paddle's preview, prorated and discounted, in the currency's lowest

@@ -1,8 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
+import { TRPCError } from "@trpc/server";
+
 import { PaddleApiError } from "@/lib/paddle/client";
 
 import {
+  checkoutAttemptFields,
+  checkoutFailureProperties,
   createCheckoutWithPromoFallback,
   lemonSqueezyPromoRejected,
   paddleErrorToClient,
@@ -277,5 +281,56 @@ describe("toInvoicePage", () => {
   test("points at the next page until the last one", () => {
     expect(toInvoicePage(response([], 1, 3), 7).nextCursor).toBe(2);
     expect(toInvoicePage(response([], 3, 3), 7).nextCursor).toBeNull();
+  });
+});
+
+describe("checkoutFailureProperties", () => {
+  test("names the arrival and the error's class", () => {
+    const error = new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "unavailable" });
+    expect(
+      checkoutFailureProperties(
+        checkoutAttemptFields.parse({
+          plan: "pro",
+          interval: "annual",
+          source: "analytics_range",
+          utm: {},
+        }),
+        error,
+      ),
+    ).toEqual({
+      plan: "pro",
+      interval: "annual",
+      source: "analytics_range",
+      error_class: "INTERNAL_SERVER_ERROR",
+    });
+  });
+
+  test("adds the wrapped error's name and the default interval", () => {
+    const error = new TRPCError({ code: "INTERNAL_SERVER_ERROR", cause: new TypeError("x") });
+    expect(
+      checkoutFailureProperties(checkoutAttemptFields.parse({ plan: "ultra" }), error),
+    ).toEqual({
+      plan: "ultra",
+      interval: "monthly",
+      error_class: "INTERNAL_SERVER_ERROR",
+      error_cause: "TypeError",
+    });
+  });
+
+  test("keeps the fields that fit when the input was refused", () => {
+    const error = new TRPCError({ code: "BAD_REQUEST" });
+    expect(
+      checkoutFailureProperties(
+        checkoutAttemptFields.parse({ plan: "pro", source: "x".repeat(65) }),
+        error,
+      ),
+    ).toEqual({
+      plan: "pro",
+      interval: "monthly",
+      error_class: "BAD_REQUEST",
+    });
+    expect(checkoutFailureProperties(checkoutAttemptFields.parse(null), error)).toEqual({
+      error_class: "BAD_REQUEST",
+    });
   });
 });

@@ -63,6 +63,10 @@ export const POSTHOG_EVENTS = {
   // The hosted checkout URL arrived and the page is leaving for it; `checkout_redirect_ms` is the
   // time since the checkout request started, with `plan`, `interval`, `source` and `retried`.
   CHECKOUT_REDIRECTED: "checkout_redirected",
+  // A checkout that didn't leave the page; `reason`: request_error (with the tRPC `error_code`),
+  // no_url, or stalled (the URL arrived but the page was still here after 8 s), plus `plan`,
+  // `interval`, `source` and `retried`. The server records failed requests as `checkout_failed`.
+  CHECKOUT_REDIRECT_FAILED: "checkout_redirect_failed",
   // Pause offered in the cancel flow (downgrade-feedback-modal.tsx)
   CANCEL_OFFER_SHOWN: "cancel_offer_shown",
   SUBSCRIPTION_PAUSED: "subscription_paused",

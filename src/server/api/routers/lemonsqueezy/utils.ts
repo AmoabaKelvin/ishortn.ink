@@ -1,8 +1,12 @@
+import { z } from "zod";
+
+import { ATTRIBUTION_VALUE_MAX_LENGTH, checkoutEventProperties } from "@/lib/billing/attribution";
 import { PaddleApiError } from "@/lib/paddle/client";
 
 import type { PlanChangeCharge } from "@/lib/billing/plan-change-copy";
 import type { PaddleSubscriptionPreview } from "@/lib/paddle/client";
 import type { ListSubscriptionInvoices } from "@lemonsqueezy/lemonsqueezy.js";
+import type { TRPCError } from "@trpc/server";
 import type { TRPC_ERROR_CODE_KEY } from "@trpc/server/rpc";
 
 export type ClientBillingError = {
@@ -193,4 +197,33 @@ export function toInvoicePage(response: InvoiceListResponse, subscriptionId: num
     }));
   const { currentPage, lastPage } = response.meta.page;
   return { invoices, nextCursor: currentPage < lastPage ? currentPage + 1 : null };
+}
+
+// Read from the raw input, so a request its own input schema refused is still described; a field
+// that doesn't fit is left out instead of failing the whole read.
+export const checkoutAttemptFields = z
+  .object({
+    plan: z.enum(["pro", "ultra"]).optional().catch(undefined),
+    interval: z.enum(["monthly", "annual"]).optional().catch(undefined),
+    source: z.string().max(ATTRIBUTION_VALUE_MAX_LENGTH).optional().catch(undefined),
+  })
+  .catch({});
+
+export type CheckoutAttempt = z.infer<typeof checkoutAttemptFields>;
+
+/**
+ * PostHog properties for `checkout_failed`: where the checkout was opened from and the error's
+ * class (its tRPC code, plus the thrown error's name when something unexpected was wrapped).
+ */
+export function checkoutFailureProperties(
+  { plan, interval, source }: CheckoutAttempt,
+  error: TRPCError,
+) {
+  return checkoutEventProperties({
+    plan,
+    interval: plan ? (interval ?? "monthly") : interval,
+    source,
+    error_class: error.code,
+    error_cause: error.cause?.name,
+  });
 }

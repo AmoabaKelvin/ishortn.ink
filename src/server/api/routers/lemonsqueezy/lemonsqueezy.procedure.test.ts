@@ -414,4 +414,82 @@ describe.skipIf(!testDatabaseUrl)("lemonsqueezy cancel flow (MySQL)", () => {
     });
     expect(capture.properties.discount_code).toBe(checkoutData.discount_code);
   });
+  /** Waits for the request a background task sends, or gives up after half a second. */
+  async function waitFor<T>(find: () => T | undefined) {
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const found = find();
+      if (found !== undefined) return found;
+      await Bun.sleep(25);
+    }
+    return undefined;
+  }
+
+  test("a direct-checkout arrival on a Free account just reset for the month opens the checkout", async () => {
+    // The 11 Dec arrival: an account from a previous month whose link counter the dashboard had
+    // just reset, opening Pro monthly from the locked analytics range.
+    await db
+      .update(schema.user)
+      .set({ createdAt: new Date(Date.now() - 25 * DAY), lastLinkCountReset: new Date() })
+      .where(eq(schema.user.id, USER_ID));
+    fetchSpy.mockImplementation(async () =>
+      Response.json({ data: { id: "1", attributes: { url: "https://pay.test/c/1" } } }),
+    );
+
+    const result = await caller().createCheckoutOrUpdate({
+      plan: "pro",
+      interval: "monthly",
+      displayedPlanMode: "free",
+      source: "analytics_range",
+      utm: {},
+    });
+    expect(result).toEqual({ status: "redirect", url: "https://pay.test/c/1" });
+
+    let starts: (typeof schema.checkoutStart.$inferSelect)[] = [];
+    for (let attempt = 0; attempt < 20 && starts.length === 0; attempt++) {
+      starts = await db.query.checkoutStart.findMany({
+        where: eq(schema.checkoutStart.userId, USER_ID),
+      });
+      if (starts.length === 0) await Bun.sleep(25);
+    }
+    expect(starts).toMatchObject([
+      { plan: "pro", interval: "monthly", source: "analytics_range", provider: "lemonsqueezy" },
+    ]);
+  });
+
+  test("a failed checkout records checkout_failed with where it was opened from", async () => {
+    const posted: { url: string; body: string }[] = [];
+    fetchSpy.mockImplementation(async (input, init) => {
+      // SAFETY: both the Lemon Squeezy client and the PostHog capture send string JSON bodies.
+      posted.push({ url: String(input), body: init?.body as string });
+      if (String(input).startsWith("https://posthog.test")) return new Response(null);
+      return Response.json({ errors: [{ status: "500", title: "Server Error" }] }, { status: 500 });
+    });
+
+    expect(
+      caller().createCheckoutOrUpdate({
+        plan: "pro",
+        interval: "monthly",
+        source: "analytics_range",
+      }),
+    ).rejects.toThrow("Our payment provider is unavailable right now.");
+
+    const captureRequest = await waitFor(() =>
+      posted.find((request) => request.url.startsWith("https://posthog.test")),
+    );
+    // SAFETY: captureServerEvent sends this JSON shape.
+    const capture = JSON.parse(captureRequest?.body ?? "null") as CaptureBody;
+    expect(capture).toMatchObject({
+      event: "checkout_failed",
+      distinct_id: USER_ID,
+      properties: {
+        plan: "pro",
+        interval: "monthly",
+        source: "analytics_range",
+        error_class: "INTERNAL_SERVER_ERROR",
+      },
+    });
+    expect(
+      await db.query.checkoutStart.findMany({ where: eq(schema.checkoutStart.userId, USER_ID) }),
+    ).toHaveLength(0);
+  });
 });

@@ -48,6 +48,8 @@ import {
 } from "./lemonsqueezy.input";
 import { createPaddleCheckout } from "./paddle-checkout";
 import {
+  checkoutAttemptFields,
+  checkoutFailureProperties,
   createCheckoutWithPromoFallback,
   INVOICES_PAGE_SIZE,
   lemonSqueezyPromoRejected,
@@ -63,6 +65,7 @@ import {
 import type { ProtectedTRPCContext } from "../../trpc";
 import type { CreateCheckoutOrUpdateInput } from "./lemonsqueezy.input";
 import type { PaddleCheckoutClient } from "./paddle-checkout";
+import type { CheckoutAttempt } from "./utils";
 import type { Attribution } from "@/lib/billing/attribution";
 import type { PlanChangeCharge } from "@/lib/billing/plan-change-copy";
 import type { BillingInterval, Plan } from "@/lib/billing/plans";
@@ -616,9 +619,36 @@ export async function startNewCheckout(deps: NewCheckoutDeps, input: NewCheckout
   return { status: "redirect" as const, url };
 }
 
+async function reportCheckoutFailure(
+  ctx: ProtectedTRPCContext,
+  attempt: CheckoutAttempt,
+  error: TRPCError,
+) {
+  const userId = ctx.auth.userId;
+  const properties = checkoutFailureProperties(attempt, error);
+  log.warn({ userId, ...properties }, "checkout request failed");
+  // Read only on this path, to leave internal accounts out of the funnel like checkout_started.
+  const row = await ctx.db.query.user.findFirst({
+    where: (table, { eq }) => eq(table.id, userId),
+    columns: { email: true },
+  });
+  captureServerEvent({ id: userId, email: row?.email }, "checkout_failed", properties);
+}
+
+// A failed checkout request leaves the customer on the pricing page with no checkout, so every
+// one is logged and counted (`checkout_failed`), including refusals before the provider is called.
+const checkoutAttemptProcedure = protectedProcedure.use(async ({ ctx, rawInput, next }) => {
+  const result = await next();
+  if (!result.ok) {
+    const attempt = checkoutAttemptFields.parse(rawInput);
+    void runBackgroundTask(reportCheckoutFailure(ctx, attempt, result.error));
+  }
+  return result;
+});
+
 export const createLemonsqueezyRouter = (deps: BillingDeps = defaultBillingDeps) =>
   createTRPCRouter({
-    createCheckoutOrUpdate: protectedProcedure
+    createCheckoutOrUpdate: checkoutAttemptProcedure
       .input(createCheckoutOrUpdateInput)
       .mutation(async ({ ctx, input }) => {
         const userId = ctx.auth.userId;
