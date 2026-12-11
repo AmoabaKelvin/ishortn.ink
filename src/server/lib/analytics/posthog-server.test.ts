@@ -48,6 +48,13 @@ describe("captureServerEvent", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  test("sends nothing when the user has no email", () => {
+    captureServerEvent({ id: "user_missing", email: null }, "checkout_failed");
+    captureServerEvent({ id: "user_missing", email: undefined }, "checkout_started");
+    captureServerEvent({ id: "user_missing", email: "" }, "order_completed");
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
   test("sends nothing when PostHog isn't configured", () => {
     Object.assign(env, { NEXT_PUBLIC_POSTHOG_KEY: undefined });
     captureServerEvent({ id: "user_1", email: "ada@example.com" }, "extension_link_created");

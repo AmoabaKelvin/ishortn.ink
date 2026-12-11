@@ -17,8 +17,9 @@ export type ServerEventUser = { id: string; email: string | null | undefined };
 
 /**
  * Sends one event to PostHog's capture endpoint after the response, under the user's id (the
- * same distinct id the browser identifies with). No-op when PostHog isn't configured or the
- * user is an internal account.
+ * same distinct id the browser identifies with). No-op when PostHog isn't configured, the user is
+ * an internal account, or the user has no email: every real account has one, so a missing email
+ * means no User row was found, which only happens in test and local runs.
  */
 export function captureServerEvent(
   user: ServerEventUser,
@@ -27,7 +28,7 @@ export function captureServerEvent(
 ): void {
   const host = env.NEXT_PUBLIC_POSTHOG_HOST;
   const apiKey = env.NEXT_PUBLIC_POSTHOG_KEY;
-  if (!host || !apiKey || isInternalEmail(user.email)) return;
+  if (!host || !apiKey || !user.email || isInternalEmail(user.email)) return;
 
   const send = fetch(new URL("/i/v0/e/", host), {
     method: "POST",

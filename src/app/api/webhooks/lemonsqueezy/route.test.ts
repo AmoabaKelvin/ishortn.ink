@@ -128,6 +128,7 @@ describe("POST /api/webhooks/lemonsqueezy order_created", () => {
         id: "5501",
         attributes: {
           status: "paid",
+          user_email: USER_EMAIL,
           currency: "USD",
           total: 6400,
           total_usd: 6400,
