@@ -75,6 +75,8 @@ If you scan your code and see "Video unavailable" or "This video is private", th
 3. Add your logo or channel colours if you like, pick PNG or SVG under **Download as**, and click **Generate & Download**.
 4. Later, to point it at a different video, open the code, choose **Edit QR code** and paste the new link into **Destination URL**. Printed copies open the new video straight away.
 
+If you only need the short link, without a QR code, paste the video into the free [YouTube link shortener](/youtube-link-shortener).
+
 Print the code at least 2 to 3 cm wide for anything read at arm's length, and bigger on a poster. Our guide on [how to check if a QR code works](/blog/how-to-check-if-a-qr-code-works) covers size and testing.
 
 ## Why re-uploads break printed codes

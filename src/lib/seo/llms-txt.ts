@@ -80,6 +80,7 @@ export function buildLlmsTxt({
 - [Free Instagram link shortener: tracked short links for an Instagram bio, Story link stickers and DMs](${SITE}/instagram-link-shortener)
 - [Free TikTok link shortener: a tracked short link for your TikTok bio and the TikToks you share](${SITE}/tiktok-link-shortener)
 - [Free Google Drive link shortener: a short, tracked link for a Drive file, folder, Doc, Sheet or Slides deck](${SITE}/google-drive-link-shortener)
+- [Free YouTube link shortener: a short, tracked link for a YouTube video, channel or playlist](${SITE}/youtube-link-shortener)
 - [Team setup: the iShortn team connects your domain, imports your Bitly, CSV or Linktree links, makes your QR codes and sets up your team workspace, at the normal plan price](${SITE}/teams/setup)
 - [Chrome extension](${SITE}/extension)
 - [Documentation](${SITE}/docs)

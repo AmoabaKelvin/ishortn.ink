@@ -180,6 +180,13 @@ export const pageCards = {
     visual: "links",
     visualLabel: "isht.app/term-reading-list · 64 clicks",
   }),
+  youtubeLinkShortener: card({
+    eyebrow: "YouTube link shortener",
+    title: "A short link for any YouTube video",
+    subtitle: "New video. Same link.",
+    visual: "links",
+    visualLabel: "isht.app/sourdough-101 · 212 clicks",
+  }),
   teamSetup: card({
     eyebrow: "Team setup",
     title: "We'll set up iShortn for your team",
