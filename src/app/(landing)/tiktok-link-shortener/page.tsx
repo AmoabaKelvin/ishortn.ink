@@ -435,6 +435,7 @@ export default function TiktokLinkShortenerPage() {
 
       <RelatedReading
         links={livePostLinks([
+          "how-to-add-link-to-tiktok-bio",
           "short-links-social-media-marketing",
           "linktree-alternatives",
           "how-to-track-link-clicks",
