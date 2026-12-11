@@ -23,6 +23,7 @@ import type { Root } from "react-dom/client";
 let container: HTMLDivElement;
 let root: Root;
 let flushTrackEvent: ReturnType<typeof spyOn<typeof events, "flushTrackEvent">>;
+let trackEvent: ReturnType<typeof spyOn<typeof events, "trackEvent">>;
 
 beforeAll(() => {
   GlobalRegistrator.register();
@@ -37,6 +38,7 @@ afterAll(async () => {
 beforeEach(() => {
   jest.useFakeTimers();
   flushTrackEvent = spyOn(events, "flushTrackEvent").mockImplementation(async () => {});
+  trackEvent = spyOn(events, "trackEvent").mockImplementation(() => {});
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -46,14 +48,20 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
   flushTrackEvent.mockRestore();
+  trackEvent.mockRestore();
   jest.useRealTimers();
 });
 
 /** A checkout request the test answers by hand, like a slow provider. */
 function pendingRequests() {
   const resolvers: ((url: string) => void)[] = [];
-  const request = () => new Promise<string>((resolve) => resolvers.push(resolve));
-  return { request, resolvers };
+  const rejecters: ((error: Error) => void)[] = [];
+  const request = () =>
+    new Promise<string>((resolve, reject) => {
+      resolvers.push(resolve);
+      rejecters.push(reject);
+    });
+  return { request, resolvers, rejecters };
 }
 
 // The same wiring as the pricing cards: the button stays mounted so a repeat click can reach it.
@@ -66,7 +74,11 @@ function Harness({
 }) {
   const checkout = useCheckoutHandoff({ navigate });
   const send = () =>
-    void request().then((url) => checkout.redirect(url, { plan: "pro", interval: "monthly" }));
+    void request().then(
+      (url) => checkout.redirect(url, { plan: "pro", interval: "monthly" }),
+      (error: Error) =>
+        checkout.fail(error.message, { plan: "pro", interval: "monthly", reason: "request_error" }),
+    );
   return (
     <>
       <button
@@ -85,6 +97,7 @@ function Harness({
             checkout.retry();
             send();
           }}
+          onCancel={checkout.reset}
         />
       )}
     </>
@@ -93,6 +106,8 @@ function Harness({
 
 const upgradeButton = () =>
   [...container.querySelectorAll("button")].find((b) => b.textContent === "Upgrade to Pro");
+const buttonNamed = (name: string) =>
+  [...container.querySelectorAll("button")].find((b) => b.textContent === name);
 const openCheckoutButton = () =>
   [...container.querySelectorAll("button")].find((b) => b.textContent === "Open checkout");
 
@@ -164,5 +179,78 @@ describe("checkout handoff", () => {
     );
     expect(link?.getAttribute("href")).toBe("https://pay.test/c/1");
     expect(resolvers).toHaveLength(1);
+  });
+
+  test("a failed request shows the error with a retry and records the failure", async () => {
+    const { request, resolvers, rejecters } = pendingRequests();
+    const navigated: string[] = [];
+    act(() => root.render(<Harness request={request} navigate={(url) => navigated.push(url)} />));
+    act(() => upgradeButton()?.click());
+
+    await act(async () => rejecters[0]?.(new Error("Our payment provider is unavailable.")));
+
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+      "Our payment provider is unavailable.",
+    );
+    expect(trackEvent).toHaveBeenCalledWith(events.POSTHOG_EVENTS.CHECKOUT_REDIRECT_FAILED, {
+      plan: "pro",
+      interval: "monthly",
+      reason: "request_error",
+      retried: false,
+    });
+    // The error stays put: no "still opening" state turns up behind it.
+    act(() => jest.advanceTimersByTime(CHECKOUT_SLOW_MS));
+    expect(container.textContent).not.toContain("Still opening…");
+
+    act(() => buttonNamed("Try again")?.click());
+    expect(container.textContent).toContain("Opening secure checkout");
+    await act(async () => resolvers[1]?.("https://pay.test/c/2"));
+
+    expect(navigated).toEqual(["https://pay.test/c/2"]);
+    expect(flushTrackEvent.mock.calls[0]?.[1]).toMatchObject({ retried: true });
+  });
+
+  test("Back to plans leaves a failed checkout", async () => {
+    const { request, rejecters } = pendingRequests();
+    act(() => root.render(<Harness request={request} navigate={() => {}} />));
+    act(() => upgradeButton()?.click());
+    await act(async () => rejecters[0]?.(new Error("Unavailable")));
+
+    act(() => buttonNamed("Back to plans")?.click());
+
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+    expect(container.textContent).not.toContain("Opening secure checkout");
+  });
+
+  test("records a redirect that hasn't left the page after 8 s", async () => {
+    const { request, resolvers } = pendingRequests();
+    act(() => root.render(<Harness request={request} navigate={() => {}} />));
+    act(() => upgradeButton()?.click());
+    await act(async () => resolvers[0]?.("https://pay.test/c/1"));
+
+    act(() => jest.advanceTimersByTime(CHECKOUT_SLOW_MS));
+
+    expect(trackEvent).toHaveBeenCalledTimes(1);
+    expect(trackEvent).toHaveBeenCalledWith(events.POSTHOG_EVENTS.CHECKOUT_REDIRECT_FAILED, {
+      plan: "pro",
+      interval: "monthly",
+      reason: "stalled",
+      retried: false,
+    });
+  });
+
+  test("hands checkout_redirected to PostHog before leaving", async () => {
+    let flushed: () => void = () => {};
+    flushTrackEvent.mockImplementation(() => new Promise<void>((resolve) => (flushed = resolve)));
+    const { request, resolvers } = pendingRequests();
+    const navigated: string[] = [];
+    act(() => root.render(<Harness request={request} navigate={(url) => navigated.push(url)} />));
+    act(() => upgradeButton()?.click());
+
+    await act(async () => resolvers[0]?.("https://pay.test/c/1"));
+    expect(navigated).toEqual([]);
+
+    await act(async () => flushed());
+    expect(navigated).toEqual(["https://pay.test/c/1"]);
   });
 });

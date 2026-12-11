@@ -7,6 +7,7 @@ const log = logger.child({ component: "posthog-server" });
 
 export type ServerEventName =
   | "checkout_started"
+  | "checkout_failed"
   | "order_completed"
   | "extension_connected"
   | "extension_link_created"

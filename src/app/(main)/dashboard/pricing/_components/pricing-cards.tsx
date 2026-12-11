@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { POSTHOG_EVENTS, trackEvent } from "@/lib/analytics/events";
 import { checkoutSource, readAttribution, utmTags } from "@/lib/billing/attribution";
 import { PLAN_NAMES } from "@/lib/billing/entitlements";
-import { STALE_BILLING_MESSAGE } from "@/lib/billing/plan-change-copy";
+import { CHECKOUT_FAILED_MESSAGE, STALE_BILLING_MESSAGE } from "@/lib/billing/plan-change-copy";
 import { PLAN_FEATURES } from "@/lib/billing/plan-features";
 import { getPlanCaps } from "@/lib/billing/plans";
 import { planPriceDisplay, planPriceShort, resolveBillingInterval } from "@/lib/billing/pricing";
@@ -177,15 +177,22 @@ export function PricingCards({
     autoUpgrade && autoCheckout === null ? { plan: autoUpgrade, kind: "upgrade" } : null,
   );
 
+  // New checkouts leave for the hosted page; an unpaid subscription's card update stays in-app.
+  const opensCheckout = (newSubscription?: boolean) =>
+    subscriptionMode === "checkout" && (!unpaidRecoveryPlan || newSubscription === true);
+
   const createCheckoutOrUpdateMutation = api.lemonsqueezy.createCheckoutOrUpdate.useMutation({
     onSuccess: (data, variables) => {
-      if (data.status === "redirect") {
+      const tracking = {
+        plan: variables.plan,
+        interval: variables.interval,
+        source: variables.source,
+      };
+      if (data.status === "redirect" && data.url) {
         replaceWithCheckoutReturn(variables.plan);
-        checkout.redirect(data.url, {
-          plan: variables.plan,
-          interval: variables.interval,
-          source: variables.source,
-        });
+        checkout.redirect(data.url, tracking);
+      } else if (data.status === "redirect") {
+        checkout.fail(CHECKOUT_FAILED_MESSAGE, { ...tracking, reason: "no_url" });
       } else if (data.status === "updated") {
         trackEvent(POSTHOG_EVENTS.SUBSCRIPTION_UPGRADED, {
           from_plan: currentPlan,
@@ -198,9 +205,9 @@ export function PricingCards({
     },
     onError: (error, variables) => {
       setLoadingPlan(null);
-      checkout.reset();
       const plan = paidPlans.find((p) => p.id === variables.plan);
       if (error.message === STALE_BILLING_MESSAGE && plan) {
+        checkout.reset();
         // The subscription changed under this screen (e.g. the checkout webhook landed): reload
         // the billing state and ask for confirmation instead of charging it straight away.
         toast(error.message);
@@ -209,16 +216,24 @@ export function PricingCards({
         startRefresh(() => router.refresh());
         return;
       }
+      if (opensCheckout(variables.newSubscription)) {
+        // Without `data` the request never got a response from the API (offline, blocked, timed out).
+        checkout.fail(error.data ? error.message : CHECKOUT_FAILED_MESSAGE, {
+          plan: variables.plan,
+          interval: variables.interval,
+          source: variables.source,
+          reason: "request_error",
+          error_code: error.data?.code,
+        });
+        return;
+      }
       toast.error(error.message);
     },
   });
 
   // With an unpaid subscription the server sends this to the card update unless `newSubscription`.
   const runUpgrade = (plan: PaidPricingPlan, newSubscription?: boolean) => {
-    // New checkouts leave for the hosted page; an unpaid subscription's card update stays in-app.
-    const opensCheckout =
-      subscriptionMode === "checkout" && (!unpaidRecoveryPlan || newSubscription);
-    if (opensCheckout && !checkout.begin(handoffLabel(plan, interval))) return;
+    if (opensCheckout(newSubscription) && !checkout.begin(handoffLabel(plan, interval))) return;
     setLoadingPlan(plan.id);
     createCheckoutOrUpdateMutation.mutate({
       plan: plan.id,
@@ -277,6 +292,7 @@ export function PricingCards({
           checkout.retry();
           createCheckoutOrUpdate(variables);
         }}
+        onCancel={checkout.reset}
         className="mx-auto max-w-md"
       />
     );
