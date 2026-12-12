@@ -69,7 +69,7 @@ People share photos when they've just taken them, not on the way out. Put the co
 - **On every table.** A small card next to the place names or the centrepiece. Print one per table so nobody has to walk across the room to scan.
 - **At the photo booth or backdrop.** The moment someone takes a group photo is the moment they'll share it.
 - **On the bar or the dessert table.** Guests stand there, waiting, with their phones out.
-- **In the invitation or the order of service**, so guests know where to send photos before they arrive.
+- **In the invitation or the order of service**, so guests know where to send photos before they arrive. Our guide to [QR codes on wedding invitations](/blog/qr-code-for-wedding-invitations) covers sizing and wording for the card.
 - **On the screen.** At a New Year's Eve party or a church Christmas service with a projector, put the code on a slide for a minute before midnight or after the last carol.
 
 Say what the code does in words next to it: "Scan to add your photos to our album". Add the deadline if there is one ("Add yours by 10 January"). A bare square on a table gets ignored.
