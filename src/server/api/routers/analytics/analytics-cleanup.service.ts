@@ -1,5 +1,6 @@
 import { and, count, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 
+import { isSelfHosted } from "@/lib/billing/self-hosted";
 import { db } from "@/server/db";
 import {
   bioPage,
@@ -42,6 +43,7 @@ const IS_FREE_TIER = sql`(${subscription.id} IS NULL OR ${subscription.status} I
  * - Free users: Delete LinkVisit and UniqueLinkVisit records older than 30 days
  * - Pro users: Delete LinkVisit and UniqueLinkVisit records older than 1 year
  * - Ultra users: No cleanup (unlimited retention)
+ * - Self-hosted instances: no cleanup, as every account is on Ultra
  *
  * Before deleting, aggregates raw visits into LinkVisitDailySummary to preserve
  * historical click trends beyond the retention window.
@@ -62,6 +64,8 @@ export async function cleanupAnalyticsData(): Promise<AnalyticsCleanupResult> {
     bioPageViewsDeleted: 0,
     uniqueBioPageViewsDeleted: 0,
   };
+  // The SQL below reads plans from Subscription rows, which the self-hosted override bypasses.
+  if (isSelfHosted()) return result;
 
   // Calculate cutoff dates
   const freeCutoffDate = new Date();

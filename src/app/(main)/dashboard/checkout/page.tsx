@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 
 import { env } from "@/env.mjs";
+import { isSelfHosted } from "@/lib/billing/self-hosted";
 import { getPaddleClient } from "@/lib/paddle/client";
 import { getPaddleConfig } from "@/lib/paddle/config";
 import { db } from "@/server/db";
@@ -26,6 +27,8 @@ export const dynamic = "force-dynamic";
 export default async function CheckoutPage(props: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  // No billing on a self-hosted instance.
+  if (isSelfHosted()) redirect("/dashboard");
   const [{ _ptxn }, { userId }] = await Promise.all([props.searchParams, auth()]);
   const config = getPaddleConfig();
   const client = getPaddleClient();

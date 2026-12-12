@@ -104,6 +104,14 @@ export const env = createEnv({
       .optional(),
   },
 
+  // Read on the server and in client components. Unset in the browser bundle, where plans
+  // come from the server.
+  shared: {
+    // A self-hosted instance without billing: every account gets Ultra entitlements and the
+    // upgrade, pricing and checkout screens are hidden.
+    SELF_HOSTED: z.enum(["true", "false"]).optional(),
+  },
+
   /**
    * Specify your client-side environment variables schema here. This way you can ensure the app
    * isn't built with invalid env vars. To expose them to the client, prefix them with
@@ -184,6 +192,8 @@ export const env = createEnv({
     BUILD_COMMIT_SHA: process.env.BUILD_COMMIT_SHA,
     API_FREE_ACCESS_SUNSET_AT: process.env.API_FREE_ACCESS_SUNSET_AT,
     EXTENSION_REDIRECT_URIS: process.env.EXTENSION_REDIRECT_URIS,
+    // Shared env vars
+    SELF_HOSTED: process.env.SELF_HOSTED,
     // Client-side env vars
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
     NEXT_PUBLIC_APP_DOMAIN: process.env.NEXT_PUBLIC_APP_DOMAIN,

@@ -2,6 +2,7 @@ import { Link } from "next-view-transitions";
 
 import { withProductUtm } from "@/lib/attribution/referral";
 import { getActivePromo } from "@/lib/billing/promo";
+import { isSelfHosted } from "@/lib/billing/self-hosted";
 import { getAppBaseDomain } from "@/lib/constants/domains";
 import { paddlePriceId } from "@/lib/paddle/config";
 import { api } from "@/trpc/server";
@@ -33,6 +34,8 @@ interface Props {
 }
 
 async function SettingsPage(props: Props) {
+  // A self-hosted instance has no billing, so the section and its checkout lookup are skipped.
+  const showBilling = !isSelfHosted();
   const [
     userSettings,
     userDomains,
@@ -57,7 +60,7 @@ async function SettingsPage(props: Props) {
     api.user.getProfile.query(),
     api.team.currentWorkspace.query(),
     getDashboardGraceNotice(),
-    api.lemonsqueezy.latestCheckoutStart.query(),
+    showBilling ? api.lemonsqueezy.latestCheckoutStart.query() : null,
     api.webhook.list.query(),
   ]);
   // Dismissal is read on the client (annual-switch-card.tsx).
@@ -97,7 +100,7 @@ async function SettingsPage(props: Props) {
       <div className="flex gap-10">
         {/* The sections stay usable without the nav, so a nav crash renders nothing */}
         <SectionBoundary section="nav" fallback={null}>
-          <SettingsNav showTeamApiKeys={!!teamTokens} />
+          <SettingsNav showTeamApiKeys={!!teamTokens} showBilling={showBilling} />
         </SectionBoundary>
 
         <div className="flex-1 min-w-0 space-y-12 pb-20">
@@ -163,27 +166,29 @@ async function SettingsPage(props: Props) {
           </section>
 
           {/* Billing */}
-          <section id="billing" className="scroll-mt-24">
-            <h2 className="text-[14px] font-semibold text-neutral-900 dark:text-foreground">
-              Billing
-            </h2>
-            <p className="mt-0.5 text-[12px] text-neutral-400 dark:text-muted-foreground">
-              Subscription and payment details
-            </p>
-            <div className="mt-4">
-              <SectionBoundary section="billing">
-                {annualOffer && (
-                  <AnnualSwitchCard offer={annualOffer} source="billing" className="mb-4" />
-                )}
-                <Billing
-                  subscriptions={subscriptions}
-                  promo={promo}
-                  latestCheckout={latestCheckout}
-                  returnedFromCheckout={checkout === "success"}
-                />
-              </SectionBoundary>
-            </div>
-          </section>
+          {showBilling && (
+            <section id="billing" className="scroll-mt-24">
+              <h2 className="text-[14px] font-semibold text-neutral-900 dark:text-foreground">
+                Billing
+              </h2>
+              <p className="mt-0.5 text-[12px] text-neutral-400 dark:text-muted-foreground">
+                Subscription and payment details
+              </p>
+              <div className="mt-4">
+                <SectionBoundary section="billing">
+                  {annualOffer && (
+                    <AnnualSwitchCard offer={annualOffer} source="billing" className="mb-4" />
+                  )}
+                  <Billing
+                    subscriptions={subscriptions}
+                    promo={promo}
+                    latestCheckout={latestCheckout}
+                    returnedFromCheckout={checkout === "success"}
+                  />
+                </SectionBoundary>
+              </div>
+            </section>
+          )}
 
           {/* Team API Keys */}
           {teamTokens && workspace.type === "team" && (

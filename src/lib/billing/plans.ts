@@ -1,5 +1,7 @@
 import { addMonths } from "date-fns";
 
+import { isSelfHosted } from "@/lib/billing/self-hosted";
+
 import type { Subscription } from "@/server/db/schema";
 
 export type Plan = "free" | "pro" | "ultra";
@@ -188,6 +190,7 @@ export function isSubscriptionEntitled(
 }
 
 export function resolvePlan(subscription?: Subscription | null, nowMs = Date.now()): Plan {
+  if (isSelfHosted()) return "ultra";
   if (!subscription || !isSubscriptionEntitled(subscription, nowMs)) {
     return "free";
   }

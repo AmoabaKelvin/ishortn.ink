@@ -5,6 +5,7 @@ import {
   getSubscriptionMode,
   hasProviderSubscription,
 } from "@/lib/billing/plans";
+import { isSelfHosted } from "@/lib/billing/self-hosted";
 
 import type { Plan } from "@/lib/billing/plans";
 import type { Subscription } from "@/server/db/schema";
@@ -66,8 +67,12 @@ export function billingPlanMode(subscription?: Subscription | null): Plan {
   return getSubscriptionMode(subscription) === "checkout" ? "free" : subscribedPlan(subscription);
 }
 
-/** The plan the subscription is paying for right now, ignoring any grace period. */
+/**
+ * The plan the subscription is paying for right now, ignoring any grace period. A self-hosted
+ * instance has no billing, so every account is on Ultra.
+ */
 export function paidPlan(subscription?: SubscriptionState, now = new Date()): Plan {
+  if (isSelfHosted()) return "ultra";
   if (!subscription) return "free";
   const status = subscription.status ?? "";
   if (status === "active" || status === "on_trial") return subscribedPlan(subscription);
