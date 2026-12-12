@@ -62,7 +62,7 @@ You get an email at 80%, 90% and 100% of the allowance. Past 100%, **links keep 
 
 ## Export
 
-- **Links**: export your link list as CSV or JSON from the dashboard's bulk actions menu. The file has each link's creation date, destination, alias, domain and note.
+- **Links**: export every link in the workspace as CSV or JSON from the dashboard's bulk actions menu, including the links behind QR codes and bio-page blocks. Each row has the creation date, type (`link`, `qr` or `bio`), full short URL, destination, alias, domain, name, note, folder, tags, whether the link is disabled, blocked or archived, and its total clicks of all time. In a team workspace, members who aren't admins get the links in folders they can open plus links in no folder. The CSV uses the [bulk import](/docs/bulk-import) column names, so you can upload it again; QR and bio rows come back as plain short links.
 - **Clicks** (Pro and Ultra): **Export CSV** on a link's analytics page or the analytics overview downloads every click in the selected date range (and overview filter), newest first: timestamp (UTC), short link, destination, country, city, device, browser, OS and referrer. One export holds up to 100,000 clicks; pick a shorter range for older ones. Clicks past the retention window exist only as daily totals, so they aren't in the file.
 - **Campaigns**: export a campaign's analytics as CSV from the campaign page.
 - **API**: fetch a link's full analytics as JSON with [Link analytics](/docs/api/link-analytics).
