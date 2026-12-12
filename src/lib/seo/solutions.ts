@@ -968,6 +968,10 @@ export const solutions = {
       { href: "/blog/qr-code-for-flyers", label: "Put a QR code on a flyer" },
       { href: "/blog/eventbrite-qr-code", label: "Make a QR code for an Eventbrite event" },
       { href: "/blog/qr-code-for-photo-sharing", label: "Make a QR code for photo sharing" },
+      {
+        href: "/blog/qr-code-for-wedding-invitations",
+        label: "Put a QR code on wedding invitations",
+      },
       { href: "/qr-code-generator", label: "Free QR code generator" },
       { href: "/qr-code-generator/wifi", label: "Free Wi-Fi QR code generator" },
       { href: "/qr-code-generator/bulk", label: "Free bulk QR code generator" },
