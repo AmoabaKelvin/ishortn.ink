@@ -119,6 +119,7 @@ The Clerk variables aren't in `src/env.mjs`; the Clerk SDK reads them directly.
 | --- | --- |
 | Image uploads (Cloudflare R2) | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL`. `R2_ENDPOINT` is only for a local S3 stand-in. |
 | Email (Resend) | `RESEND_API_KEY`, `EMAIL_FROM` (an address on a domain verified in Resend), `EMAIL_FROM_LIFECYCLE` (optional sender for the weekly click summary and the upgrade nudge, ideally on its own sending subdomain; unset disables both), `EMAIL_FROM_SYSTEM` (optional sender for system notices such as cap alerts, plan grace and team emails; defaults to `iShortn <notifications@ishortn.ink>`), `EMAIL_REPLY_TO` (optional inbox that replies to every product email go to), `RESEND_WEBHOOK_SECRET` (bounce and complaint webhook), `EMAIL_UNSUBSCRIBE_SECRET` (random, at least 32 characters, for one-click unsubscribe links) |
+| No billing | `SELF_HOSTED=true`: every account gets Ultra, and upgrade prompts, pricing and checkout are hidden. See [Plans and billing](#plans-and-billing). |
 | Billing (Lemon Squeezy) | `LEMONSQUEEZY_API_KEY`, `LEMONSQUEEZY_STORE_ID`, `LEMONSQUEEZY_WEBHOOK_SECRET` |
 | Custom domains for users (Cloudflare for SaaS) | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_SAAS_ZONE_ID`, `CUSTOM_DOMAIN_CNAME_TARGET`, and `NEXT_PUBLIC_DOMAIN_MIGRATION_DEADLINE` (only shown in a notice about moving existing domains) |
 | AI alias suggestions and phishing classification | `OPENAI_API_KEY` |
@@ -210,10 +211,10 @@ Some text still names the hosted service and doesn't come from configuration: th
 | --- | --- | --- | --- |
 | `0 9 * * *` | `/api/cron/domain-reminders` | Emails owners of custom domains whose DNS is still misconfigured | Only with custom domains and email |
 | `0 0 * * *` | `/api/cron/cleanup-teams` | Deletes teams whose deletion grace period has passed | Yes |
-| `0 2 * * SUN` | `/api/cron/cleanup-analytics` | Deletes click data older than each plan's retention | Yes, or drop it to keep every click |
+| `0 2 * * SUN` | `/api/cron/cleanup-analytics` | Deletes click data older than each plan's retention | Yes, or drop it to keep every click. Does nothing with `SELF_HOSTED=true`. |
 | `0 4 * * *` | `/api/cron/cleanup-expired` | Removes expired team invites, custom domains invalid for 30 days and accounts past their deletion grace period | Yes |
-| `0 5 * * *` | `/api/cron/entitlements` | Reconciles plan grace periods with live subscription status and feature usage, catching missed billing webhooks, and sends the grace emails that are due | Yes: plan enforcement relies on it |
-| `25 * * * *` | `/api/cron/entitlements?emails=1` | Clears over-plan grace periods that no longer apply and sends due grace emails within the hour | Yes, with the daily reconcile |
+| `0 5 * * *` | `/api/cron/entitlements` | Reconciles plan grace periods with live subscription status and feature usage, catching missed billing webhooks, and sends the grace emails that are due | Yes: plan enforcement relies on it. Drop it with `SELF_HOSTED=true`. |
+| `25 * * * *` | `/api/cron/entitlements?emails=1` | Clears over-plan grace periods that no longer apply and sends due grace emails within the hour | Yes, with the daily reconcile. Drop it with `SELF_HOSTED=true`. |
 | `30 */6 * * *` | `/api/cron/phishing-rescan` | Re-scans live links against public phishing feeds and blocks matches | Drop on a private instance where only people you trust create links |
 | `5,20,35,50 * * * *` | `/api/cron/phishing-rescan?backlog=1` | Works through blocks the full rescan held back | Drop with the rescan |
 | `10 * * * *` | `/api/cron/api-access-sunset` | Starts the notice period for API keys on accounts without a paid plan and emails their owners | Drop: it exists for keys created before API access became a paid feature |
@@ -234,19 +235,17 @@ CRON_SECRET='...' bun run cron cleanup-teams --url https://links.example.com
 
 ## Plans and billing
 
-Every account starts on the Free plan, with its [limits](/docs/plans). There are two ways to change that.
+Choose one of two setups. Without either, every account stays on the Free plan, with its [limits](/docs/plans).
 
-**Grant plans directly** (no billing). This suits a private or team instance. Give an account Ultra:
+**No billing.** This suits a private or team instance. Set `SELF_HOSTED=true` (in `.env.production.local`, or as a `vars` entry in `wrangler.jsonc`, which `wrangler.example.jsonc` already has) and redeploy:
 
-```sql
-INSERT INTO Subscription (userId, status, plan)
-SELECT id, 'active', 'ultra' FROM User WHERE email = 'you@example.com'
-ON DUPLICATE KEY UPDATE status = 'active', plan = 'ultra';
-```
+- Every account, including new sign-ups, has Ultra entitlements: no monthly link or click caps, unlimited folders, domains and bio pages, and teams.
+- Upgrade prompts, the pricing and checkout screens, and the billing section of settings are hidden.
+- The Lemon Squeezy and Paddle variables, their webhooks and the `entitlements` cron jobs aren't needed, and `cleanup-analytics` keeps every click.
 
-Creating a team needs Ultra, and team workspaces always get Ultra limits.
+Unset, or set to `false`, plans work as on the hosted service.
 
-**Sell plans with Lemon Squeezy.** Set the three `LEMONSQUEEZY_*` variables and point a store webhook at `https://links.example.com/api/webhooks/lemonsqueezy`. The product and variant IDs that map to Pro and Ultra are constants in `src/lib/billing/plans.ts`; replace them with your store's.
+**Sell plans with Lemon Squeezy.** Leave `SELF_HOSTED` unset, set the three `LEMONSQUEEZY_*` variables and point a store webhook at `https://links.example.com/api/webhooks/lemonsqueezy`. The product and variant IDs that map to Pro and Ultra are constants in `src/lib/billing/plans.ts`; replace them with your store's.
 
 ## Optional features
 

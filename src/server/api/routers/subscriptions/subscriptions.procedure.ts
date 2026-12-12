@@ -10,6 +10,7 @@ import {
   unpaidRecoveryPlan,
 } from "@/lib/billing/entitlements";
 import { getPlanCaps, getSubscriptionMode } from "@/lib/billing/plans";
+import { isSelfHosted } from "@/lib/billing/self-hosted";
 import { SIDEBAR_DOMAIN_MIN_RECENT_LINKS, SIDEBAR_DOMAIN_RECENT_DAYS } from "@/lib/billing/upgrade";
 import { freeAnalyticsWindowStart } from "@/lib/core/analytics";
 import { companyEmailDomain } from "@/lib/email/company-domain";
@@ -146,14 +147,16 @@ export const subscriptionsRouter = createTRPCRouter({
 
     // For team workspaces, create an effective subscription that reflects Ultra status
     // This ensures UI components that check subscriptions.status and subscriptions.plan work correctly
-    // Guard against null subscriptions when spreading
-    const effectiveSubscriptions = isTeamWorkspace
-      ? {
-          ...userRecord.subscriptions,
-          status: "active",
-          plan,
-        }
-      : userRecord.subscriptions;
+    // Guard against null subscriptions when spreading. A self-hosted instance gets the same, as its
+    // accounts are on Ultra without a subscription row.
+    const effectiveSubscriptions =
+      isTeamWorkspace || isSelfHosted()
+        ? {
+            ...userRecord.subscriptions,
+            status: "active",
+            plan,
+          }
+        : userRecord.subscriptions;
 
     return {
       subscriptions: effectiveSubscriptions,

@@ -1,3 +1,6 @@
+import { redirect } from "next/navigation";
+
+import { isSelfHosted } from "@/lib/billing/self-hosted";
 import { api } from "@/trpc/server";
 
 import { PaymentRedirect } from "./_components/payment-redirect";
@@ -21,6 +24,8 @@ const SOURCES: readonly PaymentUpdateSource[] = [
 export default async function UpdatePaymentPage(props: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  // No billing on a self-hosted instance.
+  if (isSelfHosted()) redirect("/dashboard");
   const [{ source }, url] = await Promise.all([
     props.searchParams,
     api.lemonsqueezy.updatePaymentMethodUrl.query(),

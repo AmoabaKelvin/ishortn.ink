@@ -20,7 +20,7 @@ const navItems = [
   { id: "profile", label: "Profile", icon: IconUser },
   { id: "general", label: "General", icon: IconSettings },
   { id: "notifications", label: "Notifications", icon: IconBell },
-  { id: "billing", label: "Billing", icon: IconCreditCard },
+  { id: "billing", label: "Billing", icon: IconCreditCard, billingOnly: true },
   { id: "team-api-keys", label: "Team API Keys", icon: IconUsers, teamOnly: true },
   { id: "api-keys", label: "API Keys", icon: IconKey },
   { id: "webhooks", label: "Webhooks", icon: IconWebhook },
@@ -29,11 +29,20 @@ const navItems = [
   { id: "delete-account", label: "Delete", icon: IconTrash },
 ];
 
-export function SettingsNav({ showTeamApiKeys = false }: { showTeamApiKeys?: boolean }) {
+export function SettingsNav({
+  showTeamApiKeys = false,
+  showBilling = true,
+}: {
+  showTeamApiKeys?: boolean;
+  showBilling?: boolean;
+}) {
   const [activeSection, setActiveSection] = useState("profile");
   const items = useMemo(
-    () => navItems.filter((item) => showTeamApiKeys || !item.teamOnly),
-    [showTeamApiKeys],
+    () =>
+      navItems.filter(
+        (item) => (showTeamApiKeys || !item.teamOnly) && (showBilling || !item.billingOnly),
+      ),
+    [showTeamApiKeys, showBilling],
   );
 
   useEffect(() => {

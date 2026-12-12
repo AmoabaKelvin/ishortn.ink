@@ -3,6 +3,7 @@ import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
 
 import { effectivePlan } from "@/lib/billing/entitlements";
 import { getPlanCaps, Plan, resolvePlan } from "@/lib/billing/plans";
+import { isSelfHosted } from "@/lib/billing/self-hosted";
 import { db } from "@/server/db";
 import { monthlyUsageSnapshot, subscription, user } from "@/server/db/schema";
 import { recordPlanLimitHit } from "@/server/lib/plan-limit-hits";
@@ -16,14 +17,15 @@ export type DbClient = typeof db | TransactionClient;
 /**
  * Hot-path paid-plan check used by the redirect pipeline. Avoids the full
  * UserPlanContext query — we only need a boolean. Team-owned links
- * short-circuit without a DB hit since teams are always on Ultra.
+ * short-circuit without a DB hit since teams are always on Ultra, as does every
+ * owner on a self-hosted instance.
  */
 export async function isOwnerOnPaidPlan(
   userId: string,
   teamId: number | null,
   dbClient: DbClient = db,
 ): Promise<boolean> {
-  if (teamId !== null) return true;
+  if (teamId !== null || isSelfHosted()) return true;
 
   const sub = await dbClient.query.subscription.findFirst({
     where: eq(subscription.userId, userId),
