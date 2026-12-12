@@ -525,6 +525,7 @@ export const solutions = {
         href: "/blog/custom-short-links-for-your-brand",
         label: "Custom short links for your brand",
       },
+      { href: "/blog/qr-code-for-etsy-shop", label: "Make a QR code for your Etsy shop" },
       { href: "/docs/bio-pages", label: "Bio pages in the docs" },
     ],
     ctaTitle: "Make your bio page",
