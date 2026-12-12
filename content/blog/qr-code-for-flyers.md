@@ -34,6 +34,8 @@ Before you go further, open that page on your phone over mobile data and check t
 
 If you want people to pay you, follow you or message you, the apps already make codes for that. Venmo, Cash App, Instagram and WhatsApp all have their own QR codes, and it's fine to print one of those. You just can't change where they point or count the scans, so for a flyer you'll hand out in the hundreds, a code you control is usually the better choice.
 
+Taking tips at a gig or a market stall? [How to make a QR code for tips](/blog/qr-code-for-tips) shows how to offer Venmo, Cash App and PayPal from one code.
+
 ## Step 2: Static or dynamic?
 
 **A static code** has your link built into the pattern. It's free, needs no account and never expires. But you can't change it after printing, and it can't count scans.
