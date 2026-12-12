@@ -136,7 +136,7 @@ Two ways to go further:
 
 Scan counts tell you how many times a code was scanned, when, and from which country and device. They don't tell you who scanned, which is how it should be for a flyer.
 
-If you run events all year, [QR codes for events and posters](/solutions/events) covers registration links that close on a date and a code for each poster spot.
+If you run events all year, [QR codes for events and posters](/solutions/events) covers registration links that close on a date and a code for each poster spot. Selling tickets on Eventbrite? Our guide to [making a QR code for an Eventbrite event](/blog/eventbrite-qr-code) shows how to see ticket sales for each flyer and poster.
 
 ## After the event: repoint the code
 
