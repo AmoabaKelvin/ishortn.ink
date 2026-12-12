@@ -1,7 +1,7 @@
+// Kept static: it is small (an AsyncLocalStorage and the build's env vars) and
+// the cached redirect needs it on every click.
 // @ts-ignore `.open-next/cloudflare/init.js` is generated at build time
 import { runWithCloudflareRequestContext } from "./.open-next/cloudflare/init.js";
-// @ts-ignore `.open-next/worker.js` is generated at build time
-import { default as handler } from "./.open-next/worker.js";
 import { APP_BASE_DOMAIN } from "./src/lib/constants/domains";
 import { applyLinkStateStatus } from "./src/lib/routing/link-state";
 import { getCachedRedirectTarget } from "./src/lib/routing/short-link-request";
@@ -87,11 +87,24 @@ async function redirectFromCache(
   }
 }
 
+// OpenNext's handler pulls in the whole middleware bundle (Clerk included), so
+// it is evaluated on the first request that needs Next rather than on every
+// cold isolate, where it would delay clicks the KV cache can answer alone.
+async function renderWithNext(
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext,
+): Promise<Response> {
+  // @ts-ignore `.open-next/worker.js` is generated at build time
+  const { default: handler } = await import("./.open-next/worker.js");
+  return handler.fetch(request, env, ctx);
+}
+
 export default {
   async fetch(request, env, ctx) {
     const wwwRedirect = getWwwRedirectUrl(request.url);
     if (wwwRedirect) return Response.redirect(wwwRedirect, 301);
-    const render = (req: Request): Promise<Response> => handler.fetch(req, env, ctx);
+    const render = (req: Request): Promise<Response> => renderWithNext(req, env, ctx);
     // A cached redirect goes through the state-route handling too, exactly as
     // the page's redirect would (a destination may be a same-origin state route).
     const response = (await redirectFromCache(request, env, ctx)) ?? (await render(request));
