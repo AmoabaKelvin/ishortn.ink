@@ -189,6 +189,28 @@ function storedOgImage(metadata: Link["metadata"]): string | undefined {
   return parsed.success ? parsed.data?.image : undefined;
 }
 
+/**
+ * Team members who aren't admins see links in folders they can access, plus links in no folder.
+ * Undefined (no restriction) for personal workspaces and team admins.
+ */
+const folderAccessCondition = async (ctx: WorkspaceTRPCContext) => {
+  if (ctx.workspace.type !== "team" || isWorkspaceAdmin(ctx.workspace)) return undefined;
+
+  const allFolders = await ctx.db
+    .select({ id: folder.id })
+    .from(folder)
+    .where(workspaceFilter(ctx.workspace, folder.userId, folder.teamId));
+  const accessibleFolderIds = await getAccessibleFolderIds(
+    ctx.db,
+    ctx.workspace,
+    allFolders.map((f) => f.id),
+  );
+
+  return accessibleFolderIds.length > 0
+    ? or(inArray(link.folderId, accessibleFolderIds), isNull(link.folderId))
+    : isNull(link.folderId);
+};
+
 export const getLinks = async (ctx: WorkspaceTRPCContext, input: ListLinksInput) => {
   const {
     page,
@@ -269,30 +291,7 @@ export const getLinks = async (ctx: WorkspaceTRPCContext, input: ListLinksInput)
     );
   }
 
-  // Add folder access filtering for team members (non-admin/owner)
-  // - Show links from accessible folders
-  // - Show links with no folder (folderId = null) - always visible to all team members
-  if (ctx.workspace.type === "team" && !isWorkspaceAdmin(ctx.workspace)) {
-    // Get all folders in the team workspace
-    const allFolders = await ctx.db
-      .select({ id: folder.id })
-      .from(folder)
-      .where(workspaceFilter(ctx.workspace, folder.userId, folder.teamId));
-
-    const folderIds = allFolders.map((f) => f.id);
-    const accessibleFolderIds = await getAccessibleFolderIds(ctx.db, ctx.workspace, folderIds);
-
-    // Filter: links in accessible folders OR links with no folder
-    if (accessibleFolderIds.length > 0) {
-      baseCondition = and(
-        baseCondition,
-        or(inArray(link.folderId, accessibleFolderIds), isNull(link.folderId)),
-      );
-    } else {
-      // No accessible folders - only show unfoldered links
-      baseCondition = and(baseCondition, isNull(link.folderId));
-    }
-  }
+  baseCondition = and(baseCondition, await folderAccessCondition(ctx));
 
   // Archived clicks rolled up by the analytics cleanup job — raw LinkVisit
   // rows older than the retention window are deleted, so true totals must
@@ -2647,22 +2646,92 @@ const bulkCreateLinkRows = async (
   };
 };
 
+type LinkExportType = "link" | "qr" | "bio";
+
+/**
+ * Every link in the workspace, including the ones behind QR codes and bio-page blocks, with its
+ * folder, tags and lifetime click total. One query per source, each scoped by joining the
+ * workspace's links, so the query count doesn't grow with the number of links.
+ */
 export const exportAllUserLinks = async (ctx: WorkspaceTRPCContext) => {
-  return ctx.db.query.link.findMany({
-    columns: {
-      url: true,
-      alias: true,
-      note: true,
-      domain: true,
-      createdAt: true,
-    },
-    where: (table) =>
-      and(
-        workspaceFilter(ctx.workspace, table.userId, table.teamId),
-        eq(table.isQrCode, false),
-        eq(table.isBioLink, false),
-      ),
-  });
+  const workspaceLinks = and(
+    workspaceFilter(ctx.workspace, link.userId, link.teamId),
+    await folderAccessCondition(ctx),
+  );
+
+  const [links, visitCounts, archivedCounts, tagRows] = await Promise.all([
+    ctx.db
+      .select({
+        id: link.id,
+        isQrCode: link.isQrCode,
+        isBioLink: link.isBioLink,
+        url: link.url,
+        alias: link.alias,
+        domain: link.domain,
+        name: link.name,
+        note: link.note,
+        folder: folder.name,
+        disabled: link.disabled,
+        blocked: link.blocked,
+        archived: link.archived,
+        createdAt: link.createdAt,
+      })
+      .from(link)
+      .leftJoin(folder, eq(folder.id, link.folderId))
+      .where(workspaceLinks)
+      .orderBy(asc(link.createdAt), asc(link.id)),
+    ctx.db
+      .select({ linkId: linkVisit.linkId, clicks: count(linkVisit.id) })
+      .from(linkVisit)
+      .innerJoin(link, eq(link.id, linkVisit.linkId))
+      .where(workspaceLinks)
+      .groupBy(linkVisit.linkId),
+    // Raw visits past the retention window survive only as daily rollups.
+    ctx.db
+      .select({
+        linkId: linkVisitDailySummary.linkId,
+        clicks: sum(linkVisitDailySummary.clicks).mapWith(Number),
+      })
+      .from(linkVisitDailySummary)
+      .innerJoin(link, eq(link.id, linkVisitDailySummary.linkId))
+      .where(workspaceLinks)
+      .groupBy(linkVisitDailySummary.linkId),
+    ctx.db
+      .select({ linkId: linkTag.linkId, name: tag.name })
+      .from(linkTag)
+      .innerJoin(tag, eq(tag.id, linkTag.tagId))
+      .innerJoin(link, eq(link.id, linkTag.linkId))
+      .where(workspaceLinks)
+      .orderBy(asc(tag.name)),
+  ]);
+
+  const clicksByLink = new Map<number, number>();
+  for (const row of [...visitCounts, ...archivedCounts]) {
+    clicksByLink.set(row.linkId, (clicksByLink.get(row.linkId) ?? 0) + (row.clicks || 0));
+  }
+  const tagsByLink = new Map<number, string[]>();
+  for (const row of tagRows) {
+    const tags = tagsByLink.get(row.linkId);
+    if (tags) tags.push(row.name);
+    else tagsByLink.set(row.linkId, [row.name]);
+  }
+
+  return links.map((row) => ({
+    type: (row.isQrCode ? "qr" : row.isBioLink ? "bio" : "link") satisfies LinkExportType,
+    shortUrl: row.alias ? `https://${row.domain}/${row.alias}` : null,
+    url: row.url,
+    alias: row.alias,
+    domain: row.domain,
+    name: row.name,
+    note: row.note,
+    folder: row.folder,
+    tags: tagsByLink.get(row.id) ?? [],
+    disabled: row.disabled ?? false,
+    blocked: row.blocked ?? false,
+    archived: row.archived ?? false,
+    clicks: clicksByLink.get(row.id) ?? 0,
+    createdAt: row.createdAt,
+  }));
 };
 
 export const toggleArchive = async (ctx: WorkspaceTRPCContext, input: ToggleArchiveInput) => {
