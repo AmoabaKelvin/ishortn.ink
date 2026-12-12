@@ -15,6 +15,14 @@ import {
   onPaceToReachLimit,
 } from "./event-usage";
 
+// ACTIVE_PROMO's window is a placeholder while no campaign is scheduled; copy is checked against a
+// real launch-week window.
+const launchWeek = {
+  ...ACTIVE_PROMO,
+  startsAt: "2026-12-15T08:00:00Z",
+  endsAt: "2026-12-17T07:59:59Z",
+};
+
 const renderAlert = async (
   plan: Plan,
   threshold: number,
@@ -80,7 +88,7 @@ describe("event usage alert email", () => {
   });
 
   test("a Free user inside the promo gets the offer", async () => {
-    const { html, url } = await renderAlert("free", 90, ACTIVE_PROMO);
+    const { html, url } = await renderAlert("free", 90, launchWeek);
     expect(html).toContain(
       "Launch week: Pro is 20% off your first year until Wednesday 16 December.",
     );
@@ -148,12 +156,12 @@ describe("event usage alert checkout", () => {
 });
 
 describe("eventUsagePromo", () => {
-  const inside = new Date("2026-12-16T10:00:00Z");
+  const inside = new Date("2026-12-01T00:00:00.500Z");
 
   test("only Free accounts starting a new checkout get the promo, only inside the window", () => {
     expect(eventUsagePromo("free", "checkout", inside)).toBe(ACTIVE_PROMO);
-    expect(eventUsagePromo("free", "checkout", new Date("2026-12-15T07:00:00Z"))).toBeNull();
-    expect(eventUsagePromo("free", "checkout", new Date("2026-12-17T10:00:00Z"))).toBeNull();
+    expect(eventUsagePromo("free", "checkout", new Date("2026-11-30T23:00:00Z"))).toBeNull();
+    expect(eventUsagePromo("free", "checkout", new Date("2026-12-15T09:00:00Z"))).toBeNull();
     expect(eventUsagePromo("free", "resume", inside)).toBeNull();
     expect(eventUsagePromo("pro", "update", inside)).toBeNull();
   });

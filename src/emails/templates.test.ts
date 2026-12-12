@@ -7,7 +7,7 @@ import { createElement, type FunctionComponent } from "react";
 
 import { env } from "@/env.mjs";
 import { PLAN_CAPS } from "@/lib/billing/plans";
-import { ACTIVE_PROMO } from "@/lib/billing/promo";
+import { ACTIVE_PROMO, promoOfferLine } from "@/lib/billing/promo";
 import { PLAN_PRICES_ANNUAL_USD, PLAN_PRICES_USD } from "@/lib/constants/plan-pricing";
 import { eventUsageUpgrade } from "@/server/lib/notifications/event-usage";
 import { promoPausedNoticeUrl } from "@/server/lib/notifications/promo-paused-notice";
@@ -43,6 +43,14 @@ import WeeklySummaryEmail, {
   weeklySummarySubject,
 } from "./weekly-summary";
 import WelcomeEmail from "./welcome";
+
+// ACTIVE_PROMO's window is a placeholder while no campaign is scheduled; copy is checked against a
+// real launch-week window.
+const launchWeek = {
+  ...ACTIVE_PROMO,
+  startsAt: "2026-12-15T08:00:00Z",
+  endsAt: "2026-12-17T07:59:59Z",
+};
 
 type Template = FunctionComponent<object> & { PreviewProps?: object };
 
@@ -295,7 +303,7 @@ describe("events paused reminder", () => {
 
 describe("promo paused notice", () => {
   test("a Free account under Pro's allowance is offered Pro with the promo", async () => {
-    const props = PromoPausedNoticeEmail.PreviewProps;
+    const props = { ...PromoPausedNoticeEmail.PreviewProps, promo: launchWeek };
     const html = await render(createElement(PromoPausedNoticeEmail, props));
 
     expect(promoPausedNoticeSubject(props)).toBe(
@@ -809,11 +817,11 @@ describe("upgrade nudge", () => {
   test("shows the promo line only inside the promo window", async () => {
     const at = (iso: string) => plain(upgradeNudgeEmailProps("user_1", content, new Date(iso)));
 
-    expect(await at("2026-12-16T12:00:00Z")).toContain(
-      "Launch week: Pro is 20% off your first year until Wednesday 16 December. The discount is applied at checkout.",
+    expect(await at("2026-12-01T00:00:00.500Z")).toContain(
+      `${promoOfferLine(ACTIVE_PROMO, "Pro")} The discount is applied at checkout.`,
     );
-    expect(await at("2026-12-15T07:00:00Z")).not.toContain("Launch week");
-    expect(await at("2026-12-17T08:00:00Z")).not.toContain("Launch week");
+    expect(await at("2026-11-30T23:00:00Z")).not.toContain("Launch week");
+    expect(await at("2026-12-15T09:00:00Z")).not.toContain("Launch week");
   });
 
   test("the CTA is the tracked link for its angle, and the footer unsubscribes", async () => {

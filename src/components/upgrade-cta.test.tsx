@@ -32,6 +32,14 @@ import { UpgradeCta } from "./upgrade-cta";
 import type { Promo } from "@/lib/billing/promo";
 import type { ReactNode } from "react";
 
+// ACTIVE_PROMO's window is a placeholder while no campaign is scheduled; copy is checked against a
+// real launch-week window.
+const launchWeek = {
+  ...ACTIVE_PROMO,
+  startsAt: "2026-12-15T08:00:00Z",
+  endsAt: "2026-12-17T07:59:59Z",
+};
+
 // Static render: hooks resolve against the real provider, effects (and so the
 // recordView mutation) never run.
 const render = (node: ReactNode) =>
@@ -276,7 +284,7 @@ describe("limit-moment prompts", () => {
 
 describe("promo offer in upgrade prompts", () => {
   const withPromo = (node: ReactNode) =>
-    render(<UpgradeOfferProvider promo={ACTIVE_PROMO}>{node}</UpgradeOfferProvider>);
+    render(<UpgradeOfferProvider promo={launchWeek}>{node}</UpgradeOfferProvider>);
   const utm = "&utm_source=app&utm_medium=upgrade_prompt&utm_campaign=producthunt_2026_12";
   const offerTitle = "Launch week: 20% off Pro";
   const offerPrice = "$6.40/mo for 12 months, then $8/mo. Ends Wed 16 Dec.";

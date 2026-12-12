@@ -14,6 +14,14 @@ import {
   upgradePromptAccountProperties,
 } from "./upgrade-prompt";
 
+// ACTIVE_PROMO's window is a placeholder while no campaign is scheduled; copy is checked against a
+// real launch-week window.
+const launchWeek = {
+  ...ACTIVE_PROMO,
+  startsAt: "2026-12-15T08:00:00Z",
+  endsAt: "2026-12-17T07:59:59Z",
+};
+
 afterEach(() => {
   Reflect.deleteProperty(globalThis, "window");
 });
@@ -55,7 +63,7 @@ describe("notifyPlanLimit", () => {
 
   test("with a promo the toast states the offer and the prompt is attributed to it", () => {
     const spy = spyOn(events, "trackEvent").mockImplementation(() => {});
-    notifyPlanLimit(monthlyLinkLimitMessage("free", 30), "link_create", "pro", ACTIVE_PROMO);
+    notifyPlanLimit(monthlyLinkLimitMessage("free", 30), "link_create", "pro", launchWeek);
 
     const shown = toast.getHistory().at(-1);
     expect(shown && "description" in shown ? shown.description : null).toBe(

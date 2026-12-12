@@ -10,11 +10,12 @@ export type Promo = {
   utmCampaign: string;
 };
 
+// Off (window in the past) until the launch date is scheduled; set a real window to turn it on.
 export const ACTIVE_PROMO: Promo = {
   code: "PRODUCTHUNT20",
   percentOff: 20,
-  startsAt: "2026-12-15T08:00:00Z",
-  endsAt: "2026-12-17T07:59:59Z",
+  startsAt: "2026-12-01T00:00:00Z",
+  endsAt: "2026-12-01T00:00:01Z",
   label: "Launch week",
   utmCampaign: "producthunt_2026_12",
 };
@@ -43,10 +44,13 @@ export function getActivePromo(now = new Date(), promo: Promo = ACTIVE_PROMO): P
   return t >= Date.parse(promo.startsAt) && t <= Date.parse(promo.endsAt) ? promo : null;
 }
 
-/** Product Hunt launch day, 00:00-23:59 Pacific. Inclusive ISO-8601 instants (UTC). */
+/**
+ * Product Hunt launch-day strip, 00:00-23:59 Pacific once scheduled; off (a past window) until
+ * then. Inclusive ISO-8601 instants (UTC).
+ */
 export const LAUNCH_STRIP = {
-  startsAt: "2026-12-15T08:00:00Z",
-  endsAt: "2026-12-16T07:59:59Z",
+  startsAt: "2026-12-01T00:00:00Z",
+  endsAt: "2026-12-01T00:00:01Z",
 } as const;
 
 /** Whether the marketing-site launch strip shows at `now`. */

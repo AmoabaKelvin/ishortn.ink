@@ -17,22 +17,25 @@ import {
 
 describe("getActivePromo", () => {
   test("is null before the window", () => {
-    expect(getActivePromo(new Date("2026-12-04T12:00:00Z"))).toBeNull();
-    expect(getActivePromo(new Date("2026-12-08T09:00:00Z"))).toBeNull();
-    expect(getActivePromo(new Date("2026-12-15T07:59:59Z"))).toBeNull();
-    expect(getActivePromo(new Date("2026-12-15T07:59:59.999Z"))).toBeNull();
+    expect(getActivePromo(new Date("2026-11-28T12:00:00Z"))).toBeNull();
+    expect(getActivePromo(new Date("2026-11-30T23:59:59.999Z"))).toBeNull();
   });
 
   test("returns the promo inside the window, including both boundaries", () => {
-    expect(getActivePromo(new Date("2026-12-15T08:00:00Z"))).toBe(ACTIVE_PROMO);
-    expect(getActivePromo(new Date("2026-12-16T15:30:00Z"))).toBe(ACTIVE_PROMO);
-    expect(getActivePromo(new Date("2026-12-17T07:59:59Z"))).toBe(ACTIVE_PROMO);
+    expect(getActivePromo(new Date("2026-12-01T00:00:00Z"))).toBe(ACTIVE_PROMO);
+    expect(getActivePromo(new Date("2026-12-01T00:00:00.500Z"))).toBe(ACTIVE_PROMO);
+    expect(getActivePromo(new Date("2026-12-01T00:00:01Z"))).toBe(ACTIVE_PROMO);
   });
 
   test("is null after the window", () => {
-    expect(getActivePromo(new Date("2026-12-17T07:59:59.001Z"))).toBeNull();
-    expect(getActivePromo(new Date("2026-12-17T08:00:00Z"))).toBeNull();
+    expect(getActivePromo(new Date("2026-12-01T00:00:01.001Z"))).toBeNull();
     expect(getActivePromo(new Date("2027-01-15T00:00:00Z"))).toBeNull();
+  });
+
+  test("is off through the unscheduled 15-16 Dec launch week", () => {
+    expect(getActivePromo(new Date("2026-12-15T08:00:00Z"))).toBeNull();
+    expect(getActivePromo(new Date("2026-12-15T09:00:00Z"))).toBeNull();
+    expect(getActivePromo(new Date("2026-12-16T15:30:00Z"))).toBeNull();
   });
 });
 
@@ -69,30 +72,43 @@ describe("findFirstYearPromo", () => {
 });
 
 describe("isLaunchStripActive", () => {
-  test("is false before launch day starts in Pacific time", () => {
+  test("is false before the window", () => {
     expect(isLaunchStripActive(new Date("2026-11-28T12:00:00Z"))).toBe(false);
+    expect(isLaunchStripActive(new Date("2026-11-30T23:59:59.999Z"))).toBe(false);
+  });
+
+  test("is true inside the window, including both boundaries", () => {
+    expect(isLaunchStripActive(new Date("2026-12-01T00:00:00Z"))).toBe(true);
+    expect(isLaunchStripActive(new Date("2026-12-01T00:00:01Z"))).toBe(true);
+  });
+
+  test("is false after the window", () => {
+    expect(isLaunchStripActive(new Date("2026-12-01T00:00:01.001Z"))).toBe(false);
     expect(isLaunchStripActive(new Date("2026-12-08T09:00:00Z"))).toBe(false);
-    expect(isLaunchStripActive(new Date("2026-12-15T07:59:59.999Z"))).toBe(false);
   });
 
-  test("is true through launch day, including both boundaries", () => {
-    expect(isLaunchStripActive(new Date("2026-12-15T08:00:00Z"))).toBe(true);
-    expect(isLaunchStripActive(new Date("2026-12-15T20:00:00Z"))).toBe(true);
-    expect(isLaunchStripActive(new Date("2026-12-16T07:59:59Z"))).toBe(true);
+  test("is off on the unscheduled 15 Dec launch day", () => {
+    expect(isLaunchStripActive(new Date("2026-12-15T08:00:00Z"))).toBe(false);
+    expect(isLaunchStripActive(new Date("2026-12-15T09:00:00Z"))).toBe(false);
+    expect(isLaunchStripActive(new Date("2026-12-16T07:59:59Z"))).toBe(false);
   });
 
-  test("is false after launch day", () => {
-    expect(isLaunchStripActive(new Date("2026-12-16T07:59:59.001Z"))).toBe(false);
-    expect(isLaunchStripActive(new Date("2026-12-17T00:00:00Z"))).toBe(false);
+  test("follows a range passed in", () => {
+    const launchDay = { startsAt: "2026-12-15T08:00:00Z", endsAt: "2026-12-16T07:59:59Z" };
+    expect(isLaunchStripActive(new Date("2026-12-15T07:59:59.999Z"), launchDay)).toBe(false);
+    expect(isLaunchStripActive(new Date("2026-12-15T08:00:00Z"), launchDay)).toBe(true);
+    expect(isLaunchStripActive(new Date("2026-12-16T07:59:59Z"), launchDay)).toBe(true);
+    expect(isLaunchStripActive(new Date("2026-12-16T07:59:59.001Z"), launchDay)).toBe(false);
   });
 });
 
 describe("checkoutDiscountCode", () => {
   test("applies the code only inside the window", () => {
-    expect(checkoutDiscountCode(new Date("2026-12-15T08:00:00Z"))).toBe("PRODUCTHUNT20");
-    expect(checkoutDiscountCode(new Date("2026-12-17T07:59:59Z"))).toBe("PRODUCTHUNT20");
-    expect(checkoutDiscountCode(new Date("2026-12-15T07:59:59Z"))).toBeUndefined();
-    expect(checkoutDiscountCode(new Date("2026-12-17T08:00:00Z"))).toBeUndefined();
+    expect(checkoutDiscountCode(new Date("2026-12-01T00:00:00Z"))).toBe("PRODUCTHUNT20");
+    expect(checkoutDiscountCode(new Date("2026-12-01T00:00:01Z"))).toBe("PRODUCTHUNT20");
+    expect(checkoutDiscountCode(new Date("2026-11-30T23:59:59Z"))).toBeUndefined();
+    expect(checkoutDiscountCode(new Date("2026-12-01T00:00:02Z"))).toBeUndefined();
+    expect(checkoutDiscountCode(new Date("2026-12-15T09:00:00Z"))).toBeUndefined();
   });
 });
 
@@ -110,9 +126,17 @@ describe("promoPrice", () => {
   });
 });
 
+// ACTIVE_PROMO's window is a placeholder while no campaign is scheduled; the copy is checked
+// against a real launch-week window.
+const launchWeek = {
+  ...ACTIVE_PROMO,
+  startsAt: "2026-12-15T08:00:00Z",
+  endsAt: "2026-12-17T07:59:59Z",
+};
+
 describe("promoBannerText", () => {
   test("names the end as a UTC date", () => {
-    expect(promoBannerText(ACTIVE_PROMO)).toBe(
+    expect(promoBannerText(launchWeek)).toBe(
       "Launch week: 20% off your first year of Pro or Ultra. Applied at checkout, until Wednesday 16 December.",
     );
   });
@@ -120,7 +144,7 @@ describe("promoBannerText", () => {
 
 describe("promoOfferLine", () => {
   test("names the plan, the discount and the last day", () => {
-    expect(promoOfferLine(ACTIVE_PROMO, "Pro")).toBe(
+    expect(promoOfferLine(launchWeek, "Pro")).toBe(
       "Launch week: Pro is 20% off your first year until Wednesday 16 December.",
     );
   });
@@ -128,8 +152,8 @@ describe("promoOfferLine", () => {
 
 describe("formatPromoEnd", () => {
   test("long and short forms of the last day, in UTC", () => {
-    expect(formatPromoEnd(ACTIVE_PROMO.endsAt)).toBe("Wednesday 16 December");
-    expect(formatPromoEndShort(ACTIVE_PROMO.endsAt)).toBe("Wed 16 Dec");
+    expect(formatPromoEnd(launchWeek.endsAt)).toBe("Wednesday 16 December");
+    expect(formatPromoEndShort(launchWeek.endsAt)).toBe("Wed 16 Dec");
   });
 
   test("a window ending at the close of a UTC day names that day", () => {
