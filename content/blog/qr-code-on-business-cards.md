@@ -87,7 +87,7 @@ https://yourcompany.com/team/tom-reid,tom-reid,go.yourcompany.com,Tom Reid - Ser
 
 **Give the links one owner.** Whoever orders the cards, usually marketing or office management, should own the links, not each rep, so nothing is lost when a rep leaves.
 
-The same pattern works for staff badges at [trade shows](/blog/qr-codes-for-trade-shows), estate agents' boards and cards (see [QR codes for real estate](/solutions/real-estate)), and agencies printing cards for clients (see [QR codes for agencies](/solutions/agencies)).
+The same pattern works for staff badges at [trade shows](/blog/qr-codes-for-trade-shows), estate agents' boards and cards (see [QR codes for real estate](/solutions/real-estate) and our guide to [putting a QR code on a real estate sign](/blog/real-estate-sign-qr-code)), and agencies printing cards for clients (see [QR codes for agencies](/solutions/agencies)).
 
 ## Doing this with iShortn
 
