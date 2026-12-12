@@ -110,7 +110,7 @@ Posters stay up for weeks after the event ends. With a static code, everyone who
 
 Some ideas:
 
-- **Point it at the photos or a recap** for the week after.
+- **Point it at the photos or a recap** for the week after. If your guests took the photos, [a QR code for photo sharing](/blog/qr-code-for-photo-sharing) shows how to collect them in one album.
 - **Point it at a feedback form** while people still remember the night.
 - **Point it at next year's event.** A new Eventbrite event gets its own address, and a custom event link can't be redirected to it. Your QR code's short link can. Change the destination to the new event page and the posters, flyers and stickers still out there start selling this year's tickets. Your old codes point at last year's tracking links, so create tracking links on the new event and paste those in.
 
