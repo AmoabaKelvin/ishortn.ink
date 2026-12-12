@@ -68,6 +68,8 @@ For safety data sheet and warranty registration codes, including what OSHA allow
 
 Most small manufacturers do best with one code per product, plus a separate code on anything that isn't the pack itself: an insert card, a thank-you card in a webshop order, a spec sheet in a quote. Those extra codes are cheap to vary. A different code on the insert you send with marketplace orders and the one in direct orders tells you which channel's customers actually scan.
 
+Selling on Etsy? [How to make a QR code for your Etsy shop](/blog/qr-code-for-etsy-shop) covers insert and craft fair codes that keep Etsy's Share & Save fee refund.
+
 ## Static or dynamic?
 
 A static QR code has the web address built into the pattern. It can't expire, but if that address ever changes, the code on every printed pack is wrong for good.
