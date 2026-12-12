@@ -121,6 +121,8 @@ Say you run a café with two locations and you're launching [a winter menu](/blo
 
 Customer story: [AIRO](/customers/airo), a helicopter tour company in Missouri and Arkansas, tracks traffic from each source with iShortn. When the numbers showed its rack cards weren't working, it stopped using them in two markets and is cancelling at least $5,000 of rack card spend for next year.
 
+Sending postcards? [How to put a QR code on a postcard](/blog/qr-code-on-postcards) shows how to give each mailing list or route its own code, and how to count the calls and walk-ins that scans miss.
+
 ## Common mistakes
 
 - **Making a static code for something you'll want to measure later.** You can't add tracking to a static code after printing.
