@@ -221,6 +221,7 @@ export const solutions = {
       },
       { href: "/blog/qr-code-for-google-reviews", label: "Make a QR code for Google reviews" },
       { href: "/google-review-qr-code", label: "Free Google review QR code and counter sign" },
+      { href: "/blog/qr-code-for-tips", label: "Make a QR code for tips" },
       { href: "/blog/qr-code-stopped-working", label: "Why QR codes stop working" },
       { href: "/docs/qr-codes", label: "QR codes in the docs" },
     ],
