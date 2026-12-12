@@ -11,7 +11,7 @@ import {
   upgradeOfferPromo,
 } from "./promo-banner-state";
 
-const inside = new Date("2026-12-16T10:00:00Z");
+const inside = new Date("2026-12-01T00:00:00.500Z");
 const free = {
   plan: "free" as const,
   isTeamWorkspace: false,
@@ -26,8 +26,8 @@ describe("promoBannerState", () => {
   });
 
   test("is hidden outside the window", () => {
-    const before = new Date("2026-12-15T07:00:00Z");
-    const after = new Date("2026-12-17T10:00:00Z");
+    const before = new Date("2026-11-30T23:00:00Z");
+    const after = new Date("2026-12-15T09:00:00Z");
     expect(
       promoBannerState({ subscription: free, otherBannerShown: false, now: before }),
     ).toBeNull();
@@ -91,7 +91,7 @@ describe("upgradeOfferPromo", () => {
   });
 
   test("is null outside the window, for restricted accounts and for other subscriptions", () => {
-    const after = new Date("2026-12-17T10:00:00Z");
+    const after = new Date("2026-12-15T09:00:00Z");
     expect(upgradeOfferPromo({ subscription: free, isRestricted: false, now: after })).toBeNull();
     expect(upgradeOfferPromo({ subscription: free, isRestricted: true, now: inside })).toBeNull();
     expect(upgradeOfferPromo({ subscription: null, isRestricted: false, now: inside })).toBeNull();
@@ -132,8 +132,8 @@ describe("graceOfferPromo", () => {
   });
 
   test("is null outside the window", () => {
-    const before = new Date("2026-12-15T07:00:00Z");
-    const after = new Date("2026-12-17T10:00:00Z");
+    const before = new Date("2026-11-30T23:00:00Z");
+    const after = new Date("2026-12-15T09:00:00Z");
     for (const now of [before, after]) {
       expect(
         graceOfferPromo({ subscription: lapsed, notice, isRestricted: false, now }),

@@ -9,7 +9,7 @@ import {
 } from ".";
 
 // Dated 2026-12-15T08:00:00 (UTC) in content/changelogs.
-const SCHEDULED_SLUG = "2026-12-15-november-recap-product-hunt";
+const SCHEDULED_SLUG = "2026-12-15-november-recap";
 const beforeRecap = new Date("2026-12-15T07:59:59Z");
 const afterRecap = new Date("2026-12-15T08:00:00Z");
 

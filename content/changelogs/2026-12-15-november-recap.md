@@ -1,14 +1,14 @@
 ---
 date: 2026-12-15T08:00:00
 version: 2.32.0
-title: Everything we shipped in November, and iShortn on Product Hunt today
-shortDesc: A one-page recap of November's releases (Linktree import, Wi-Fi and contact card QR codes, bulk QR, human clicks, webhooks and the MCP server), plus our Product Hunt launch
+title: Everything we shipped in November
+shortDesc: A one-page recap of November's releases (Linktree import, Wi-Fi and contact card QR codes, bulk QR, human clicks, webhooks and the MCP server)
 category: shipped
 ---
 
 November was the busiest month iShortn has had. Here's all of it on one page, with a link to each full entry.
 
-iShortn is also on [Product Hunt](https://ishortn.ink/ph26-changelog) today. If you use it, we'd like to hear what works for you and what doesn't, in the comments there or through **Feedback** in the dashboard.
+If you use any of these, we'd like to hear what works for you and what doesn't, through **Feedback** in the dashboard.
 
 ## Bio pages
 
