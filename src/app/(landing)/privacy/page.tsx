@@ -31,7 +31,7 @@ export default function PrivacyPage() {
           <p className={cn(leadClass, "mt-5 max-w-[52ch]")}>
             How iShortn collects, uses, and protects your personal information.
           </p>
-          <p className="mt-6 font-mono text-sm text-neutral-600">Last updated: December 2026</p>
+          <p className="mt-6 font-mono text-sm text-neutral-600">Last updated: December 12, 2026</p>
         </div>
       </Section>
 
@@ -70,11 +70,21 @@ export default function PrivacyPage() {
           <h3>Analytics Data from Shortened Links</h3>
           <ul>
             <li>
-              When someone clicks a shortened link, we collect information about that click,
-              including: IP address (anonymized), browser type and version, operating system, device
-              type, referring website, approximate geographic location (country and city), and
-              timestamp of the click.
+              When someone clicks a shortened link, we record: browser, operating system, device
+              type and model, referring website, approximate location (country and city), and the
+              time of the click.
             </li>
+            <li>
+              We never store the raw IP address. To count unique visitors, we store an HMAC-SHA256
+              hash of the IP address keyed with a secret held on our servers. The hash is used only
+              for unique-visitor counts.
+            </li>
+            <li>
+              The browser&apos;s user agent string is parsed into the browser, operating system and
+              device fields above and to filter out automated traffic, then discarded; it is not
+              stored.
+            </li>
+            <li>Short-link redirects set no cookies and load no third-party scripts.</li>
             <li>
               This analytics data is collected to provide link creators with insights about their
               audience and link performance.
@@ -146,6 +156,18 @@ export default function PrivacyPage() {
                   our website and dashboard, linked to your account ID when you are signed in.
                 </li>
                 <li>
+                  <strong>Microsoft Clarity</strong> (session replay and heatmaps in the dashboard):
+                  how you scroll, click and move through the signed-in app. Clarity does not run on
+                  short-link redirects.
+                </li>
+                <li>
+                  <strong>Google Safe Browsing and Web Risk</strong> (link safety checks):
+                  destination URLs of shortened links, and URLs entered in our URL expander, checked
+                  against Google&apos;s lists of phishing and malware sites when a link is created
+                  and periodically afterwards. Google does not receive your account information or
+                  visitor data.
+                </li>
+                <li>
                   <strong>Cloudflare</strong> (hosting, content delivery and TLS for custom
                   domains): the network traffic of every request to iShortn, including requests to
                   shortened links, the custom domains you connect, and files you upload (stored on
@@ -171,8 +193,9 @@ export default function PrivacyPage() {
 
           <p>
             Link analytics data (click counts, geographic distribution, device breakdowns) is
-            visible to the user who created the shortened link. This data does not include
-            personally identifiable information about the individuals who clicked the link.
+            visible to the user who created the shortened link. This data is pseudonymous: it does
+            not include names, email addresses or raw IP addresses of the people who clicked, and
+            visitors are counted as unique by a keyed hash rather than by their IP address.
           </p>
 
           <h2>4. Cookies</h2>
@@ -210,8 +233,24 @@ export default function PrivacyPage() {
             except where we are required to retain it for legal or compliance purposes.
           </p>
           <p>
-            Aggregated and anonymized analytics data may be retained indefinitely as it cannot be
-            used to identify any individual.
+            Raw click and bio-page view records are kept according to the plan of the workspace that
+            owns the link or page:
+          </p>
+          <ul>
+            <li>
+              <strong>Free:</strong> 30 days.
+            </li>
+            <li>
+              <strong>Pro:</strong> 365 days.
+            </li>
+            <li>
+              <strong>Ultra:</strong> kept with no time limit.
+            </li>
+          </ul>
+          <p>
+            Before raw records are removed, they are rolled up into daily totals (clicks and unique
+            visitors per link or page per day). These daily totals contain no per-visitor data and
+            are kept on every plan.
           </p>
 
           <h2>6. Data Security</h2>

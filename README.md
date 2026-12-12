@@ -98,7 +98,7 @@ Use it for marketing campaigns, product onboarding, event tracking, newsletter l
 
 - Remote MCP server at `/mcp` (MCP Registry: `ink.ishortn/mcp`), using the same API keys as the REST API
 - Signed webhooks (HMAC-SHA256 over timestamp and body, retried for 24 hours)
-- Browser extension for Chrome and Edge
+- Browser extension for Chrome, Edge and Firefox
 
 ### Free tools (no account needed)
 
@@ -111,7 +111,7 @@ Use it for marketing campaigns, product onboarding, event tracking, newsletter l
 
 - Authenticated workspaces via Clerk
 - Team workspaces with team API keys
-- Subscription billing with Lemon Squeezy
+- Subscription billing with Lemon Squeezy, plus Paddle as a second provider that is off by default (`BILLING_PROVIDER`)
 - Transactional email via Resend and React Email
 - S3-compatible object storage via Cloudflare R2
 - Dark and light themes
@@ -137,14 +137,14 @@ Per-link analytics with click volume over time, unique visitor counts, and geogr
 
 ## Tech Stack
 
-- **Framework** — [Next.js 15](https://nextjs.org) (App Router, Turbopack) on [React 19](https://react.dev)
+- **Framework** — [Next.js 16](https://nextjs.org) (App Router, Turbopack) on [React 19](https://react.dev)
 - **Language** — [TypeScript](https://www.typescriptlang.org)
 - **Styling** — [Tailwind CSS](https://tailwindcss.com), [Radix UI](https://www.radix-ui.com), [Framer Motion](https://www.framer.com/motion/)
 - **Database** — [MySQL](https://www.mysql.com) with [Drizzle ORM](https://orm.drizzle.team)
 - **Cache / queue** — [Cloudflare KV](https://developers.cloudflare.com/kv/) and [Queues](https://developers.cloudflare.com/queues/) via [OpenNext](https://opennext.js.org/cloudflare)
 - **API layer** — [tRPC](https://trpc.io) with [TanStack Query](https://tanstack.com/query)
 - **Auth** — [Clerk](https://clerk.com)
-- **Billing** — [Lemon Squeezy](https://www.lemonsqueezy.com)
+- **Billing** — [Lemon Squeezy](https://www.lemonsqueezy.com), with [Paddle](https://www.paddle.com) available behind a switch (off by default)
 - **Object storage** — [Cloudflare R2](https://developers.cloudflare.com/r2/)
 - **Email** — [Resend](https://resend.com) with [React Email](https://react.email)
 - **Product analytics** — [PostHog](https://posthog.com)
@@ -184,7 +184,7 @@ the sample data to that account. Short links resolve straight away, for example
 [http://localhost:3000/seed-docs](http://localhost:3000/seed-docs).
 
 Everything else is optional and documented per feature in [`.env.example`](./.env.example):
-billing (Lemon Squeezy), email (Resend), custom domains (Cloudflare for SaaS), AI, analytics.
+billing (Lemon Squeezy, or Paddle), email (Resend), custom domains (Cloudflare for SaaS), AI, analytics.
 
 ### Webhooks without a tunnel
 
