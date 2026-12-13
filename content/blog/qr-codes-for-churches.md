@@ -64,7 +64,7 @@ Before you print anything permanent, check what happens to the code if you stop 
 
 ### Around the building and the week
 
-**Small groups and volunteering.** A code on the lobby display opens the small group directory or the volunteer sign-up. If a sign-up should close on a date, set the short link to expire. iShortn link expiry works on every plan, including Free, by date or after a set number of clicks. Expiry stops the short link, not the form, so close the form too if it matters.
+**Small groups and volunteering.** A code on the lobby display opens the small group directory or the volunteer sign-up. If a sign-up should close on a date, set the short link to expire. iShortn link expiry works on every plan, including Free, by date or after a set number of clicks. Expiry stops the short link, not the form, so close the form too if it matters. If a group meets online, a [short link for its Zoom meeting](/blog/how-to-shorten-a-zoom-link) gives the bulletin one address that stays the same when the Zoom meeting changes.
 
 **Ministry rooms and noticeboards.** A code by each room door opens that ministry's page or this term's schedule. To make a code for every room at once, list the links in a spreadsheet, save it as CSV and use the [bulk QR code generator](/qr-code-generator/bulk). It makes up to 500 static codes in your browser, free, as a ZIP of named PNG and SVG files.
 
