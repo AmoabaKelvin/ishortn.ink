@@ -104,7 +104,7 @@ A few things decide whether it scans:
 
 People should scan it with their phone's camera app. WhatsApp's own help centre says [the WhatsApp camera can only scan official WhatsApp QR codes](https://faq.whatsapp.com/282715776424644), so a code from any other generator won't open from inside WhatsApp. That's the usual reason behind "my WhatsApp QR code won't scan". Add a line like "Scan with your camera to chat with us" next to the code.
 
-If you use the WhatsApp Business app, it already has a short link and a QR code in the Tools tab under Short link, with one default message you can edit. That's fine for a single general-purpose code. A generator is more useful when you want a different message for each placement, or a vector file for print.
+If you use the WhatsApp Business app, it already has a short link and a QR code in the Tools tab under Short link, with one default message you can edit. That's fine for a single general-purpose code. A generator is more useful when you want a different message for each placement, or a vector file for print. To invite people into a group chat instead, see [how to make a QR code for a WhatsApp group](/blog/whatsapp-group-qr-code).
 
 ## Step 5: Track clicks and keep the option to change the number
 
