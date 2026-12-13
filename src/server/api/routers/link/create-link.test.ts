@@ -1,9 +1,10 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, mock, test } from "bun:test";
 
 import { LINK_UTM_PLAN_MESSAGE, PLAN_VARIANT_IDS } from "@/lib/billing/plans";
 import { DEFAULT_PLATFORM_DOMAIN } from "@/lib/constants/domains";
 import { link, linkCreationFailure } from "@/server/db/schema";
 import { parseScrapedPage } from "@/server/lib/metadata";
+import { ServerTiming } from "@/server/lib/server-timing";
 
 import { createLink, shortenFromIntent, shortenLinkWithAutoAlias } from "./link.service";
 
@@ -279,6 +280,77 @@ describe("createLink", () => {
       outcome: "blocked-pre-llm",
     };
     expect(recordedFailures).toEqual([row, row]);
+  });
+});
+
+describe("preview metadata", () => {
+  test.each([
+    ["createLink", createLink],
+    ["shortenLinkWithAutoAlias", shortenLinkWithAutoAlias],
+  ])("%s fetches it while the safety check runs", async (_name, create) => {
+    const { ctx, inserted } = fakeContext();
+    let metadataStarted!: () => void;
+    const started = new Promise<void>((resolve) => (metadataStarted = resolve));
+    const deps = {
+      ...allowUrl,
+      // Passes only once the metadata fetch has started, so this would hang if they were serial.
+      preChecks: async () => {
+        await started;
+        return { blocked: false, reason: "", userMessage: "" };
+      },
+      fetchMetadata: async () => {
+        metadataStarted();
+        return { title: "Fetched", description: "", image: "", favicon: "" };
+      },
+    };
+
+    await create(ctx, { url: URL }, deps);
+
+    expect(inserted[0]).toMatchObject({ name: "Fetched" });
+  });
+
+  test("is dropped when the safety check rejects, and nothing is inserted", async () => {
+    const { ctx, inserted } = fakeContext();
+    const fetchMetadata = mock(noMetadata);
+    const deps = {
+      ...allowUrl,
+      preChecks: async () => ({ blocked: true, reason: "sb", userMessage: "unsafe" }),
+      fetchMetadata,
+    };
+
+    await expect(createLink(ctx, { url: URL }, deps)).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+    await expect(shortenLinkWithAutoAlias(ctx, { url: URL }, deps)).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+
+    expect(fetchMetadata).toHaveBeenCalledTimes(2);
+    expect(inserted).toEqual([]);
+  });
+
+  test("is not fetched for a URL the heuristics reject", async () => {
+    const { ctx } = fakeContext();
+    const fetchMetadata = mock(noMetadata);
+
+    await expect(
+      createLink(ctx, { url: "http://192.168.10.20/login" }, { ...allowUrl, fetchMetadata }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+
+    expect(fetchMetadata).not.toHaveBeenCalled();
+  });
+
+  test("reports safety, metadata and db to Server-Timing", async () => {
+    const { ctx } = fakeContext();
+    const timing = new ServerTiming();
+
+    await createLink(ctx, { url: URL }, { ...allowUrl, fetchMetadata: noMetadata }, timing);
+
+    const names = timing
+      .header()
+      .split(", ")
+      .map((metric) => metric.split(";")[0]);
+    expect(names).toEqual(expect.arrayContaining(["safety", "metadata", "db", "total"]));
   });
 });
 

@@ -142,7 +142,11 @@ const PREVIEW_USER_AGENT =
 export const BROWSER_USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36";
 
-async function fetchPage(url: string, userAgent = PREVIEW_USER_AGENT): Promise<FetchedPage> {
+async function fetchPage(
+  url: string,
+  userAgent = PREVIEW_USER_AGENT,
+  timeoutMs = FETCH_TIMEOUT_MS,
+): Promise<FetchedPage> {
   const target = new URL(url);
   if (target.protocol !== "http:" && target.protocol !== "https:") {
     throw new Error("only http(s) URLs are supported");
@@ -157,7 +161,7 @@ async function fetchPage(url: string, userAgent = PREVIEW_USER_AGENT): Promise<F
       Accept: "text/html,application/xhtml+xml",
     },
     redirect: "follow",
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   });
 
   const base = response.url || target.toString();
@@ -312,12 +316,14 @@ export function parseScrapedPage(
 /**
  * The page's preview metadata plus the signals the phishing check needs. Same fetch and limits as
  * `scrapeMetadata`, which link previews keep using unchanged. Phishing pages that cloak show
- * crawlers a harmless page, so the re-scan passes `BROWSER_USER_AGENT`.
+ * crawlers a harmless page, so the re-scan passes `BROWSER_USER_AGENT`. The check before a link
+ * write passes a shorter `timeoutMs`.
  */
 export async function scrapePageForSafetyCheck(
   url: string,
   userAgent?: string,
+  timeoutMs?: number,
 ): Promise<ScrapedPage> {
-  const { response, base, html } = await fetchPage(url, userAgent);
+  const { response, base, html } = await fetchPage(url, userAgent, timeoutMs);
   return parseScrapedPage(html, base, response.status, response.headers);
 }

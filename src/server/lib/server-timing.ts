@@ -30,6 +30,22 @@ export class ServerTiming {
       .join(", ");
   }
 
+  /**
+   * Runs `run` with a new ServerTiming and adds its header to `resHeaders` (a tRPC response's
+   * headers), whether `run` resolves or throws. A batched response gets one entry per procedure.
+   */
+  static async around<T>(
+    resHeaders: Headers | undefined,
+    run: (timing: ServerTiming) => Promise<T>,
+  ): Promise<T> {
+    const timing = new ServerTiming();
+    try {
+      return await run(timing);
+    } finally {
+      resHeaders?.append("Server-Timing", timing.header());
+    }
+  }
+
   /** Sets the header on `response` and returns it. */
   apply(response: Response): Response {
     response.headers.set("Server-Timing", this.header());

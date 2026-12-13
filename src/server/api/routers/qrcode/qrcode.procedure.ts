@@ -1,10 +1,14 @@
+import { ServerTiming } from "@/server/lib/server-timing";
+
 import { createTRPCRouter, contentWriteProcedure, workspaceProcedure } from "../../trpc";
 import * as inputs from "./qrcode.input";
 import * as services from "./qrcode.service";
 
 export const qrCodeRouter = createTRPCRouter({
   create: contentWriteProcedure.input(inputs.qrcodeInput).mutation(async ({ ctx, input }) => {
-    return services.createQrCode(ctx, input);
+    return ServerTiming.around(ctx.resHeaders, (timing) =>
+      services.createQrCode(ctx, input, timing),
+    );
   }),
   createStatic: contentWriteProcedure
     .input(inputs.qrcodeStaticInput)

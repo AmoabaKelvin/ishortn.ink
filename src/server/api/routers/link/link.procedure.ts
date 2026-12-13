@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { ServerTiming } from "@/server/lib/server-timing";
+
 import {
   createTRPCRouter,
   publicProcedure,
@@ -30,7 +32,9 @@ export const linkRouter = createTRPCRouter({
   }),
 
   create: contentWriteProcedure.input(inputs.createLinkSchema).mutation(({ ctx, input }) => {
-    return services.createLink(ctx, input);
+    return ServerTiming.around(ctx.resHeaders, (timing) =>
+      services.createLink(ctx, input, {}, timing),
+    );
   }),
 
   update: contentWriteProcedure.input(inputs.updateLinkSchema).mutation(({ ctx, input }) => {
@@ -44,7 +48,9 @@ export const linkRouter = createTRPCRouter({
   quickShorten: contentWriteProcedure
     .input(inputs.quickLinkShorteningSchema)
     .mutation(({ ctx, input }) => {
-      return services.shortenLinkWithAutoAlias(ctx, input);
+      return ServerTiming.around(ctx.resHeaders, (timing) =>
+        services.shortenLinkWithAutoAlias(ctx, input, {}, timing),
+      );
     }),
 
   requestSafetyReview: contentWriteProcedure
