@@ -369,6 +369,7 @@ export const solutions = {
       { href: "/google-review-qr-code", label: "Free Google review QR code and counter sign" },
       { href: "/blog/qr-code-for-flyers", label: "Put a QR code on a flyer" },
       { href: "/blog/qr-code-on-postcards", label: "Put a QR code on a postcard or mailer" },
+      { href: "/blog/calendly-qr-code", label: "A QR code for your Calendly booking link" },
       {
         href: "/blog/free-qr-code-generator-guide",
         label: "QR codes for your business, a free guide",
@@ -527,6 +528,7 @@ export const solutions = {
         label: "Custom short links for your brand",
       },
       { href: "/blog/qr-code-for-etsy-shop", label: "Make a QR code for your Etsy shop" },
+      { href: "/blog/calendly-qr-code", label: "Make a QR code for your Calendly link" },
       { href: "/docs/bio-pages", label: "Bio pages in the docs" },
     ],
     ctaTitle: "Make your bio page",
