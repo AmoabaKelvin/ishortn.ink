@@ -31,7 +31,7 @@ The current steps, from Google's [publish and share help page](https://support.g
 1. Open the form and click **Publish** at the top right.
 2. Click **Manage** to choose who can respond. Under **General access**, choose **Anyone with the link** if people outside your school or company will fill it in.
 3. Click **Done**, then **Publish**. The button now says **Published**.
-4. Click **Published**, then **Copy responder link**. You can tick **Shorten URL** first to get a shorter `forms.gle` link. Either one works in a QR code.
+4. Click **Published**, then **Copy responder link**. You can tick **Shorten URL** first to get a shorter `forms.gle` link. Either one works in a QR code. For a readable link you can point at next term's form, see [how to shorten a Google Form link](/blog/how-to-shorten-a-google-form-link).
 
 The responder link ends in `/viewform`, or starts with `forms.gle` if you shortened it. If the link you copied ends in `/edit`, that's your editor link. Anyone who scans a code made from it gets an access-request page.
 

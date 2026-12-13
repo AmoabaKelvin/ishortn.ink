@@ -674,6 +674,10 @@ export const solutions = {
         href: "/blog/how-to-shorten-a-zoom-link",
         label: "Shorten a Zoom link for weekly meetings",
       },
+      {
+        href: "/blog/how-to-shorten-a-google-form-link",
+        label: "Shorten a Google Form link for sign-ups",
+      },
       { href: "/blog/how-to-track-qr-code-scans", label: "How to track QR code scans" },
       { href: "/blog/qr-code-stopped-working", label: "Why QR codes stop working" },
       { href: "/docs/bio-pages", label: "Bio pages in the docs" },
@@ -980,6 +984,10 @@ export const solutions = {
       { href: "/qr-code-generator/wifi", label: "Free Wi-Fi QR code generator" },
       { href: "/qr-code-generator/bulk", label: "Free bulk QR code generator" },
       { href: "/google-drive-link-shortener", label: "Free Google Drive link shortener" },
+      {
+        href: "/blog/how-to-shorten-a-google-form-link",
+        label: "Shorten a Google Form link for registrations",
+      },
       { href: "/blog/how-to-track-qr-code-scans", label: "How to track QR code scans" },
       { href: "/blog/qr-code-stopped-working", label: "Why QR codes stop working" },
       { href: "/docs/short-links", label: "Expiry and scheduling in the docs" },
