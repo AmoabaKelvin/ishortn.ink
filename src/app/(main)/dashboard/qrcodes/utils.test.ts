@@ -199,6 +199,28 @@ describe("static codes", () => {
     ).toBeNull();
   });
 
+  test("redraw in the plain style when their image upload failed after creation", () => {
+    const state = savedQrCodeSvgState({
+      qrCode: null,
+      style: null,
+      color: "#1d4ed8",
+      link: null,
+      contentType: "text",
+      content,
+    });
+    expect(state).toMatchObject({ text: content, pixelStyle: "square", darkColor: "#1d4ed8" });
+    expect(
+      qrPreviewSrc({
+        qrCode: null,
+        style: null,
+        color: "#1d4ed8",
+        link: null,
+        contentType: "text",
+        content,
+      }),
+    ).toStartWith("data:image/svg+xml");
+  });
+
   test("know their type, with plain text for codes without form fields", () => {
     expect(staticTypeOf({ contentType: "text", payloadFields: wifi })).toBe("wifi");
     expect(staticTypeOf({ contentType: "text", payloadFields: null })).toBe("text");

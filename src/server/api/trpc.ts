@@ -15,6 +15,7 @@ import {
   WorkspaceContext,
 } from "@/server/lib/workspace";
 
+import type { ServerTimingMetric } from "@/server/lib/server-timing";
 import type { inferAsyncReturnType } from "@trpc/server";
 
 export const createTRPCContext = async (opts: {
@@ -22,6 +23,11 @@ export const createTRPCContext = async (opts: {
   headers: Headers;
   /** Response headers of an HTTP request (unset for server-side callers). */
   resHeaders?: Headers;
+  /**
+   * Durations of the steps before the procedure (`auth`, then `user` and `workspace` added by the
+   * middleware), for procedures that report Server-Timing.
+   */
+  stageTimings?: readonly ServerTimingMetric[];
 }) => {
   return {
     db,
@@ -80,7 +86,12 @@ export const softDeletedProcedure = t.procedure.use(async ({ ctx, next }) => {
     cached = ensureUser(ctx.auth.userId);
     currentUserCache.set(ctx, cached);
   }
+  const userStarted = Date.now();
   const currentUser = await cached;
+  const stageTimings = [
+    ...(ctx.stageTimings ?? []),
+    { name: "user", dur: Date.now() - userStarted },
+  ];
 
   if (currentUser?.banned) {
     throw new TRPCError({
@@ -98,6 +109,7 @@ export const softDeletedProcedure = t.procedure.use(async ({ ctx, next }) => {
     isAdmin: currentUser?.isAdmin ?? false,
     deletedAt: currentUser?.deletedAt ?? null,
     restrictedAt: currentUser?.restrictedAt ?? null,
+    stageTimings,
   };
 
   return next({ ctx: protectedCtx });
@@ -133,7 +145,12 @@ export type WorkspaceTRPCContext = ProtectedTRPCContext & {
 export const workspaceProcedure = protectedProcedure.use(async ({ ctx, next, type, path }) => {
   const hostname = ctx.headers.get("host") ?? DEFAULT_PLATFORM_DOMAIN;
 
+  const workspaceStarted = Date.now();
   const workspace = await resolveWorkspaceContext(ctx.auth.userId, hostname, ctx.db);
+  const stageTimings = [
+    ...(ctx.stageTimings ?? []),
+    { name: "workspace", dur: Date.now() - workspaceStarted },
+  ];
 
   // A team whose owner is not on Ultra (past the grace period) is read-only for
   // every member. Every workspace mutation goes through here, so this is the one
@@ -147,7 +164,7 @@ export const workspaceProcedure = protectedProcedure.use(async ({ ctx, next, typ
     throw new TRPCError({ code: "FORBIDDEN", message: TEAM_READ_ONLY_MESSAGE });
   }
 
-  return next({ ctx: { ...ctx, workspace } });
+  return next({ ctx: { ...ctx, workspace, stageTimings } });
 });
 
 // Mutations a read-only team still allows: leaving or winding the team down,

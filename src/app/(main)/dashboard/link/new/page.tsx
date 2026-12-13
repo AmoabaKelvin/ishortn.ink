@@ -88,6 +88,7 @@ import { OgImageUploader } from "./_components/og-image-uploader";
 import { UpgradeAliasPopover } from "./_components/upgrade-alias-popover";
 import { useIntentAutoCreate } from "./_components/use-intent-auto-create";
 import { canReplaceAlias, nextAliasIndex } from "./alias-suggestion";
+import { showCreatedThenRevalidate } from "./show-created";
 
 import type { CreatedLink } from "../../_components/links/link-ready-dialog";
 import type { z } from "zod";
@@ -101,6 +102,8 @@ export default function CreateLinkPage() {
     link: CreatedLink;
     returnTo: string;
     editHref?: string;
+    /** Settles once `/dashboard` has been revalidated for the new link. */
+    revalidated?: Promise<void>;
   } | null>(null);
   // Bumping the key remounts the form, clearing every field and section in one step.
   const [formKey, setFormKey] = useState(0);
@@ -120,14 +123,16 @@ export default function CreateLinkPage() {
           intentSafetyRejection={
             formKey === 0 && intent.phase === "editor" ? intent.safetyRejection : null
           }
-          onCreated={(link, returnTo) => setCreated({ link, returnTo })}
+          onCreated={(link, returnTo, revalidated) => setCreated({ link, returnTo, revalidated })}
         />
       )}
       <LinkReadyDialog
         link={created?.link ?? null}
         editHref={created?.editHref}
         onDone={() => {
-          if (created) router.push(created.returnTo);
+          if (!created) return;
+          const { returnTo, revalidated } = created;
+          void Promise.resolve(revalidated).then(() => router.push(returnTo));
         }}
         onCreateAnother={() => {
           setCreated(null);
@@ -144,7 +149,7 @@ type CreateLinkFormProps = {
   urlError: string | null;
   /** The phishing filter refused the arrival link: open with the review request at the field. */
   intentSafetyRejection: SafetyRejection | null;
-  onCreated: (link: CreatedLink, returnTo: string) => void;
+  onCreated: (link: CreatedLink, returnTo: string, revalidated: Promise<void>) => void;
 };
 
 function CreateLinkForm({
@@ -295,11 +300,13 @@ function CreateLinkForm({
     intentSafetyRejection,
   );
   const formUpdateMutation = api.link.create.useMutation({
-    onSuccess: async (created) => {
-      await revalidateHomepage();
-      onCreated(
-        created,
-        originCampaign ? `/dashboard/campaigns/${originCampaign.slug}` : "/dashboard",
+    onSuccess: (created) => {
+      const returnTo = originCampaign
+        ? `/dashboard/campaigns/${originCampaign.slug}`
+        : "/dashboard";
+      showCreatedThenRevalidate(
+        (revalidated) => onCreated(created, returnTo, revalidated),
+        revalidateHomepage,
       );
     },
     onError: (error, variables) => {

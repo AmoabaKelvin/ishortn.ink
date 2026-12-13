@@ -6,8 +6,10 @@ import * as services from "./qrcode.service";
 
 export const qrCodeRouter = createTRPCRouter({
   create: contentWriteProcedure.input(inputs.qrcodeInput).mutation(async ({ ctx, input }) => {
-    return ServerTiming.around(ctx.resHeaders, (timing) =>
-      services.createQrCode(ctx, input, timing),
+    return ServerTiming.around(
+      ctx.resHeaders,
+      (timing) => services.createQrCode(ctx, input, timing),
+      ctx.stageTimings,
     );
   }),
   createStatic: contentWriteProcedure

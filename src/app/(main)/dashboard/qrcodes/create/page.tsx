@@ -80,7 +80,7 @@ import {
   validateVCardForm,
 } from "../utils";
 import QRAdvancedCustomization from "./_components/qr-advanced-customization";
-import { destinationFromSearch } from "./utils";
+import { destinationFromSearch, saveThenUpload } from "./utils";
 
 import type { StaticFormValues, VCardFormValues } from "../utils";
 import type { QRCodeGeneratorState } from "@/lib/qr-generator";
@@ -443,56 +443,64 @@ function QRCodeCreationPage() {
                 throw err;
               });
 
-      try {
-        // Step 2: Update the live preview so it matches the final output
-        if (canvasRef.current) {
-          await generateQRCode(canvasRef.current, {
+      const { uploaded } = await saveThenUpload({
+        save: async () => {
+          // Step 2: Draw the high-res code encoding the tracking URL
+          const finalCanvas = document.createElement("canvas");
+          await generateQRCode(finalCanvas, {
             ...qrState,
-            text: qrText,
-          });
-        }
-
-        // Step 3: Generate the high-res QR image encoding the tracking URL for download
-        const finalCanvas = document.createElement("canvas");
-        await generateQRCode(finalCanvas, {
-          ...qrState,
-          text: qrText,
-          scale: 20,
-        });
-        const qrCodeBase64 = finalCanvas.toDataURL("image/png", 1.0);
-
-        // A logo picked from a preset is a stored URL, and uploads can be any image format; the
-        // saved style takes PNG/JPEG data URIs. If it can't be read, the PNG above couldn't draw
-        // it either.
-        const logoImage = qrState.logoImage
-          ? await toLogoDataUri(qrState.logoImage).catch(() => undefined)
-          : undefined;
-        const style = qrCodeStyleFrom(qrState, logoImage);
-
-        // Step 4: Upload the correctly-encoded image, with the style the SVG download redraws
-        await qrCodeSaveImageMutation.mutateAsync({ id, qrCodeBase64, style });
-
-        if (downloadFormat === "svg") {
-          const svg = generateQRCodeSvg({
-            ...qrState,
-            ecc: style.ecc,
-            logoImage,
             text: qrText,
             scale: 20,
           });
-          saveSvg(svg, qrCodeFileName(finalTitle, "svg"));
-        } else {
-          // Save from the in-memory canvas: the stored image is cross-origin, where `download`
-          // is ignored and the browser would open it instead.
-          const blob = await new Promise<Blob | null>((resolve) =>
-            finalCanvas.toBlob(resolve, "image/png"),
-          );
-          if (blob) saveBlob(blob, qrCodeFileName(finalTitle));
-        }
-      } catch (err) {
-        // Roll back the server record created in step 1 to avoid orphaned data
-        await qrCodeDeleteMutation.mutateAsync({ id }).catch(() => {});
-        throw err;
+
+          // A logo picked from a preset is a stored URL, and uploads can be any image format; the
+          // saved style takes PNG/JPEG data URIs. If it can't be read, the PNG above couldn't draw
+          // it either.
+          const logoImage = qrState.logoImage
+            ? await toLogoDataUri(qrState.logoImage).catch(() => undefined)
+            : undefined;
+          const style = qrCodeStyleFrom(qrState, logoImage);
+
+          // Step 3: Save the file
+          if (downloadFormat === "svg") {
+            const svg = generateQRCodeSvg({
+              ...qrState,
+              ecc: style.ecc,
+              logoImage,
+              text: qrText,
+              scale: 20,
+            });
+            saveSvg(svg, qrCodeFileName(finalTitle, "svg"));
+          } else {
+            // Save from the in-memory canvas: the stored image is cross-origin, where `download`
+            // is ignored and the browser would open it instead.
+            const blob = await new Promise<Blob | null>((resolve) =>
+              finalCanvas.toBlob(resolve, "image/png"),
+            );
+            if (blob) saveBlob(blob, qrCodeFileName(finalTitle));
+          }
+
+          // Step 4: Match the live preview to the file. Past this point the user has the code, so
+          // nothing here may roll it back.
+          if (canvasRef.current) {
+            void generateQRCode(canvasRef.current, { ...qrState, text: qrText }).catch(() => {});
+          }
+
+          return { finalCanvas, style };
+        },
+        // Step 5: Store the image for the list, with the style the SVG download redraws
+        upload: ({ finalCanvas, style }) =>
+          qrCodeSaveImageMutation.mutateAsync({
+            id,
+            qrCodeBase64: finalCanvas.toDataURL("image/png", 1.0),
+            style,
+          }),
+        rollback: () => qrCodeDeleteMutation.mutateAsync({ id }),
+      });
+      if (!uploaded) {
+        toast.warning(
+          "QR code downloaded. Its styled image couldn't be saved, so the dashboard shows it in the plain style.",
+        );
       }
 
       await revalidateRoute("/dashboard/qrcodes");

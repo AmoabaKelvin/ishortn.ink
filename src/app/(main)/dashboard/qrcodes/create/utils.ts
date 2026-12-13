@@ -29,3 +29,34 @@ export function isValidUrlAndNotIshortn(url: string) {
     return false;
   }
 }
+
+/**
+ * The steps after the server created a code. `save` draws the code and saves the file, returning
+ * what `upload` stores; the file is saved first so the user doesn't wait on the upload request.
+ * If `save` fails the record is rolled back. Once the file is saved the record is kept even if
+ * the upload fails (after one retry): its tracking link works and the user already has the code,
+ * and the dashboard redraws a code that has no stored image.
+ */
+export async function saveThenUpload<T, U, R>({
+  save,
+  upload,
+  rollback,
+}: {
+  save: () => Promise<T>;
+  upload: (saved: T) => Promise<U>;
+  rollback: () => Promise<R>;
+}): Promise<{ uploaded: boolean }> {
+  let saved: T;
+  try {
+    saved = await save();
+  } catch (err) {
+    await rollback().catch(() => {});
+    throw err;
+  }
+  try {
+    await upload(saved).catch(() => upload(saved));
+    return { uploaded: true };
+  } catch {
+    return { uploaded: false };
+  }
+}

@@ -34,10 +34,13 @@ const CLIENT_ERROR_CODES = new Set<TRPC_ERROR_CODE_KEY>([
  * handling a HTTP request (e.g. when you make requests from Client Components).
  */
 const createContext = async (req: NextRequest, resHeaders: Headers) => {
+  const authStarted = Date.now();
+  const authResult = await auth();
   return createTRPCContext({
-    auth: await auth(),
+    auth: authResult,
     headers: req.headers,
     resHeaders,
+    stageTimings: [{ name: "auth", dur: Date.now() - authStarted }],
   });
 };
 const handler = (req: NextRequest) =>

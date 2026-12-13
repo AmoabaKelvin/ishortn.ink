@@ -49,6 +49,19 @@ describe("ServerTiming", () => {
     );
   });
 
+  test("around lists the request's stages before the procedure's steps", async () => {
+    const resHeaders = new Headers();
+    await ServerTiming.around(resHeaders, async (timing) => timing.add("db", 7), [
+      { name: "auth", dur: 2 },
+      { name: "user", dur: 3 },
+      { name: "workspace", dur: 4 },
+    ]);
+
+    expect(resHeaders.get("server-timing")).toMatch(
+      /^auth;dur=2, user;dur=3, workspace;dur=4, db;dur=7, total;dur=\d+$/,
+    );
+  });
+
   test("sets the header on a response", () => {
     const timing = new ServerTiming();
     const response = timing.apply(Response.json({}, { status: 403 }));

@@ -41,7 +41,7 @@ export function saveBlob(blob: Blob, fileName: string) {
 
 type SavedQrCodeRow = RouterOutputs["qrCode"]["list"][number];
 type SavedQrCode = Pick<SavedQrCodeRow, "style" | "color"> &
-  Partial<Pick<SavedQrCodeRow, "contentType" | "content">> & {
+  Partial<Pick<SavedQrCodeRow, "contentType" | "content" | "qrCode">> & {
     link: Pick<NonNullable<SavedQrCodeRow["link"]>, "domain" | "alias"> | null;
   };
 
@@ -49,12 +49,14 @@ type SavedQrCode = Pick<SavedQrCodeRow, "style" | "color"> &
  * Generator state for a saved code's SVG: the short link its PNG encodes (or a static code's own
  * content), drawn with the style saved at creation. Codes saved before styles were stored get the
  * plain style in their saved colour. Null for legacy codes without a link or a saved style.
+ * A static code whose image upload failed after creation has neither image nor style; its content
+ * is still exactly what it encodes, so it is drawn plain too.
  */
 export function savedQrCodeSvgState(qr: SavedQrCode): QRCodeGeneratorState | null {
   let text: string;
   if (qr.link) {
     text = `https://${qr.link.domain}/${qr.link.alias}`;
-  } else if (qr.contentType === "text" && qr.content && qr.style) {
+  } else if (qr.contentType === "text" && qr.content && (qr.style || qr.qrCode === null)) {
     text = qr.content;
   } else {
     return null;
