@@ -1,5 +1,6 @@
 import { FREE_QR_CODE_LIMIT } from "@/lib/billing/entitlements";
 import { PLAN_CAPS } from "@/lib/billing/plans";
+import { REPO_PATH } from "@/lib/constants/app";
 import { PLAN_PRICES_USD } from "@/lib/constants/plan-pricing";
 
 import { linkOwnershipFaq } from "./link-ownership";
@@ -13,6 +14,10 @@ export const landingPageCopy = {
     {
       question: "What is iShortn?",
       answer: `iShortn is a URL shortener with click analytics, custom domains, dynamic QR codes and link-in-bio pages. It's built for small businesses, creators, freelancers and small teams. There's a free plan, and paid plans start at ${proPrice}.`,
+    },
+    {
+      question: "Is iShortn open source?",
+      answer: `Yes. iShortn is MIT-licensed, and the code is at ${REPO_PATH}. The hosted service at ishortn.ink runs the same code, so you can start on the free plan and self-host later. The self-hosting guide is at ishortn.ink/docs/self-hosting.`,
     },
     {
       question: "Is iShortn free to use?",
