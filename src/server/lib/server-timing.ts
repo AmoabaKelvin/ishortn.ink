@@ -1,4 +1,4 @@
-type Metric = { name: string; dur: number; desc?: string };
+export type ServerTimingMetric = { name: string; dur: number; desc?: string };
 
 /**
  * Step durations for one request's `Server-Timing` header. Create one per request and pass it
@@ -7,7 +7,12 @@ type Metric = { name: string; dur: number; desc?: string };
  */
 export class ServerTiming {
   private readonly started = Date.now();
-  private readonly metrics: Metric[] = [];
+  private readonly metrics: ServerTimingMetric[];
+
+  /** `stages` are steps that ran before this was created; they come first and are not in `total`. */
+  constructor(stages: readonly ServerTimingMetric[] = []) {
+    this.metrics = [...stages];
+  }
 
   add(name: string, dur: number, desc?: string): void {
     this.metrics.push({ name, dur, desc });
@@ -33,12 +38,14 @@ export class ServerTiming {
   /**
    * Runs `run` with a new ServerTiming and adds its header to `resHeaders` (a tRPC response's
    * headers), whether `run` resolves or throws. A batched response gets one entry per procedure.
+   * `stages` are the request's context and middleware steps (`ctx.stageTimings`).
    */
   static async around<T>(
     resHeaders: Headers | undefined,
     run: (timing: ServerTiming) => Promise<T>,
+    stages?: readonly ServerTimingMetric[],
   ): Promise<T> {
-    const timing = new ServerTiming();
+    const timing = new ServerTiming(stages);
     try {
       return await run(timing);
     } finally {
@@ -53,7 +60,7 @@ export class ServerTiming {
   }
 }
 
-export function formatMetric({ name, dur, desc }: Metric): string {
+export function formatMetric({ name, dur, desc }: ServerTimingMetric): string {
   const value = `${name};dur=${Math.max(0, Math.round(dur))}`;
   return desc ? `${value};desc="${desc.replace(/["\\]/g, "")}"` : value;
 }

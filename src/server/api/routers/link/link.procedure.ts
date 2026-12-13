@@ -32,8 +32,10 @@ export const linkRouter = createTRPCRouter({
   }),
 
   create: contentWriteProcedure.input(inputs.createLinkSchema).mutation(({ ctx, input }) => {
-    return ServerTiming.around(ctx.resHeaders, (timing) =>
-      services.createLink(ctx, input, {}, timing),
+    return ServerTiming.around(
+      ctx.resHeaders,
+      (timing) => services.createLink(ctx, input, {}, timing),
+      ctx.stageTimings,
     );
   }),
 
@@ -48,8 +50,10 @@ export const linkRouter = createTRPCRouter({
   quickShorten: contentWriteProcedure
     .input(inputs.quickLinkShorteningSchema)
     .mutation(({ ctx, input }) => {
-      return ServerTiming.around(ctx.resHeaders, (timing) =>
-        services.shortenLinkWithAutoAlias(ctx, input, {}, timing),
+      return ServerTiming.around(
+        ctx.resHeaders,
+        (timing) => services.shortenLinkWithAutoAlias(ctx, input, {}, timing),
+        ctx.stageTimings,
       );
     }),
 
