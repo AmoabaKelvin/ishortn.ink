@@ -33,10 +33,11 @@ const CLIENT_ERROR_CODES = new Set<TRPC_ERROR_CODE_KEY>([
  * This wraps the `createTRPCContext` helper and provides the required context for the tRPC API when
  * handling a HTTP request (e.g. when you make requests from Client Components).
  */
-const createContext = async (req: NextRequest) => {
+const createContext = async (req: NextRequest, resHeaders: Headers) => {
   return createTRPCContext({
     auth: await auth(),
     headers: req.headers,
+    resHeaders,
   });
 };
 const handler = (req: NextRequest) =>
@@ -44,7 +45,7 @@ const handler = (req: NextRequest) =>
     endpoint: "/api/trpc",
     req,
     router: appRouter,
-    createContext: () => createContext(req),
+    createContext: ({ resHeaders }) => createContext(req, resHeaders),
     onError: ({ path, error, type }) => {
       // Intentionally omitting `input` — tRPC procedures accept large/PII
       // payloads (feedback screenshots, link images, QR logo base64) that

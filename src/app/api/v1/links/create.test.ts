@@ -165,7 +165,9 @@ describe.skipIf(!testDatabaseUrl)("createTokenLink safety checks (MySQL)", () =>
 
     expect(stored?.blocked).toBeFalsy();
     expect(flags).toHaveLength(0);
-    expect(rechecks.map((r) => r.reason)).toEqual("scrape" in deps ? ["scrape-failed"] : []);
+    expect(rechecks.map((r) => r.reason)).toEqual([
+      "scrape" in deps ? "scrape-failed" : "llm-failed",
+    ]);
   });
 
   test("blocks a credential form on a new free account and flags it on a paying one", async () => {

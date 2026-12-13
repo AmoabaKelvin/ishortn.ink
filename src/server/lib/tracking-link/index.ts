@@ -22,6 +22,7 @@ import { workspaceFilter, workspaceOwnership } from "@/server/lib/workspace";
 import type { WorkspaceTRPCContext } from "@/server/api/trpc";
 import type { db } from "@/server/db";
 import type { UrlSafetyResult } from "@/server/lib/phishing";
+import type { ServerTiming } from "@/server/lib/server-timing";
 
 // A "hidden tracking link" is a regular Link row that backs another resource
 // (a QR code, or a bio-page link block) rather than appearing in the user's
@@ -98,6 +99,8 @@ export async function prepareHiddenTrackingLink(
     safetyCheckUrl?: string | null;
     /** A quota already checked for a batch of links; skips the per-link check. */
     quota?: Pick<PreparedTrackingLink, "currentCount" | "shouldIncrementCount">;
+    /** Receives the safety check's steps for the response's Server-Timing header. */
+    serverTiming?: ServerTiming;
   },
 ): Promise<PreparedTrackingLink> {
   const { currentCount, shouldIncrementCount } =
@@ -105,7 +108,7 @@ export async function prepareHiddenTrackingLink(
 
   const checkUrl = opts.safetyCheckUrl === undefined ? opts.url : opts.safetyCheckUrl;
   const safety = checkUrl
-    ? await assertUrlSafe(checkUrl, { account: workspaceSafetyAccount(ctx) })
+    ? await assertUrlSafe(checkUrl, { account: workspaceSafetyAccount(ctx) }, opts.serverTiming)
     : undefined;
 
   const requestedDomain = opts.domain?.trim();

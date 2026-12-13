@@ -36,6 +36,19 @@ describe("ServerTiming", () => {
     expect(timing.header()).toMatch(/^alias;dur=\d+, total;dur=\d+$/);
   });
 
+  test("around adds the header to tRPC response headers, also when the procedure throws", async () => {
+    const resHeaders = new Headers();
+    await ServerTiming.around(resHeaders, async (timing) => timing.add("safety", 5, "allowed"));
+    const failed = ServerTiming.around(resHeaders, async () => {
+      throw new Error("refused");
+    });
+    await failed.catch(() => {});
+
+    expect(resHeaders.get("server-timing")).toMatch(
+      /^safety;dur=5;desc="allowed", total;dur=\d+, total;dur=\d+$/,
+    );
+  });
+
   test("sets the header on a response", () => {
     const timing = new ServerTiming();
     const response = timing.apply(Response.json({}, { status: 403 }));

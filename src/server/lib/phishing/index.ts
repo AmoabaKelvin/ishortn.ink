@@ -155,21 +155,53 @@ export type SafetyAccount = {
 /** Work the caller records against the link once it exists (see `recordSafetyFollowUp`). */
 export type SafetyFollowUp =
   | { kind: "review"; reason: string; details: string }
-  | { kind: "recheck"; reason: "unverified-challenge" | "scrape-failed" };
+  | { kind: "recheck"; reason: "unverified-challenge" | "scrape-failed" | "llm-failed" };
 
-export type UrlSafetyResult = { outcome: string; followUp?: SafetyFollowUp };
+export type UrlSafetyResult = {
+  outcome: string;
+  followUp?: SafetyFollowUp;
+  /**
+   * Set when the page fetch or LLM call ran out of its budget before the write: the caller runs
+   * `checkUrlWithLlm` with these arguments once the link exists (see `recordSafetyFollowUp`).
+   */
+  afterResponse?: { url: string; options: AfterResponseCheckOptions };
+};
 
 export type UrlSafetyDeps = {
   preChecks?: typeof runPreLLMChecks;
-  scrape?: (url: string) => Promise<ScrapedPage>;
+  /** `timeoutMs` is set before a write; otherwise the fetch's own limit applies. */
+  scrape?: (url: string, timeoutMs?: number) => Promise<ScrapedPage>;
   detect?: typeof detectPhishingLink;
   readVerdict?: (url: string) => Promise<boolean>;
   /** Remembers a "not phishing" verdict; must not delay the response. */
   rememberVerdict?: (url: string) => void;
   now?: () => Date;
+  /** Overrides the pre-write budgets; tests use short ones. */
+  preWriteBudgetMs?: { scrape: number; llm: number };
 };
 
 export type UrlSafetyOptions = UrlSafetyDeps & { account?: SafetyAccount };
+
+export type AfterResponseCheckOptions = Omit<UrlSafetyOptions, "preChecks"> & {
+  account: SafetyAccount;
+};
+
+/**
+ * How long a write waits for the page fetch and the LLM call. Past either, the link is created
+ * and `checkUrlWithLlm` runs after the response with the full limits (8 s fetch, 10 s LLM with
+ * retries), blocking a free account's link or flagging a paying one.
+ */
+export const PRE_WRITE_SCRAPE_BUDGET_MS = 3_000;
+export const PRE_WRITE_LLM_BUDGET_MS = 3_000;
+
+/** Rejects once `ms` pass; fakes ignore the timeout they are given, so the race enforces it. */
+function withinBudget<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const expired = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`exceeded the ${ms} ms budget`)), ms);
+  });
+  return Promise.race([promise, expired]).finally(() => clearTimeout(timer));
+}
 
 const NEW_ACCOUNT_DAYS = 14;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -197,9 +229,10 @@ function lookalikeHostDetails(url: string): string | null {
 
 async function prepareLLMInput(
   url: string,
-  scrape: (url: string) => Promise<ScrapedPage>,
+  scrape: NonNullable<UrlSafetyDeps["scrape"]>,
   readVerdict: (url: string) => Promise<boolean>,
   timings: SafetyTimings,
+  budgetMs?: number,
 ): Promise<LLMInput> {
   if (isWellKnownHost(url)) return { kind: "well-known" };
   // The pre-LLM checks will reject this URL; don't fetch it in the meantime.
@@ -212,7 +245,9 @@ async function prepareLLMInput(
 
   started = Date.now();
   try {
-    return { kind: "scraped", page: await scrape(url) };
+    const page =
+      budgetMs === undefined ? scrape(url) : withinBudget(scrape(url, budgetMs), budgetMs);
+    return { kind: "scraped", page: await page };
   } catch (error) {
     return { kind: "scrape-failed", error };
   } finally {
@@ -263,10 +298,13 @@ export async function canDeferLlmCheck(account: SafetyAccount, now = new Date())
 /** A URL the page rules or the LLM found unsafe, with what to record and show for it. */
 type UnsafeVerdict = { reason: string; details: string; userMessage: string };
 
-/** What the page rules and the LLM made of a URL that passed the pre-LLM checks. */
+/**
+ * What the page rules and the LLM made of a URL that passed the pre-LLM checks. `deferred`: the
+ * pre-write fetch or LLM call failed or ran out of budget, so the after-response check must run.
+ */
 type PageVerdict =
   | { outcome: SafetyRejectionOutcome; unsafe: UnsafeVerdict; followUp?: undefined }
-  | { outcome: string; unsafe?: undefined; followUp?: SafetyFollowUp };
+  | { outcome: string; unsafe?: undefined; followUp?: SafetyFollowUp; deferred?: boolean };
 
 type PageCheckDeps = Required<Pick<UrlSafetyDeps, "detect" | "rememberVerdict" | "now">> & {
   account?: SafetyAccount;
@@ -274,19 +312,28 @@ type PageCheckDeps = Required<Pick<UrlSafetyDeps, "detect" | "rememberVerdict" |
 
 /**
  * Layer 3: the page rules and LLM phishing detection on the page `prepareLLMInput` fetched. Fails
- * open: an outage in the metadata service or the LLM provider must not block link creation.
+ * open: an outage in the metadata service or the LLM provider must not block link creation, but
+ * always leaves a re-check. With `llmBudgetMs` (before a write) a failed fetch or LLM call is
+ * `deferred` to the after-response check instead.
  */
 async function checkPage(
   url: string,
   input: Exclude<LLMInput, { kind: "heuristic-block" }>,
   { detect, rememberVerdict, now, account }: PageCheckDeps,
   timings: SafetyTimings,
+  llmBudgetMs?: number,
 ): Promise<PageVerdict> {
   if (input.kind === "well-known" || input.kind === "cached") return { outcome: input.kind };
 
+  const preWrite = llmBudgetMs !== undefined;
   if (input.kind === "scrape-failed") {
-    log.warn({ err: input.error, url }, "LLM phishing check failed, allowing link");
-    return { outcome: "scrape-failed", followUp: { kind: "recheck", reason: "scrape-failed" } };
+    const followUp: SafetyFollowUp = { kind: "recheck", reason: "scrape-failed" };
+    if (preWrite) {
+      log.warn({ err: input.error, url }, "page fetch failed before the write, checking after it");
+      return { outcome: "deferred-scrape", followUp, deferred: true };
+    }
+    log.warn({ err: input.error, url }, "page fetch failed, allowing link");
+    return { outcome: "scrape-failed", followUp };
   }
 
   const { metadata, signals } = input.page;
@@ -320,11 +367,25 @@ async function checkPage(
   const llmStarted = Date.now();
   let phishingResult: { url: string; phishing: boolean };
   try {
-    phishingResult = await detect(url, metadata, signals);
+    phishingResult = preWrite
+      ? await withinBudget(
+          detect(url, metadata, signals, { timeoutMs: llmBudgetMs, maxRetries: 0 }),
+          llmBudgetMs,
+        )
+      : await detect(url, metadata, signals);
   } catch (error) {
     timings.llmMs = Date.now() - llmStarted;
+    // A form or challenge follow-up already brings the link back; otherwise queue a re-check.
+    const failedFollowUp: SafetyFollowUp = followUp ?? { kind: "recheck", reason: "llm-failed" };
+    if (preWrite) {
+      log.warn(
+        { err: error, url },
+        "LLM phishing check failed before the write, checking after it",
+      );
+      return { outcome: "deferred-llm", followUp: failedFollowUp, deferred: true };
+    }
     log.warn({ err: error, url }, "LLM phishing check failed, allowing link");
-    return { outcome: "llm-failed", followUp };
+    return { outcome: "llm-failed", followUp: failedFollowUp };
   }
   timings.llmMs = Date.now() - llmStarted;
 
@@ -375,7 +436,10 @@ function preLLMOutcome(reason: string): SafetyOutcome {
 function withDefaults(options: UrlSafetyOptions) {
   return {
     preChecks: options.preChecks ?? runPreLLMChecks,
-    scrape: options.scrape ?? scrapePageForSafetyCheck,
+    scrape:
+      options.scrape ??
+      ((target: string, timeoutMs?: number) =>
+        scrapePageForSafetyCheck(target, undefined, timeoutMs)),
     detect: options.detect ?? detectPhishingLink,
     readVerdict: options.readVerdict ?? hasSafeVerdict,
     rememberVerdict:
@@ -383,6 +447,10 @@ function withDefaults(options: UrlSafetyOptions) {
       ((safeUrl: string) => void runBackgroundTask(storeSafeVerdict(safeUrl))),
     now: options.now ?? (() => new Date()),
     account: options.account,
+    budgetMs: options.preWriteBudgetMs ?? {
+      scrape: PRE_WRITE_SCRAPE_BUDGET_MS,
+      llm: PRE_WRITE_LLM_BUDGET_MS,
+    },
   };
 }
 
@@ -393,6 +461,8 @@ function withDefaults(options: UrlSafetyOptions) {
  *
  * The pre-LLM checks always run. The scrape and LLM call are skipped for well-known hosts and
  * for URLs the LLM cleared in the last 24 h; the blocklist and Safe Browsing still cover those.
+ * They get `PRE_WRITE_SCRAPE_BUDGET_MS` and `PRE_WRITE_LLM_BUDGET_MS`; past those, or if they
+ * fail, the outcome is `deferred-scrape`/`deferred-llm` and `afterResponse` is set.
  * `serverTiming` receives `safety` (with the outcome) and the durations of the steps that finished.
  */
 export async function assertUrlSafe(
@@ -410,7 +480,13 @@ export async function assertUrlSafe(
 
   // The page fetch doesn't depend on the pre-LLM checks, so it runs alongside them. Its result
   // is discarded if they block the URL.
-  const llmInput = prepareLLMInput(url, deps.scrape, deps.readVerdict, timings);
+  const llmInput = prepareLLMInput(
+    url,
+    deps.scrape,
+    deps.readVerdict,
+    timings,
+    deps.budgetMs.scrape,
+  );
 
   // Layer 1 & 2: Deterministic checks + Google Safe Browsing / Web Risk
   const preLLMResult = await deps.preChecks(url, timings);
@@ -431,8 +507,9 @@ export async function assertUrlSafe(
   // Only reachable if the pre-LLM checks skipped the heuristics; never let such a URL through.
   if (input.kind === "heuristic-block") return reject("blocked-heuristics", USER_MSG_SUSPICIOUS);
 
-  const verdict = await checkPage(url, input, deps, timings);
+  const verdict = await checkPage(url, input, deps, timings, deps.budgetMs.llm);
   if (verdict.unsafe) return reject(verdict.outcome, verdict.unsafe.userMessage);
+  // The after-response check would only flag a lookalike again, without fetching it.
   if (lookalike) {
     done("flagged-lookalike-host");
     return {
@@ -445,7 +522,12 @@ export async function assertUrlSafe(
     };
   }
   done(verdict.outcome);
-  return { outcome: verdict.outcome, followUp: verdict.followUp };
+  // Without an account the re-check row alone brings the link back (the scheduled re-scan).
+  const afterResponse =
+    verdict.deferred && deps.account
+      ? { url, options: { ...options, account: deps.account } }
+      : undefined;
+  return { outcome: verdict.outcome, followUp: verdict.followUp, afterResponse };
 }
 
 /**
@@ -482,7 +564,7 @@ export type SafetyAction = { kind: "block"; reason: string; details: string } | 
  */
 export async function checkUrlWithLlm(
   url: string,
-  options: Omit<UrlSafetyOptions, "preChecks"> & { account: SafetyAccount },
+  options: AfterResponseCheckOptions,
 ): Promise<SafetyAction | undefined> {
   const deps = withDefaults(options);
   const timings: SafetyTimings = {};

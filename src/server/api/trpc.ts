@@ -20,6 +20,8 @@ import type { inferAsyncReturnType } from "@trpc/server";
 export const createTRPCContext = async (opts: {
   auth: Awaited<ReturnType<typeof auth>>;
   headers: Headers;
+  /** Response headers of an HTTP request (unset for server-side callers). */
+  resHeaders?: Headers;
 }) => {
   return {
     db,

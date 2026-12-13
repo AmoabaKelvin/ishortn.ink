@@ -7,6 +7,7 @@ import { parseScrapedPage } from "@/server/lib/metadata";
 import {
   CREDENTIAL_FORM_REASON,
   LLM_CHECK_REASON,
+  PRE_WRITE_LLM_BUDGET_MS,
   USER_MSG_UNSAFE,
   assertUrlSafe,
   checkUrlWithLlm,
@@ -296,7 +297,7 @@ describe("challenge and error pages", () => {
     });
 
     expect(await assertUrlSafe(url, d)).toEqual({
-      outcome: "scrape-failed",
+      outcome: "deferred-scrape",
       followUp: { kind: "recheck", reason: "scrape-failed" },
     });
   });
@@ -311,7 +312,10 @@ describe("brand lure on an unrelated domain", () => {
     const error = await rejection(assertUrlSafe(url, { ...d, account: account("free", 1) }));
 
     expect(error?.message).toBe(USER_MSG_UNSAFE);
-    expect(d.detect).toHaveBeenCalledWith(url, scraped.metadata, scraped.signals);
+    expect(d.detect).toHaveBeenCalledWith(url, scraped.metadata, scraped.signals, {
+      timeoutMs: PRE_WRITE_LLM_BUDGET_MS,
+      maxRetries: 0,
+    });
     expect(scraped.metadata.title).toBe("YouTube Studio — Copyright Center");
     expect(scraped.signals.imageAlts).toEqual(["YouTube"]);
     expect(scraped.signals.visibleText).toContain("copyright strike");
@@ -405,14 +409,17 @@ describe("checkUrlWithLlm (after the link exists)", () => {
     expect(d.detect).not.toHaveBeenCalled();
   });
 
-  test("a failed LLM call leaves the link live", async () => {
+  test("a failed LLM call leaves the link live and queues a re-check", async () => {
     const d = deps(page(lureUrl, COPYRIGHT_HTML), {
       detect: mock(async () => {
         throw new Error("timeout");
       }),
     });
 
-    expect(await checkUrlWithLlm(lureUrl, { ...d, account: account("free", 2) })).toBeUndefined();
+    expect(await checkUrlWithLlm(lureUrl, { ...d, account: account("free", 2) })).toEqual({
+      kind: "recheck",
+      reason: "llm-failed",
+    });
     expect(d.rememberVerdict).not.toHaveBeenCalled();
   });
 

@@ -21,6 +21,7 @@ import { recordSafetyFollowUp, workspaceSafetyAccount } from "@/server/lib/phish
 import { checkCampaignPatternsAfterResponse } from "@/server/lib/phishing/rescan";
 import { recordPlanLimitHit } from "@/server/lib/plan-limit-hits";
 import { reserveLinkAliases } from "@/server/lib/reserved-alias";
+import { ServerTiming } from "@/server/lib/server-timing";
 import { assertValidImageInput, deleteImage, uploadImage } from "@/server/lib/storage";
 import { insertHiddenTrackingLink, prepareHiddenTrackingLink } from "@/server/lib/tracking-link";
 import {
@@ -141,7 +142,11 @@ async function prepareQrTrackingLink(
 export const createQrCode = userFacing(
   "createQrCode",
   "Something went wrong while creating your QR code. Please try again.",
-  async (ctx: WorkspaceTRPCContext, input: QRCodeInput) => {
+  async (
+    ctx: WorkspaceTRPCContext,
+    input: QRCodeInput,
+    serverTiming: ServerTiming = new ServerTiming(),
+  ) => {
     await assertQrCodeCapacity(ctx);
 
     const ownership = workspaceOwnership(ctx.workspace);
@@ -151,24 +156,27 @@ export const createQrCode = userFacing(
       url: input.content,
       name: input.title || "QR Code",
       domain: input.domain?.trim() || undefined,
+      serverTiming,
     });
 
-    const { insertedQrCodeId, hiddenLinkId } = await ctx.db.transaction(async (tx) => {
-      const hiddenLinkId = await insertHiddenTrackingLink(tx, ctx, prepared);
+    const insertBoth = () =>
+      ctx.db.transaction(async (tx) => {
+        const hiddenLinkId = await insertHiddenTrackingLink(tx, ctx, prepared);
 
-      const insertionResult = await tx.insert(qrcode).values({
-        userId: ownership.userId,
-        teamId: ownership.teamId,
-        title: input.title,
-        color: input.selectedColor,
-        content: input.content,
-        ...toLegacyQrStyles(input.patternStyle, input.cornerStyle),
-        linkId: hiddenLinkId,
-        contentType: "link",
+        const insertionResult = await tx.insert(qrcode).values({
+          userId: ownership.userId,
+          teamId: ownership.teamId,
+          title: input.title,
+          color: input.selectedColor,
+          content: input.content,
+          ...toLegacyQrStyles(input.patternStyle, input.cornerStyle),
+          linkId: hiddenLinkId,
+          contentType: "link",
+        });
+
+        return { insertedQrCodeId: insertionResult[0].insertId, hiddenLinkId };
       });
-
-      return { insertedQrCodeId: insertionResult[0].insertId, hiddenLinkId };
-    });
+    const { insertedQrCodeId, hiddenLinkId } = await serverTiming.measure("db", insertBoth);
     recordSafetyFollowUp(hiddenLinkId, prepared.safety);
     checkCampaignPatternsAfterResponse([{ linkId: hiddenLinkId, url: input.content }]);
 

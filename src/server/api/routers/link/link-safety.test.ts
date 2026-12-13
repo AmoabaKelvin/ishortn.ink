@@ -15,6 +15,7 @@ import { createLink, updateLink } from "./link.service";
 import type { WorkspaceTRPCContext } from "../../trpc";
 import type { LinkSafetyDeps } from "./link.service";
 import type { Plan } from "@/lib/billing/plans";
+import type { detectPhishingLink } from "@/server/api/routers/ai/ai.service";
 
 // Runs against a disposable MySQL with the schema pushed (test/setup.ts points
 // the app's db client at it); see CONTRIBUTING.md, "Database tests".
@@ -110,7 +111,22 @@ describe.skipIf(!testDatabaseUrl)("dashboard link URL safety checks (MySQL)", ()
       .select()
       .from(schema.flaggedLink)
       .where(eq(schema.flaggedLink.linkId, linkId));
-    return { row, flags };
+    const rechecks = await db
+      .select()
+      .from(schema.linkSafetyRecheck)
+      .where(eq(schema.linkSafetyRecheck.linkId, linkId));
+    return { row, flags, rechecks };
+  }
+
+  /** Polls `read` until it returns a value, for work that runs after the response. */
+  async function eventually<T>(read: () => Promise<T | null>, timeoutMs = 2_000): Promise<T> {
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+      const value = await read();
+      if (value !== null) return value;
+      if (Date.now() > deadline) throw new Error("timed out waiting for the after-response check");
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
   }
 
   beforeEach(clear);
@@ -138,7 +154,7 @@ describe.skipIf(!testDatabaseUrl)("dashboard link URL safety checks (MySQL)", ()
       expect(layers.detect).not.toHaveBeenCalled();
       expect(checkAfterResponse).toHaveBeenCalledTimes(1);
       expect(checkAfterResponse.mock.calls[0]).toMatchObject([
-        created,
+        { id: created.id, domain: created.domain, alias: created.alias },
         URL_,
         { account: { plan } },
       ]);
@@ -182,6 +198,43 @@ describe.skipIf(!testDatabaseUrl)("dashboard link URL safety checks (MySQL)", ()
       expect(checkAfterResponse).not.toHaveBeenCalled();
       const links = await db.select().from(schema.link).where(eq(schema.link.userId, USER_ID));
       expect(links).toHaveLength(0);
+    });
+
+    test("creates on a new free account when the LLM runs out of budget, then blocks it", async () => {
+      const ctx = await workspace("free", 1);
+      // Hangs before the write (the call with a budget), flags phishing after the response.
+      const detect = mock((...[url, , , budget]: Parameters<typeof detectPhishingLink>) =>
+        budget ? new Promise<never>(() => {}) : Promise.resolve({ url, phishing: true }),
+      );
+      const { deps } = safety({ detect, preWriteBudgetMs: { scrape: 1_000, llm: 20 } });
+
+      const created = await createLink(ctx, { url: URL_ }, { ...deps, fetchMetadata: noMetadata });
+
+      const { row, flags, rechecks } = await eventually(async () => {
+        const state = await stored(created.id);
+        return state.row?.blocked && state.rechecks.length > 0 ? state : null;
+      });
+      expect(row?.blockedReason).toBe(LLM_CHECK_REASON);
+      expect(flags).toMatchObject([{ reason: LLM_CHECK_REASON, status: "blocked" }]);
+      expect(rechecks).toMatchObject([{ reason: "llm-failed" }]);
+      expect(detect).toHaveBeenCalledTimes(2);
+    });
+
+    test("a failed after-response LLM call adds no second re-check", async () => {
+      const ctx = await workspace("free", 1);
+      const detect = mock(async () => {
+        throw new Error("provider 503");
+      });
+      const { deps } = safety({ detect });
+
+      const created = await createLink(ctx, { url: URL_ }, { ...deps, fetchMetadata: noMetadata });
+
+      await eventually(async () => (detect.mock.calls.length === 2 ? true : null));
+      // Lets the skipped write (if any) land before reading.
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      const { row, rechecks } = await stored(created.id);
+      expect(row?.blocked).toBeFalsy();
+      expect(rechecks).toMatchObject([{ reason: "llm-failed" }]);
     });
 
     test("refuses before the insert when a fast layer blocks on an established account", async () => {

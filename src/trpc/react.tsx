@@ -1,7 +1,7 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { loggerLink, unstable_httpBatchStreamLink } from "@trpc/client";
+import { httpLink, loggerLink, splitLink, unstable_httpBatchStreamLink } from "@trpc/client";
 import { createTRPCReact } from "@trpc/react-query";
 import { useState } from "react";
 
@@ -33,8 +33,12 @@ export function TRPCReactProvider(props: { children: React.ReactNode }) {
             process.env.NODE_ENV === "development" ||
             (op.direction === "down" && op.result instanceof Error),
         }),
-        unstable_httpBatchStreamLink({
-          url: getUrl(),
+        // A streamed batch sends its headers before the procedures finish, so mutations go
+        // unbatched and their responses carry the Server-Timing header the procedures set.
+        splitLink({
+          condition: (op) => op.type === "mutation",
+          true: httpLink({ url: getUrl() }),
+          false: unstable_httpBatchStreamLink({ url: getUrl() }),
         }),
       ],
     }),

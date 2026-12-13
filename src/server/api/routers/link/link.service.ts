@@ -93,6 +93,7 @@ import {
   recordSafetyFollowUp,
   workspaceSafetyAccount,
 } from "@/server/lib/phishing/follow-up";
+import { runHeuristicChecks } from "@/server/lib/phishing/heuristics";
 import {
   checkCampaignPatternsAfterResponse,
   type LinkDestination,
@@ -467,20 +468,36 @@ type LinkCreationDeps = LinkSafetyDeps & {
  * The URL safety check for a dashboard write, run before it. Returns what to run once the link
  * exists. Lower-risk accounts (see `canDeferLlmCheck`) wait only for the fast layers; the page
  * fetch and LLM check, which take seconds and rarely reject, then run after the response and
- * block or flag the link. Other accounts get the full check before the write.
+ * block or flag the link. Other accounts get the full check before the write, with time budgets
+ * past which it also moves after the response (`recordSafetyFollowUp`).
  */
 async function checkLinkUrl(
   ctx: WorkspaceTRPCContext,
   url: string,
   { checkAfterResponse = checkUrlWithLlmAfterResponse, ...deps }: LinkSafetyDeps = {},
+  serverTiming?: ServerTiming,
 ): Promise<(created: CreatedLink) => void> {
   const account = workspaceSafetyAccount(ctx);
   if (await canDeferLlmCheck(account)) {
-    await assertUrlSafeFast(url, deps);
+    await assertUrlSafeFast(url, deps, serverTiming);
     return (created) => void checkAfterResponse(created, url, { ...deps, account });
   }
-  const safety = await assertUrlSafe(url, { ...deps, account });
+  const safety = await assertUrlSafe(url, { ...deps, account }, serverTiming);
   return (created) => recordSafetyFollowUp(created.id, safety);
+}
+
+/**
+ * The preview metadata fetch, started alongside the safety check since it doesn't depend on it;
+ * the caller drops it if the check throws. Never rejects. Like the safety scrape, it skips a URL
+ * the heuristics will reject.
+ */
+function startMetadataFetch(
+  fetchMetadata: (url: string) => Promise<ScrapedMetadata>,
+  url: string,
+  serverTiming: ServerTiming,
+): Promise<ScrapedMetadata | null> {
+  if (runHeuristicChecks(url).blocked) return Promise.resolve(null);
+  return serverTiming.measure("metadata", () => fetchMetadataFailOpen(fetchMetadata, url));
 }
 
 // Best-effort: a metadata-service outage must not block link creation.
@@ -510,13 +527,15 @@ function linkDestinations(
   return urls.flatMap((u) => (u ? [{ linkId, url: u }] : []));
 }
 
+/** `serverTiming` receives the safety steps, `metadata` and `db` for the Server-Timing header. */
 export const createLink = (
   ctx: WorkspaceTRPCContext,
   input: CreateLinkInput,
   deps: LinkCreationDeps = {},
+  serverTiming = new ServerTiming(),
 ) =>
   trackLinkCreation(ctx.db, "dashboard", ctx.auth.userId, (attempt) =>
-    createLinkSteps(ctx, input, attempt, deps),
+    createLinkSteps(ctx, input, attempt, deps, serverTiming),
   );
 
 const createLinkSteps = async (
@@ -524,6 +543,7 @@ const createLinkSteps = async (
   input: CreateLinkInput,
   attempt: LinkCreationAttempt,
   { fetchMetadata = scrapeMetadata, ...safetyDeps }: LinkCreationDeps,
+  serverTiming: ServerTiming,
 ) => {
   const { plan, currentCount, limit } = await checkWorkspaceLinkLimit(ctx);
   const isPaidPlan = plan !== "free";
@@ -534,10 +554,11 @@ const createLinkSteps = async (
     input.alias && input.alias !== "" ? input.alias : await generateUnreservedAlias(ctx.db, domain);
 
   attempt.step = "safety";
-  const afterCreate = await checkLinkUrl(ctx, input.url, safetyDeps);
+  const metadata = startMetadataFetch(fetchMetadata, input.url, serverTiming);
+  const afterCreate = await checkLinkUrl(ctx, input.url, safetyDeps, serverTiming);
 
   attempt.step = "metadata";
-  const fetchedMetadata = await fetchMetadataFailOpen(fetchMetadata, input.url);
+  const fetchedMetadata = await metadata;
 
   attempt.step = "validation";
   if (input.alias) {
@@ -665,48 +686,50 @@ const createLinkSteps = async (
   const createdAt = new Date(Math.floor(Date.now() / 1000) * 1000);
 
   // One transaction, so a failed tag or rule write doesn't leave a half-made link.
-  const result = await ctx.db.transaction(async (tx) => {
-    const [inserted] = await tx.insert(link).values({
-      ...linkData,
-      name,
-      alias,
-      userId: ownership.userId,
-      teamId: ownership.teamId,
-      createdByUserId: ctx.auth.userId, // Track the actual user who created the link
-      createdAt,
-      passwordHash: input.password,
-      domain,
-      note: input.note,
-      metadata: {
-        ...input.metadata,
-      },
-      cloaking: input.cloaking ?? false,
-      verifiedClicksEnabled: input.verifiedClicksEnabled ?? false,
-      ...restrictedLinkValues(ctx.restrictedAt),
-    });
-    const insertedId = Number(inserted.insertId);
+  const result = await serverTiming.measure("db", () =>
+    ctx.db.transaction(async (tx) => {
+      const [inserted] = await tx.insert(link).values({
+        ...linkData,
+        name,
+        alias,
+        userId: ownership.userId,
+        teamId: ownership.teamId,
+        createdByUserId: ctx.auth.userId, // Track the actual user who created the link
+        createdAt,
+        passwordHash: input.password,
+        domain,
+        note: input.note,
+        metadata: {
+          ...input.metadata,
+        },
+        cloaking: input.cloaking ?? false,
+        verifiedClicksEnabled: input.verifiedClicksEnabled ?? false,
+        ...restrictedLinkValues(ctx.restrictedAt),
+      });
+      const insertedId = Number(inserted.insertId);
 
-    if (tagNames.length > 0) {
-      await associateTagsWithLink({ ...ctx, db: tx }, insertedId, tagNames);
-    }
+      if (tagNames.length > 0) {
+        await associateTagsWithLink({ ...ctx, db: tx }, insertedId, tagNames);
+      }
 
-    if (geoRulesInput && geoRulesInput.length > 0) {
-      await tx.insert(geoRule).values(
-        geoRulesInput.map((rule, index) => ({
-          linkId: insertedId,
-          type: rule.type,
-          condition: rule.condition,
-          values: rule.values,
-          action: rule.action,
-          destination: rule.action === "redirect" ? rule.destination : null,
-          blockMessage: rule.action === "block" ? rule.blockMessage : null,
-          priority: index,
-        })),
-      );
-    }
+      if (geoRulesInput && geoRulesInput.length > 0) {
+        await tx.insert(geoRule).values(
+          geoRulesInput.map((rule, index) => ({
+            linkId: insertedId,
+            type: rule.type,
+            condition: rule.condition,
+            values: rule.values,
+            action: rule.action,
+            destination: rule.action === "redirect" ? rule.destination : null,
+            blockMessage: rule.action === "block" ? rule.blockMessage : null,
+            priority: index,
+          })),
+        );
+      }
 
-    return inserted;
-  });
+      return inserted;
+    }),
+  );
   const linkId = Number(result.insertId);
   afterCreate({ id: linkId, domain, alias });
 
@@ -1390,13 +1413,15 @@ export const retrieveOriginalUrl = async (
   return found ? toPublicLink(found) : null;
 };
 
+/** `serverTiming` as in `createLink`. */
 export const shortenLinkWithAutoAlias = (
   ctx: WorkspaceTRPCContext,
   input: QuickLinkShorteningInput,
   deps: LinkCreationDeps = {},
+  serverTiming = new ServerTiming(),
 ) =>
   trackLinkCreation(ctx.db, "dashboard", ctx.auth.userId, (attempt) =>
-    shortenLinkSteps(ctx, input, attempt, deps),
+    shortenLinkSteps(ctx, input, attempt, deps, serverTiming),
   );
 
 /**
@@ -1445,6 +1470,7 @@ const shortenLinkSteps = async (
   input: QuickLinkShorteningInput,
   attempt: LinkCreationAttempt,
   { fetchMetadata = scrapeMetadata, ...safetyDeps }: LinkCreationDeps,
+  serverTiming: ServerTiming,
 ) => {
   const { plan, currentCount, limit } = await checkWorkspaceLinkLimit(ctx);
 
@@ -1455,10 +1481,11 @@ const shortenLinkSteps = async (
   const alias = await generateUnreservedAlias(ctx.db, domain);
 
   attempt.step = "safety";
-  const afterCreate = await checkLinkUrl(ctx, input.url, safetyDeps);
+  const metadata = startMetadataFetch(fetchMetadata, input.url, serverTiming);
+  const afterCreate = await checkLinkUrl(ctx, input.url, safetyDeps, serverTiming);
 
   attempt.step = "metadata";
-  const fetchedMetadata = await fetchMetadataFailOpen(fetchMetadata, input.url);
+  const fetchedMetadata = await metadata;
   const name = fetchedMetadata?.title ?? "Untitled Link";
   const tagNames = input.tags ?? [];
   const ownership = workspaceOwnership(ctx.workspace);
@@ -1467,30 +1494,32 @@ const shortenLinkSteps = async (
   const createdAt = new Date(Math.floor(Date.now() / 1000) * 1000);
 
   attempt.step = "db";
-  const result = await ctx.db.transaction(async (tx) => {
-    const [inserted] = await tx.insert(link).values({
-      url: input.url,
-      alias,
-      domain,
-      userId: ownership.userId,
-      teamId: ownership.teamId,
-      createdByUserId: ctx.auth.userId, // Track the actual user who created the link
-      createdAt,
-      name,
-      metadata: {
-        title: fetchedMetadata?.title,
-        description: fetchedMetadata?.description,
-        image: fetchedMetadata?.image,
-      },
-      ...restrictedLinkValues(ctx.restrictedAt),
-    });
+  const result = await serverTiming.measure("db", () =>
+    ctx.db.transaction(async (tx) => {
+      const [inserted] = await tx.insert(link).values({
+        url: input.url,
+        alias,
+        domain,
+        userId: ownership.userId,
+        teamId: ownership.teamId,
+        createdByUserId: ctx.auth.userId, // Track the actual user who created the link
+        createdAt,
+        name,
+        metadata: {
+          title: fetchedMetadata?.title,
+          description: fetchedMetadata?.description,
+          image: fetchedMetadata?.image,
+        },
+        ...restrictedLinkValues(ctx.restrictedAt),
+      });
 
-    if (tagNames.length > 0) {
-      await associateTagsWithLink({ ...ctx, db: tx }, Number(inserted.insertId), tagNames);
-    }
+      if (tagNames.length > 0) {
+        await associateTagsWithLink({ ...ctx, db: tx }, Number(inserted.insertId), tagNames);
+      }
 
-    return inserted;
-  });
+      return inserted;
+    }),
+  );
 
   await incrementWorkspaceLinkCount(ctx, currentCount, limit);
   afterCreate({ id: Number(result.insertId), domain, alias });

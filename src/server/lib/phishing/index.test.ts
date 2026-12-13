@@ -7,6 +7,7 @@ import { ServerTiming } from "@/server/lib/server-timing";
 
 import {
   LOOKALIKE_HOST_REASON,
+  PRE_WRITE_LLM_BUDGET_MS,
   USER_MSG_UNSAFE,
   assertUrlSafe,
   assertUrlSafeFast,
@@ -79,7 +80,10 @@ describe("assertUrlSafe on an unlisted, uncached URL", () => {
     await assertUrlSafe(url, deps);
 
     expect(deps.readVerdict).toHaveBeenCalledWith(url);
-    expect(deps.detect).toHaveBeenCalledWith(url, PAGE.metadata, PAGE.signals);
+    expect(deps.detect).toHaveBeenCalledWith(url, PAGE.metadata, PAGE.signals, {
+      timeoutMs: PRE_WRITE_LLM_BUDGET_MS,
+      maxRetries: 0,
+    });
     expect(deps.rememberVerdict).toHaveBeenCalledWith(url);
   });
 
@@ -474,5 +478,96 @@ describe("lookalike bank and payment hosts", () => {
       account: account({}),
     });
     expect(result).toEqual({ outcome: "allowed", followUp: undefined });
+  });
+});
+
+describe("assertUrlSafe pre-write budgets", () => {
+  const url = "https://example.com/landing";
+  const BUDGET = { scrape: 20, llm: 20 };
+  const never = () => new Promise<never>(() => {});
+  const account: SafetyAccount = { plan: "free", isTeam: false, createdAt: async () => new Date() };
+
+  test("a slow LLM call is deferred to the after-response check, without retries", async () => {
+    const timing = new ServerTiming();
+    const deps = fakeDeps({ detect: mock(never), preWriteBudgetMs: BUDGET });
+
+    const result = await assertUrlSafe(url, { ...deps, account }, timing);
+
+    expect(result.outcome).toBe("deferred-llm");
+    expect(result.followUp).toEqual({ kind: "recheck", reason: "llm-failed" });
+    expect(result.afterResponse).toMatchObject({ url, options: { account } });
+    expect(deps.detect).toHaveBeenCalledWith(url, PAGE.metadata, PAGE.signals, {
+      timeoutMs: BUDGET.llm,
+      maxRetries: 0,
+    });
+    expect(deps.rememberVerdict).not.toHaveBeenCalled();
+    expect(timing.header()).toContain('desc="deferred-llm"');
+    expect(timing.header()).toMatch(/llm;dur=\d+/);
+  });
+
+  test("an LLM call that throws is not retried before the write", async () => {
+    const deps = fakeDeps({
+      detect: mock(async () => {
+        throw new Error("provider 503");
+      }),
+    });
+
+    const result = await assertUrlSafe(url, { ...deps, account });
+
+    expect(result.outcome).toBe("deferred-llm");
+    expect(deps.detect).toHaveBeenCalledTimes(1);
+  });
+
+  test("a slow scrape is deferred with the scrape budget as its fetch timeout", async () => {
+    const deps = fakeDeps({ scrape: mock(never), preWriteBudgetMs: BUDGET });
+
+    const result = await assertUrlSafe(url, { ...deps, account });
+
+    expect(result.outcome).toBe("deferred-scrape");
+    expect(result.followUp).toEqual({ kind: "recheck", reason: "scrape-failed" });
+    expect(result.afterResponse).toMatchObject({ url, options: { account } });
+    expect(deps.scrape).toHaveBeenCalledWith(url, BUDGET.scrape);
+    expect(deps.detect).not.toHaveBeenCalled();
+  });
+
+  test("the deferred check runs with the full fetch and LLM limits", async () => {
+    const deps = fakeDeps({ detect: mock(never), preWriteBudgetMs: BUDGET });
+    const { afterResponse } = await assertUrlSafe(url, { ...deps, account });
+    deps.detect.mockImplementation(async (u: string) => ({ url: u, phishing: true }));
+
+    const action = await checkUrlWithLlm(afterResponse!.url, afterResponse!.options);
+
+    expect(action).toMatchObject({ kind: "block", reason: "phishing-check:llm" });
+    expect(deps.scrape).toHaveBeenLastCalledWith(url);
+    expect(deps.detect).toHaveBeenLastCalledWith(url, PAGE.metadata, PAGE.signals);
+  });
+
+  test("a credential form scraped within budget is still rejected before the LLM", async () => {
+    const formUrl = "https://spectrum-mail.framer.app/";
+    const form = parseScrapedPage(
+      `<h1>Sign in</h1><input type="email"><input type="password">`,
+      formUrl,
+      200,
+      new Headers(),
+    );
+    const deps = fakeDeps({
+      scrape: mock(async () => form),
+      detect: mock(never),
+      preWriteBudgetMs: BUDGET,
+    });
+
+    const error = await rejection(assertUrlSafe(formUrl, { ...deps, account }));
+
+    expect(error).toMatchObject({ outcome: "blocked-credential-form" });
+    expect(deps.detect).not.toHaveBeenCalled();
+  });
+
+  test("leaves no after-response check without an account", async () => {
+    const deps = fakeDeps({ detect: mock(never), preWriteBudgetMs: BUDGET });
+
+    const result = await assertUrlSafe(url, deps);
+
+    expect(result.outcome).toBe("deferred-llm");
+    expect(result.afterResponse).toBeUndefined();
   });
 });

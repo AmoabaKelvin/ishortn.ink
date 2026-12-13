@@ -125,10 +125,18 @@ const phishingDetectionSchema = z.object({
 
 const PHISHING_CHECK_TIMEOUT_MS = 10_000;
 
+/**
+ * `timeoutMs` and `maxRetries` default to 10 s and the SDK's retries; the check before a link
+ * write passes a shorter budget and no retries, and falls back to the after-response check.
+ */
 export async function detectPhishingLink(
   url: string,
   metadata: ScrapedMetadata,
   signals?: PageSignals,
+  {
+    timeoutMs = PHISHING_CHECK_TIMEOUT_MS,
+    maxRetries,
+  }: { timeoutMs?: number; maxRetries?: number } = {},
 ): Promise<{ url: string; phishing: boolean }> {
   const features = extractUrlFeatures(url);
 
@@ -192,7 +200,8 @@ export async function detectPhishingLink(
     Without a strong indicator, return FALSE unless you are highly confident the URL is malicious.
     `,
     // Callers fail open on errors; the timeout keeps a slow provider from stalling link creation.
-    abortSignal: AbortSignal.timeout(PHISHING_CHECK_TIMEOUT_MS),
+    abortSignal: AbortSignal.timeout(timeoutMs),
+    maxRetries,
   });
 
   return result.output.response;
