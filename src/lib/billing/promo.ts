@@ -44,24 +44,6 @@ export function getActivePromo(now = new Date(), promo: Promo = ACTIVE_PROMO): P
   return t >= Date.parse(promo.startsAt) && t <= Date.parse(promo.endsAt) ? promo : null;
 }
 
-/**
- * Product Hunt launch-day strip, 00:00-23:59 Pacific once scheduled; off (a past window) until
- * then. Inclusive ISO-8601 instants (UTC).
- */
-export const LAUNCH_STRIP = {
-  startsAt: "2026-12-01T00:00:00Z",
-  endsAt: "2026-12-01T00:00:01Z",
-} as const;
-
-/** Whether the marketing-site launch strip shows at `now`. */
-export function isLaunchStripActive(
-  now = new Date(),
-  range: { startsAt: string; endsAt: string } = LAUNCH_STRIP,
-): boolean {
-  const t = now.getTime();
-  return t >= Date.parse(range.startsAt) && t <= Date.parse(range.endsAt);
-}
-
 /** List price with the promo's discount, rounded to cents. */
 export function promoPrice(listPrice: number, promo: Promo): number {
   return Math.round(listPrice * (100 - promo.percentOff)) / 100;
