@@ -4,7 +4,7 @@ import { Link } from "next-view-transitions";
 import { JsonLd } from "@/components/seo/json-ld";
 import { FREE_QR_CODE_LIMIT } from "@/lib/billing/entitlements";
 import { PLAN_CAPS } from "@/lib/billing/plans";
-import { Paths } from "@/lib/constants/app";
+import { Paths, REPO_PATH, REPO_URL } from "@/lib/constants/app";
 import { PLAN_PRICES_USD } from "@/lib/constants/plan-pricing";
 import {
   createBreadcrumbSchema,
@@ -36,10 +36,12 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 const PAGE_URL = "https://ishortn.ink/open-source-url-shortener";
-const REPO_URL = "https://github.com/AmoabaKelvin/ishortn.ink";
 const SELF_HOSTING_HREF = "/docs/self-hosting";
 // Licences, stars and hosted plans of the other projects, from their repos and sites.
-const CHECKED_ON = "2026-11-26";
+// iShortn's own star and commit counts come from the GitHub API on the same day.
+const CHECKED_ON = "2026-12-13";
+const OWN_STARS = 155;
+const OWN_COMMITS = 1320;
 
 const title = "Open-Source URL Shortener: Self-Host or Use It Free";
 const description =
@@ -200,7 +202,7 @@ const features = [
 const faqs = [
   {
     q: "Is iShortn really open source?",
-    a: "Yes. The code is on GitHub under the MIT licence, and the hosted service at ishortn.ink deploys the same code.",
+    a: `Yes. The code is at ${REPO_PATH} under the MIT licence, and the hosted service at ishortn.ink deploys the same code. The repository has been public since July 2023.`,
   },
   {
     q: "Is there a free open-source URL shortener I don't have to host?",
@@ -235,6 +237,23 @@ export default function OpenSourceUrlShortenerPage() {
           sameAs: [REPO_URL],
         }}
       />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "SoftwareSourceCode",
+          name: "iShortn",
+          codeRepository: REPO_URL,
+          license: "https://opensource.org/licenses/MIT",
+          programmingLanguage: "TypeScript",
+          runtimePlatform: "Cloudflare Workers",
+          dateCreated: "2023-07-29",
+          targetProduct: {
+            "@type": "SoftwareApplication",
+            name: "iShortn",
+            url: "https://ishortn.ink",
+          },
+        }}
+      />
       <JsonLd data={createFaqSchema(faqs.map((f) => ({ question: f.q, answer: f.a })))} />
       <Header />
 
@@ -261,6 +280,18 @@ export default function OpenSourceUrlShortenerPage() {
               Use it free
             </ButtonLink>
           </div>
+          <p className="mt-5 text-pretty text-sm text-neutral-500">
+            Source:{" "}
+            <a
+              href={REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="break-words underline decoration-neutral-300 underline-offset-4 hover:text-neutral-900 hover:decoration-neutral-900"
+            >
+              {REPO_PATH}
+            </a>{" "}
+            &middot; MIT licence &middot; public since July 2023
+          </p>
         </div>
       </Section>
 
@@ -363,7 +394,9 @@ export default function OpenSourceUrlShortenerPage() {
         </div>
         <p className={cn(bodyClass, "mt-6 max-w-[70ch] sm:text-sm")}>
           About 25,000 GitHub stars for Dub, 12,000 for YOURLS, 11,000 for Kutt, 7,000 for Sink and
-          5,000 for Shlink. iShortn is newer and smaller.
+          5,000 for Shlink. iShortn is newer and smaller: about {formatCount(OWN_STARS)} stars and{" "}
+          {formatCount(OWN_COMMITS)} commits since its first public commit in July 2023 ({REPO_PATH}
+          ).
         </p>
       </Section>
 
