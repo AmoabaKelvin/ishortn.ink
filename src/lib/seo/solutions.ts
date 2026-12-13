@@ -670,6 +670,10 @@ export const solutions = {
     related: [
       { href: "/blog/qr-code-for-flyers", label: "Put a QR code on a flyer" },
       { href: "/google-drive-link-shortener", label: "Free Google Drive link shortener" },
+      {
+        href: "/blog/how-to-shorten-a-zoom-link",
+        label: "Shorten a Zoom link for weekly meetings",
+      },
       { href: "/blog/how-to-track-qr-code-scans", label: "How to track QR code scans" },
       { href: "/blog/qr-code-stopped-working", label: "Why QR codes stop working" },
       { href: "/docs/bio-pages", label: "Bio pages in the docs" },
