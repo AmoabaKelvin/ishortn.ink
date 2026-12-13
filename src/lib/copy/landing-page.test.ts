@@ -43,6 +43,10 @@ describe("homepage FAQ", () => {
     expect(answer).not.toContain("Pro and Ultra keep it without a time limit");
   });
 
+  it("gives the repository address as text in the open source answer", () => {
+    expect(answerTo("Is iShortn open source?")).toContain("github.com/AmoabaKelvin/ishortn.ink");
+  });
+
   it("makes no overstated safety claims", () => {
     expect(faqText).not.toContain("AI-based");
     expect(faqText).not.toContain("restrict access by geographic region");
