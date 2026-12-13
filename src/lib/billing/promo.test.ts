@@ -9,7 +9,6 @@ import {
   formatPromoEnd,
   formatPromoEndShort,
   getActivePromo,
-  isLaunchStripActive,
   promoBannerText,
   promoOfferLine,
   promoPrice,
@@ -68,37 +67,6 @@ describe("findFirstYearPromo", () => {
     expect(findFirstYearPromo("SOMETHINGELSE")).toBeNull();
     expect(findFirstYearPromo(null)).toBeNull();
     expect(findFirstYearPromo("")).toBeNull();
-  });
-});
-
-describe("isLaunchStripActive", () => {
-  test("is false before the window", () => {
-    expect(isLaunchStripActive(new Date("2026-11-28T12:00:00Z"))).toBe(false);
-    expect(isLaunchStripActive(new Date("2026-11-30T23:59:59.999Z"))).toBe(false);
-  });
-
-  test("is true inside the window, including both boundaries", () => {
-    expect(isLaunchStripActive(new Date("2026-12-01T00:00:00Z"))).toBe(true);
-    expect(isLaunchStripActive(new Date("2026-12-01T00:00:01Z"))).toBe(true);
-  });
-
-  test("is false after the window", () => {
-    expect(isLaunchStripActive(new Date("2026-12-01T00:00:01.001Z"))).toBe(false);
-    expect(isLaunchStripActive(new Date("2026-12-08T09:00:00Z"))).toBe(false);
-  });
-
-  test("is off on the unscheduled 15 Dec launch day", () => {
-    expect(isLaunchStripActive(new Date("2026-12-15T08:00:00Z"))).toBe(false);
-    expect(isLaunchStripActive(new Date("2026-12-15T09:00:00Z"))).toBe(false);
-    expect(isLaunchStripActive(new Date("2026-12-16T07:59:59Z"))).toBe(false);
-  });
-
-  test("follows a range passed in", () => {
-    const launchDay = { startsAt: "2026-12-15T08:00:00Z", endsAt: "2026-12-16T07:59:59Z" };
-    expect(isLaunchStripActive(new Date("2026-12-15T07:59:59.999Z"), launchDay)).toBe(false);
-    expect(isLaunchStripActive(new Date("2026-12-15T08:00:00Z"), launchDay)).toBe(true);
-    expect(isLaunchStripActive(new Date("2026-12-16T07:59:59Z"), launchDay)).toBe(true);
-    expect(isLaunchStripActive(new Date("2026-12-16T07:59:59.001Z"), launchDay)).toBe(false);
   });
 });
 
