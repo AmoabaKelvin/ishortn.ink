@@ -678,6 +678,10 @@ export const solutions = {
         href: "/blog/how-to-shorten-a-google-form-link",
         label: "Shorten a Google Form link for sign-ups",
       },
+      {
+        href: "/blog/whatsapp-group-qr-code",
+        label: "A WhatsApp group QR code that survives a link reset",
+      },
       { href: "/blog/how-to-track-qr-code-scans", label: "How to track QR code scans" },
       { href: "/blog/qr-code-stopped-working", label: "Why QR codes stop working" },
       { href: "/docs/bio-pages", label: "Bio pages in the docs" },
@@ -987,6 +991,10 @@ export const solutions = {
       {
         href: "/blog/how-to-shorten-a-google-form-link",
         label: "Shorten a Google Form link for registrations",
+      },
+      {
+        href: "/blog/whatsapp-group-qr-code",
+        label: "QR code for an event's WhatsApp group",
       },
       { href: "/blog/how-to-track-qr-code-scans", label: "How to track QR code scans" },
       { href: "/blog/qr-code-stopped-working", label: "Why QR codes stop working" },
