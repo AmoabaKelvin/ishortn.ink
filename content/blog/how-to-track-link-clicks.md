@@ -103,6 +103,8 @@ Distribute the short link across your chosen channels: social media posts, email
 
 As clicks start coming in, check your analytics dashboard regularly. Most shorteners update in near real-time, so you can see results within minutes of sharing a link.
 
+Email links also collect clicks from mail security scanners; see [bot clicks on email links](/blog/email-link-bot-clicks).
+
 ### 6. Iterate Based on Data
 
 Use the data you collect to refine your approach. If a particular channel is underperforming, try different messaging or timing. If a specific geographic region shows unexpected interest, consider tailoring content for that audience.

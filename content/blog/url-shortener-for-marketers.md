@@ -38,6 +38,8 @@ Campaign pages move and offers end. If the link is already in an email or on a p
 
 Thirty days of click data is enough to check last week's post. It isn't enough for quarterly or year-on-year reports.
 
+Email links also collect clicks from mail security scanners; see [bot clicks on email links](/blog/email-link-bot-clicks).
+
 ## How the main options compare for marketing
 
 | | Own domain from | UTM help | Click history | Editing links | Shared access |
