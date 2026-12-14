@@ -144,7 +144,7 @@ describe.skipIf(!testDatabaseUrl)("/api/extension (MySQL)", () => {
     );
   });
 
-  test("records nothing in PostHog for a refused create from an internal account", async () => {
+  test("marks a refused create from an internal account as internal in PostHog", async () => {
     await reset({ email: "qa@euploading.com", monthlyLinkCount: 30 });
     captureSpy.mockRestore();
     const { NEXT_PUBLIC_POSTHOG_KEY, NEXT_PUBLIC_POSTHOG_HOST } = env;
@@ -152,13 +152,20 @@ describe.skipIf(!testDatabaseUrl)("/api/extension (MySQL)", () => {
       NEXT_PUBLIC_POSTHOG_KEY: "phc_test",
       NEXT_PUBLIC_POSTHOG_HOST: "https://posthog.invalid",
     });
-    const fetchSpy = spyOn(globalThis, "fetch");
+    const realFetch = globalThis.fetch;
+    const isPostHog = (input: Parameters<typeof fetch>[0]) =>
+      String(input instanceof Request ? input.url : input).includes("posthog.invalid");
+    const fetchSpy = spyOn(globalThis, "fetch").mockImplementation((input, init) =>
+      isPostHog(input) ? Promise.resolve(new Response(null)) : realFetch(input, init),
+    );
     try {
       expect((await shorten()).status).toBe(403);
-      const posthogCalls = fetchSpy.mock.calls.filter(([input]) =>
-        String(input instanceof Request ? input.url : input).includes("posthog.invalid"),
-      );
-      expect(posthogCalls).toEqual([]);
+      const posthogCalls = fetchSpy.mock.calls.filter(([input]) => isPostHog(input));
+      expect(posthogCalls).toHaveLength(1);
+      expect(JSON.parse(String(posthogCalls[0]?.[1]?.body)).properties).toMatchObject({
+        internal: true,
+        $set: { internal: true },
+      });
     } finally {
       fetchSpy.mockRestore();
       Object.assign(env, { NEXT_PUBLIC_POSTHOG_KEY, NEXT_PUBLIC_POSTHOG_HOST });

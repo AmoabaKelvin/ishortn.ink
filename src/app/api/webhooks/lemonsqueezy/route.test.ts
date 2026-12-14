@@ -167,9 +167,14 @@ describe("POST /api/webhooks/lemonsqueezy order_created", () => {
     ]);
   });
 
-  test("an order from an internal account is acknowledged without an event", async () => {
+  test("an order from an internal account is sent marked as internal", async () => {
     expect((await deliver(orderEvent({ user_email: "qa@mail.ishortn.ink" }))).status).toBe(200);
-    expect(captures()).toEqual([]);
+    expect(captures()).toEqual([
+      expect.objectContaining({
+        event: "order_completed",
+        properties: expect.objectContaining({ internal: true, $set: { internal: true } }),
+      }),
+    ]);
   });
 
   test("an unpaid order is acknowledged without an event", async () => {

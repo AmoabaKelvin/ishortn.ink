@@ -4,6 +4,7 @@ import { Webhook } from "svix";
 
 import WelcomeEmail from "@/emails/welcome";
 import { env } from "@/env.mjs";
+import { isInternalEmail } from "@/lib/analytics/internal-accounts";
 import { logger } from "@/lib/logger";
 import { db } from "@/server/db";
 import { user } from "@/server/db/schema";
@@ -91,7 +92,13 @@ export async function POST(req: Request) {
   await db
     .insert(user)
     // New accounts have nothing above their plan to check (see ensurePlanChecked).
-    .values({ id, ...values, planCheckedAt: new Date() })
+    // isInternal only on insert, so a later profile change never clears a flag set by hand.
+    .values({
+      id,
+      ...values,
+      isInternal: isInternalEmail(values.email),
+      planCheckedAt: new Date(),
+    })
     .onDuplicateKeyUpdate({ set: values });
 
   // Only on sign-up: user.updated fires on every profile change, including email changes.

@@ -83,6 +83,9 @@ import type {
 
 const log = logger.child({ component: "admin.service" });
 
+// Signup, paid and conversion counts leave out team, QA and smoke-test accounts.
+const externalUser = eq(user.isInternal, false);
+
 export async function getStats(ctx: ProtectedTRPCContext) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -104,7 +107,8 @@ export async function getStats(ctx: ProtectedTRPCContext) {
           banned: sql<number>`SUM(${user.banned} = true)`,
           today: sql<number>`SUM(${user.createdAt} >= ${today})`,
         })
-        .from(user),
+        .from(user)
+        .where(externalUser),
       ctx.db.select({ count: count() }).from(flaggedLink).where(eq(flaggedLink.status, "pending")),
       ctx.db.select({ count: count() }).from(blockedDomain),
     ]);
@@ -142,7 +146,7 @@ export async function getDailyStats(ctx: ProtectedTRPCContext) {
         count: count(),
       })
       .from(user)
-      .where(sql`${user.createdAt} >= ${fourteenDaysAgo}`)
+      .where(and(sql`${user.createdAt} >= ${fourteenDaysAgo}`, externalUser))
       .groupBy(sql`DATE(${user.createdAt})`)
       .orderBy(sql`DATE(${user.createdAt})`),
   ]);
@@ -931,7 +935,7 @@ export async function getAnalytics(ctx: ProtectedTRPCContext, input: GetAnalytic
       ctx.db
         .select({ total: count() })
         .from(user)
-        .where(between(user.createdAt, from, to)),
+        .where(and(between(user.createdAt, from, to), externalUser)),
       countClicks(ctx, from, to),
       ctx.db
         .select({ total: count() })
@@ -940,7 +944,7 @@ export async function getAnalytics(ctx: ProtectedTRPCContext, input: GetAnalytic
       ctx.db
         .select({ total: count() })
         .from(user)
-        .where(between(user.createdAt, prevFrom, prevTo)),
+        .where(and(between(user.createdAt, prevFrom, prevTo), externalUser)),
       countClicks(ctx, prevFrom, prevTo),
     ]);
 
@@ -988,7 +992,7 @@ export async function getActivityChart(ctx: ProtectedTRPCContext, input: GetActi
     ctx.db
       .select({ date: userDateExpr, count: count() })
       .from(user)
-      .where(between(user.createdAt, from, to))
+      .where(and(between(user.createdAt, from, to), externalUser))
       .groupBy(userDateExpr)
       .orderBy(userDateExpr),
     ctx.db
@@ -1130,7 +1134,7 @@ export async function getPeakPeriods(ctx: ProtectedTRPCContext, input: GetPeakPe
         count: count(),
       })
       .from(user)
-      .where(between(user.createdAt, from, to))
+      .where(and(between(user.createdAt, from, to), externalUser))
       .groupBy(sql`DATE(${user.createdAt})`)
       .orderBy(sql`COUNT(*) DESC`)
       .limit(1),
@@ -1160,7 +1164,7 @@ export async function getPeakPeriods(ctx: ProtectedTRPCContext, input: GetPeakPe
         count: count(),
       })
       .from(user)
-      .where(between(user.createdAt, from, to))
+      .where(and(between(user.createdAt, from, to), externalUser))
       .groupBy(sql`DATE_FORMAT(${user.createdAt}, '%Y-%m')`)
       .orderBy(sql`COUNT(*) DESC`)
       .limit(1),
@@ -1203,7 +1207,7 @@ export async function getMonthlyBreakdown(
         count: count(),
       })
       .from(user)
-      .where(between(user.createdAt, from, to))
+      .where(and(between(user.createdAt, from, to), externalUser))
       .groupBy(sql`DATE_FORMAT(${user.createdAt}, '%Y-%m')`)
       .orderBy(sql`DATE_FORMAT(${user.createdAt}, '%Y-%m')`),
     ctx.db
@@ -1268,7 +1272,8 @@ export async function getSystemHealth(ctx: ProtectedTRPCContext) {
         total: count(),
         banned: sql<number>`SUM(${user.banned} = true)`,
       })
-      .from(user),
+      .from(user)
+      .where(externalUser),
     ctx.db.select({ count: count() }).from(flaggedLink).where(eq(flaggedLink.status, "pending")),
     ctx.db.select({ count: count() }).from(feedback).where(eq(feedback.status, "open")),
     ctx.db.select({ count: count() }).from(blockedDomain),
@@ -1341,40 +1346,53 @@ export async function getUserBaseSummary(
     newPaidInRange,
     newPaidPrev,
   ] = await Promise.all([
-    ctx.db.select({ total: count() }).from(user),
+    ctx.db.select({ total: count() }).from(user).where(externalUser),
     ctx.db
       .select({ total: count() })
       .from(user)
-      .where(between(user.createdAt, from, to)),
+      .where(and(between(user.createdAt, from, to), externalUser)),
     ctx.db
       .select({ total: count() })
       .from(user)
-      .where(between(user.createdAt, prevFrom, prevTo)),
+      .where(and(between(user.createdAt, prevFrom, prevTo), externalUser)),
     ctx.db
       .select({ plan: subscription.plan, total: count() })
       .from(subscription)
-      .where(inArray(subscription.plan, PAID_PLANS))
+      .innerJoin(user, eq(subscription.userId, user.id))
+      .where(and(inArray(subscription.plan, PAID_PLANS), externalUser))
       .groupBy(subscription.plan),
     // Best-effort "paid at prevTo": rows that existed by prevTo and are still paid today.
     ctx.db
       .select({ total: count() })
       .from(subscription)
+      .innerJoin(user, eq(subscription.userId, user.id))
       .where(
-        and(inArray(subscription.plan, PAID_PLANS), sql`${subscription.createdAt} <= ${prevTo}`),
+        and(
+          inArray(subscription.plan, PAID_PLANS),
+          sql`${subscription.createdAt} <= ${prevTo}`,
+          externalUser,
+        ),
       ),
     ctx.db
       .select({ total: count() })
       .from(subscription)
+      .innerJoin(user, eq(subscription.userId, user.id))
       .where(
-        and(inArray(subscription.plan, PAID_PLANS), between(subscription.createdAt, from, to)),
+        and(
+          inArray(subscription.plan, PAID_PLANS),
+          between(subscription.createdAt, from, to),
+          externalUser,
+        ),
       ),
     ctx.db
       .select({ total: count() })
       .from(subscription)
+      .innerJoin(user, eq(subscription.userId, user.id))
       .where(
         and(
           inArray(subscription.plan, PAID_PLANS),
           between(subscription.createdAt, prevFrom, prevTo),
+          externalUser,
         ),
       ),
   ]);
@@ -1441,7 +1459,14 @@ export async function getSubscriptionTimeline(
       total: count(),
     })
     .from(subscription)
-    .where(and(inArray(subscription.plan, PAID_PLANS), between(subscription.createdAt, from, to)))
+    .innerJoin(user, eq(subscription.userId, user.id))
+    .where(
+      and(
+        inArray(subscription.plan, PAID_PLANS),
+        between(subscription.createdAt, from, to),
+        externalUser,
+      ),
+    )
     .groupBy(dateExpr, subscription.plan)
     .orderBy(dateExpr);
 
@@ -1518,7 +1543,7 @@ export async function getSignupAttribution(ctx: ProtectedTRPCContext, now: Date 
       .select({ date: dayExpr, signups: count(), paid: count(subscription.id) })
       .from(user)
       .leftJoin(subscription, eq(subscription.userId, user.id))
-      .where(gte(user.createdAt, since))
+      .where(and(gte(user.createdAt, since), externalUser))
       .groupBy(dayExpr),
     ctx.db
       .select({
@@ -1535,7 +1560,7 @@ export async function getSignupAttribution(ctx: ProtectedTRPCContext, now: Date 
       .from(user)
       .leftJoin(userAttribution, eq(userAttribution.userId, user.id))
       .leftJoin(subscription, eq(subscription.userId, user.id))
-      .where(gte(user.createdAt, since))
+      .where(and(gte(user.createdAt, since), externalUser))
       .groupBy(
         attributed,
         userAttribution.utmSource,
