@@ -18,7 +18,7 @@ We make iShortn, a link shortener with click analytics, so we've added it as a t
 - **For a quick link with no sign-up, use TinyURL.** It shortens from its homepage without an account, and a free account gives you 30 links a month.
 - **Neither free plan shows click stats.** Bitly's plan table lists no data history on Free, and TinyURL marks tracked clicks and the analytics dashboard as not included on Free.
 - **Bitly Free is the tighter plan.** It allows 5 links a month, QR codes count toward them, and Bitly labels the plan "With Ads": visitors see a preview page with an ad before the link opens.
-- **TinyURL is cheaper once you pay.** TinyURL Pro is $9 a month billed yearly, with unlimited tracked clicks and 3 branded domains. Bitly's cheapest plan with a custom domain is Growth, at $29 a month billed yearly.
+- **TinyURL is cheaper once you pay.** TinyURL Pro is $9 a month billed yearly, with unlimited tracked clicks and 3 branded domains. Bitly's branded links start on Growth, at $29 a month billed yearly.
 - **Pick Bitly for large teams.** Multiple users, group permissions and SSO are on Bitly Enterprise.
 - **If you want free click stats,** iShortn Free gives you 30 links a month with the country, city, device and referrer of each click, and no ad page.
 
@@ -33,7 +33,7 @@ We make iShortn, a link shortener with click analytics, so we've added it as a t
 | QR codes on Free | 2 a month | One generated for each link | 5 dynamic codes, never expire |
 | API on Free | 1,000 requests a month | Yes | No (Pro and up) |
 | Cheapest paid plan | Core, $10/mo billed yearly only | Pro, $9/mo billed yearly | Pro, $8/mo or $80/yr |
-| Custom domain from | Growth, $29/mo billed yearly ($35 monthly) | Pro, $9/mo billed yearly | Pro, $8/mo (3 domains) |
+| Branded links on your domain from | Growth, $29/mo billed yearly ($35 monthly) | Pro, $9/mo billed yearly | Pro, $8/mo (3 domains) |
 | Click history on paid plans | 30 days (Core) to 2 years (Enterprise) | 2 years | 1 year of detailed data on Pro, all of it on Ultra |
 | Multiple users | Enterprise only | Not listed on the pricing page | Team workspaces on Ultra, $15/mo |
 
@@ -53,7 +53,7 @@ For a wider look at free plans, including Short.io and Dub, see [the best free U
 
 | Bitly plan | Price | Links | Click history | Custom domain |
 |---|---|---|---|---|
-| Core | $10/mo, billed yearly only ($120) | 100 a month | 30 days | No |
+| Core | $10/mo, billed yearly only ($120) | 100 a month | 30 days | Complimentary domain listed; no branded links |
 | Growth | $29/mo billed yearly ($348), or $35 monthly | 500 a month | 4 months | 1 |
 | Premium | $199/mo billed yearly ($2,388), or $300 monthly | 3,000 a month | 1 year | 1 |
 | Enterprise | Quote | Custom | 2 years | Multiple |
@@ -64,7 +64,7 @@ For a wider look at free plans, including Short.io and Dub, see [the best free U
 | Bulk 50K | $69/mo billed yearly ($828) | 50,000 a month | 50,000 a month | 3 |
 | Enterprise | From $3,999 a year | Custom | Custom | Custom |
 
-TinyURL's $9 plan does a lot that Bitly charges $29 for: your own domain (3 of them), click tracking with no monthly cap and 2 years of history. Bitly Core costs about the same as TinyURL Pro but has no custom domain and keeps 30 days of click data.
+TinyURL's $9 plan does a lot that Bitly charges $29 for: your own domain (3 of them), click tracking with no monthly cap and 2 years of history. Bitly Core costs about the same as TinyURL Pro but doesn't include branded links on your own domain, and it keeps 30 days of click data.
 
 Bitly's higher plans pay off if you use what's only on Bitly: landing pages, mobile deep linking, city-level and device data on Premium, and SSO and user management on Enterprise.
 
@@ -134,7 +134,7 @@ No. TinyURL's pricing table marks tracked clicks, the analytics dashboard and an
 
 ### Which is cheaper, Bitly or TinyURL?
 
-TinyURL. Its Pro plan is $9 a month billed yearly ($108 a year) with 3 branded domains. Bitly Core is $10 a month, billed yearly only, with no custom domain, and Bitly's first plan with a custom domain is Growth at $29 a month billed yearly or $35 billed monthly. iShortn Pro is $8 a month with 3 custom domains.
+TinyURL. Its Pro plan is $9 a month billed yearly ($108 a year) with 3 branded domains. Bitly Core is $10 a month, billed yearly only, without branded links, and Bitly's branded links start on Growth at $29 a month billed yearly or $35 billed monthly. iShortn Pro is $8 a month with 3 custom domains.
 
 ### Are Bitly and TinyURL links safe?
 
@@ -142,7 +142,7 @@ Both services are legitimate, but anyone can make a short link to a harmful page
 
 ### Can you use a custom domain on Bitly or TinyURL for free?
 
-No. Bitly's custom domains start on Growth, at $29 a month billed yearly. TinyURL's branded domains start on Pro, at $9 a month billed yearly, with 3 included. iShortn's free plan doesn't include one either. Custom domains start on Pro at $8 a month, also with 3 included.
+No. Bitly's branded links start on Growth, at $29 a month billed yearly. TinyURL's branded domains start on Pro, at $9 a month billed yearly, with 3 included. iShortn's free plan doesn't include one either. Custom domains start on Pro at $8 a month, also with 3 included.
 
 ### Do Bitly and TinyURL links expire?
 

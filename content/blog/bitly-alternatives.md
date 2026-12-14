@@ -34,7 +34,7 @@ These are the limits that come up most, all from [Bitly's pricing page](https://
 - **An ad page.** People who open a free Bitly link see a preview page with an ad before they reach your page.
 - **No destination changes on Free.** You can't change where a link or QR code points. Core allows 5 a month, and Bitly counts each redirected link as a new link.
 - **Annual-only entry plan.** Core is $10 a month, billed as $120 a year.
-- **Custom domains cost $29 a month or more.** They start on Growth, which is $29 a month billed annually ($348 a year) or $35 billed monthly.
+- **Branded links on your own domain cost $29 a month or more.** They start on Growth, which is $29 a month billed annually ($348 a year) or $35 billed monthly.
 - **Exporting your links needs Growth.** Bitly lists data export on Growth, Premium and Enterprise only.
 
 Our post on [Bitly's free plan limits](/blog/bitly-free-plan-limits) covers each of these in more detail. For a two-column view, see [iShortn vs Bitly](/compare/bitly).

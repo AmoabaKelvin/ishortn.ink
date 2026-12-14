@@ -1,7 +1,7 @@
 ---
 title: "Rebrandly vs Bitly: Prices, Custom Domains and Link Edits Compared (2026)"
 seoTitle: "Rebrandly vs Bitly: Which Is Better in 2026?"
-description: "Rebrandly Free includes a custom domain; Bitly's first plan with one is $348 a year. Plans, prices, link edits, click history and team seats compared side by side, checked December 2026."
+description: "Rebrandly Free includes a custom domain; Bitly's branded links start at $348 a year. Plans, prices, link edits, click history and team seats compared side by side, checked December 2026."
 date: "2026-12-25"
 author: "Kelvin Amoaba"
 tags: ["rebrandly", "bitly", "comparison", "custom domain", "url shortener"]
@@ -16,7 +16,7 @@ We make iShortn, which competes with both, so read what we say about our own pro
 
 ## The short answer
 
-- **For a custom domain on a budget, Rebrandly wins.** Its free plan includes one custom domain. Bitly's cheapest plan with one is Growth at $29 a month billed yearly ($348 a year).
+- **For a custom domain on a budget, Rebrandly wins.** Its free plan includes one custom domain. Bitly's branded links start on Growth at $29 a month billed yearly ($348 a year).
 - **For editing links after you share them, both are tight.** Rebrandly Free allows no edits and Essentials allows 10 a month. Bitly Free allows none and Core allows 5 a month.
 - **For a small team, Rebrandly is cheaper.** Rebrandly adds teammates from Professional ($32 a month billed yearly). Bitly has one user on every plan below Enterprise.
 - **For large companies that already use Bitly's integrations, SSO and deep links, Bitly** is the safer pick, at Premium or Enterprise prices.
@@ -32,7 +32,7 @@ We make iShortn, which competes with both, so read what we say about our own pro
 | Click data on Free | Detailed stats on 100 clicks a month, 30 days of history | None listed |
 | Link edits on Free | None | None |
 | Cheapest paid plan | Essentials, $11/mo billed yearly, $16 monthly | Core, $10/mo, sold only as $120 a year |
-| Cheapest plan with a custom domain | Free | Growth, $29/mo billed yearly ($348) |
+| Cheapest plan with branded links on your domain | Free | Growth, $29/mo billed yearly ($348) |
 | Link edits on the cheapest paid plan | 10 a month | 5 a month |
 | Click history on the cheapest paid plan | 3 months | 30 days |
 | Teammates | From Professional, $32/mo billed yearly | Enterprise only |
@@ -68,7 +68,7 @@ The same page also carried lower prices for the same plans, for example Essentia
 | Price, billed yearly | $10/mo ($120/yr) | $29/mo ($348/yr) | $199/mo ($2,388/yr) |
 | Links a month | 100 | 500 | 3,000 |
 | QR codes a month | 5 | 10 | 200 |
-| Custom domain | No | 1, complimentary | Yes |
+| Custom domain | Complimentary domain listed, no branded links | 1, complimentary, with branded links | Yes |
 | Destination changes a month | 5 | 20 | 110 |
 | Click and scan history | 30 days | 4 months | 1 year |
 | City and device data | No | No | Yes |
@@ -84,7 +84,7 @@ This is the biggest difference between the two.
 
 On Rebrandly, a custom domain comes with the free plan, and paid plans add more: 2 on Essentials, 3 on Professional and 10 on Growth. Rebrandly also sells domains, so you can buy one during setup.
 
-On Bitly, you need Growth. It includes one complimentary custom domain, and Bitly registers it for you. According to Bitly's help center the complimentary domain can't be transferred to you, so if you leave, links on it stop working when the registration runs out. You can connect a domain you already own instead, which is the safer choice. Bitly lists multiple custom domains only on Enterprise. Our [Bitly custom domain guide](/blog/bitly-custom-domain) has the setup and the fine print.
+On Bitly, branded links start on Growth. It includes one complimentary custom domain, and Bitly registers it for you. Bitly's pricing page also lists a complimentary domain on Core, but its plan comparison doesn't tick branded links for Core. According to Bitly's help center the complimentary domain can't be transferred to you, so if you leave, links on it stop working when the registration runs out. You can connect a domain you already own instead, which is the safer choice. Bitly lists multiple custom domains only on Enterprise. Our [Bitly custom domain guide](/blog/bitly-custom-domain) has the setup and the fine print.
 
 Whichever tool you pick, use a domain you own, usually a subdomain like `go.yourbrand.com`. If you ever switch tools, you can point that domain at the new one and keep your printed links. [Custom short links for your brand](/blog/custom-short-links-for-your-brand) explains the DNS side.
 
@@ -151,11 +151,11 @@ For branded links on a small budget, yes. Rebrandly Free includes a custom domai
 
 ### Is Rebrandly cheaper than Bitly?
 
-At the low end, yes. Rebrandly Essentials was $11 a month billed yearly (some visitors see $8) with 2 custom domains. Bitly's cheapest plan with a custom domain, Growth, is $29 a month billed yearly. Bitly Core is $10 a month but has no custom domain.
+At the low end, yes. Rebrandly Essentials was $11 a month billed yearly (some visitors see $8) with 2 custom domains. Bitly's branded links start on Growth, at $29 a month billed yearly. Bitly Core is $10 a month and lists a complimentary domain, but not branded links.
 
 ### Can I use my own domain on Bitly for free?
 
-No. Custom domains on Bitly start with the Growth plan at $348 a year. Rebrandly and some other shorteners include one on their free plans.
+No. Branded links on Bitly start with the Growth plan at $348 a year. Rebrandly and some other shorteners include one on their free plans.
 
 ### Which has better analytics, Rebrandly or Bitly?
 

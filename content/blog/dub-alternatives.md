@@ -34,7 +34,7 @@ Fewer people used Dub's newer features: conversion and revenue attribution, and 
 | **iShortn** | 30 links/mo, 1,000 tracked clicks/mo, 5 dynamic QR codes, 1 bio page | Pro, $8/mo (3 domains) | Small businesses and creators who want links, QR codes and analytics cheaply |
 | **Short.io** | 1,000 links total, 50,000 tracked clicks/mo, 5 custom domains | Free | People who need a custom domain at no cost |
 | **Rebrandly** | 10 links/mo, 100 tracked clicks/mo, watermarked QR codes, 1 custom domain | Free (1 domain); Essentials, $11/mo billed yearly, has 2 | Brands that need compliance features at higher tiers |
-| **Bitly** | 5 links and 2 QR codes/mo, no analytics history | Growth, $29/mo | Teams that want the best-known name |
+| **Bitly** | 5 links and 2 QR codes/mo, no analytics history | Growth for branded links, $29/mo | Teams that want the best-known name |
 | **Self-hosted Dub** | Free software, you pay for hosting | Yours | Developers who want Dub itself and can run it |
 | **Dub** (for reference) | 25 new links/mo, 1,000 events/mo, 3 custom domains | Free (3 domains); paid from Pro, $30/mo | Developers, partner programs and conversion attribution |
 
@@ -80,7 +80,7 @@ Sources: [Short.io pricing](https://short.io/pricing), [Rebrandly pricing](https
 
 ## 4. Bitly: the familiar name
 
-[Bitly](https://bitly.com/pages/pricing) is the default many teams know. Free covers 5 links and 2 QR codes a month, with unlimited clicks and scans but no analytics history, and you can't change a link's or QR code's destination. Core is $10 a month (billed annually) for 100 links but no custom domain. A custom domain starts on Growth at $29 a month.
+[Bitly](https://bitly.com/pages/pricing) is the default many teams know. Free covers 5 links and 2 QR codes a month, with unlimited clicks and scans but no analytics history, and you can't change a link's or QR code's destination. Core is $10 a month (billed annually) for 100 links. It lists a complimentary domain, but branded links on your own domain start on Growth at $29 a month.
 
 **Watch for:** the free plan isn't a realistic long-term home for anyone who outgrew Dub's free plan, and Growth is more than three times the price of the cheapest custom-domain plan elsewhere. We've written a longer guide to [Bitly alternatives](/blog/bitly-alternatives).
 

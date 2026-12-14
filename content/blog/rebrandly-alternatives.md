@@ -84,7 +84,7 @@ Sources: [Short.io pricing](https://short.io/pricing), [Bitly pricing](https://b
 
 ## 3. Bitly: the best-known name
 
-[Bitly](https://bitly.com/pages/pricing) is the shortener most people have heard of. Its free plan is smaller than Rebrandly's: 5 links and 2 QR codes a month, no click analytics, and no destination edits. Core is $10 a month, billed annually only, for 100 links a month, but a custom domain needs Growth at $29 a month billed annually ($35 billed monthly).
+[Bitly](https://bitly.com/pages/pricing) is the shortener most people have heard of. Its free plan is smaller than Rebrandly's: 5 links and 2 QR codes a month, no click analytics, and no destination edits. Core is $10 a month, billed annually only, for 100 links a month, but branded links on your own domain need Growth at $29 a month billed annually ($35 billed monthly).
 
 **Watch for:** the free plan is labelled "With Ads" on Bitly's pricing page, and Growth costs more than three times iShortn Pro before you get your own domain. We break down the free plan in [Bitly's free plan limits](/blog/bitly-free-plan-limits).
 

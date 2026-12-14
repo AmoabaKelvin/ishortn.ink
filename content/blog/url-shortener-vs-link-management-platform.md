@@ -162,7 +162,7 @@ The free plan has 30 links a month, 1,000 tracked clicks and 7 days of analytics
 
 These pages compare iShortn with one tool at a time, using each company's own pricing page:
 
-- [iShortn vs Bitly](/compare/bitly): Bitly Free allows 5 links a month, and custom domains start at $29 a month billed annually.
+- [iShortn vs Bitly](/compare/bitly): Bitly Free allows 5 links a month, and branded links on your own domain start at $29 a month billed annually.
 - [iShortn vs Dub](/compare/dub): Dub Free allows 25 new links a month with 30 days of analytics, and its link plans start at $30 a month. Our [Dub alternatives](/blog/dub-alternatives) guide covers cheaper options.
 - [iShortn vs Short.io](/compare/short-io): Short.io gives 5 free custom domains and 1,000 links in total, with paid plans from $5 a month.
 - [iShortn vs Rebrandly](/compare/rebrandly): Rebrandly Free allows 10 links a month, with detailed data on 100 clicks.
@@ -181,7 +181,7 @@ A URL shortener makes a long link short and redirects anyone who clicks. A link 
 
 ### Is Bitly a URL shortener or a link management platform?
 
-Both. Bitly Free works like a basic shortener: 5 links a month, no click analytics and an ad page before the redirect. Bitly's paid plans add the platform features, with custom domains starting on Growth at $29 a month billed annually.
+Both. Bitly Free works like a basic shortener: 5 links a month, no click analytics and an ad page before the redirect. Bitly's paid plans add the platform features, with branded links on your own domain starting on Growth at $29 a month billed annually.
 
 ### What features separate enterprise link management from free tools?
 

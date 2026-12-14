@@ -39,7 +39,7 @@ Yes, from a few tools, with limits on how many links you can make. From each com
 | [Dub](https://dub.co/pricing) | 3 | 25 new links a month | Pro, $30 a month or $27 a month billed yearly, 10 domains |
 | [Rebrandly](https://www.rebrandly.com/pricing) | 1 | 10 new links a month | Essentials, 2 domains |
 | [iShortn](/pricing) | None | 30 new links a month | Pro, $8 a month or $80 a year, 3 domains |
-| [Bitly](https://bitly.com/pages/pricing) | None | 5 links a month | Growth, $35 a month or $29 a month billed yearly, 1 domain |
+| [Bitly](https://bitly.com/pages/pricing) | None | 5 links a month | Growth for branded links, $35 a month or $29 a month billed yearly, 1 domain |
 
 "Free" means the link shortener costs nothing. You still need a domain, but a subdomain of the domain your website already uses costs nothing extra.
 
