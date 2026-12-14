@@ -260,6 +260,10 @@ export const subscription = mysqlTable(
     // When a paused subscription starts billing again (the provider's pause.resumes_at); null
     // when not paused.
     pausedUntil: datetime("pausedUntil"),
+    // A Lemon Squeezy pause the customer asked for that hasn't started: the subscription stays
+    // active until `renewsAt`, then billing stops until this date. Lemon Squeezy pauses can't be
+    // scheduled, so the scheduled-pauses cron applies it just before renewal. Null otherwise.
+    pauseScheduledUntil: datetime("pauseScheduledUntil"),
     // When an in-app Paddle plan change removed the subscription's first-year promo discount. The
     // row is reused across subscriptions, so it only counts if later than the promo's checkout.
     promoDiscountEndedAt: datetime("promoDiscountEndedAt"),

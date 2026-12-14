@@ -20,6 +20,7 @@ import {
   getPlanFromIds,
   getSubscriptionMode,
   getVariantId,
+  lemonSqueezyPauseWindow,
   pauseResumesAt,
   resolvePlan,
   scheduledPause,
@@ -34,6 +35,7 @@ import { normalizePaddleSubscription, paddleSubscriptionSchema } from "@/lib/pad
 import { runBackgroundTask } from "@/lib/utils/background";
 import { subscription, subscriptionCancellation } from "@/server/db/schema";
 import { captureServerEvent } from "@/server/lib/analytics/posthog-server";
+import { pauseLemonSqueezy, storeLemonSqueezyPause } from "@/server/lib/billing/scheduled-pause";
 import { recordCheckoutStart } from "@/server/lib/checkout-starts";
 import { sendDowngradeFeedbackNotification } from "@/server/lib/notifications/discord";
 
@@ -56,7 +58,6 @@ import {
   paddleErrorToClient,
   paddlePreviewCharge,
   parseProviderUpdatedAt,
-  pauseUpdate,
   providerErrorToClient,
   resumeUpdate,
   toInvoicePage,
@@ -899,6 +900,16 @@ export const createLemonsqueezyRouter = (deps: BillingDeps = defaultBillingDeps)
       }
 
       const subscriptionId = userSubscription.subscriptionId;
+      // A Lemon Squeezy pause that hasn't started exists only here (see pauseSubscription).
+      if (scheduledPause(userSubscription)) {
+        await ctx.db
+          .update(subscription)
+          .set({ pauseScheduledUntil: null })
+          .where(
+            and(eq(subscription.userId, userId), eq(subscription.subscriptionId, subscriptionId)),
+          );
+        return { message: "Your subscription has been resumed." };
+      }
       configureLemonSqueezy();
       const resumedSub = await updateSubscription(
         subscriptionId,
@@ -1246,20 +1257,38 @@ export const createLemonsqueezyRouter = (deps: BillingDeps = defaultBillingDeps)
           )} and resumes on ${formatDate(normalized.pausedUntil ?? resumesAt)}.`;
         } else {
           const subscriptionId = userSubscription.subscriptionId ?? 0;
-          const resumesAt = pauseResumesAt(input.months);
-          configureLemonSqueezy();
-
-          const pausedSub = await updateSubscription(subscriptionId, pauseUpdate(resumesAt));
-          if (pausedSub.error) {
-            throw providerError("pause", pausedSub, { userId, subscriptionId });
+          if (scheduledPause(userSubscription)) {
+            throw new TRPCError({
+              code: "CONFLICT",
+              message: "Your subscription is already set to pause.",
+            });
           }
-
-          const attributes = pausedSub.data.data.attributes;
-          await applyProviderState(ctx, subscriptionId, attributes);
-          const restartsAt = attributes.pause?.resumes_at
-            ? new Date(attributes.pause.resumes_at)
-            : resumesAt;
-          message = `Billing is paused. It restarts on ${formatDate(restartsAt)}.`;
+          // Lemon Squeezy pauses take effect at once and can't be scheduled, so the request is
+          // stored and the scheduled-pauses cron sends it just before renewal: the paid period is
+          // kept and the paused months count from renewal, as with Paddle.
+          const pauseWindow = lemonSqueezyPauseWindow(input.months, userSubscription.renewsAt);
+          if (pauseWindow.applyNow) {
+            const paused = await pauseLemonSqueezy(subscriptionId, pauseWindow.resumesAt);
+            if (!paused.ok) throw providerError("pause", paused, { userId, subscriptionId });
+            await storeLemonSqueezyPause(ctx.db, userId, subscriptionId, paused.attributes);
+            const restartsAt = paused.attributes.pause?.resumes_at
+              ? new Date(paused.attributes.pause.resumes_at)
+              : pauseWindow.resumesAt;
+            message = `Billing is paused. It restarts on ${formatDate(restartsAt)}.`;
+          } else {
+            await ctx.db
+              .update(subscription)
+              .set({ pauseScheduledUntil: pauseWindow.resumesAt })
+              .where(
+                and(
+                  eq(subscription.userId, userId),
+                  eq(subscription.subscriptionId, subscriptionId),
+                ),
+              );
+            message = `Your subscription pauses on ${formatDate(
+              pauseWindow.startsAt,
+            )} and resumes on ${formatDate(pauseWindow.resumesAt)}.`;
+          }
         }
 
         await recordCancellation(ctx, userSubscription, currentPlan, {

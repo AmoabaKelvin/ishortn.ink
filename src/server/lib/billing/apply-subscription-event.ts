@@ -468,6 +468,7 @@ export async function applySubscriptionEvent(
       cardLastFour: clearCard ? null : event.cardLastFour,
       renewsAt: event.renewsAt,
       endsAt,
+      pauseScheduledUntil: null,
       providerUpdatedAt,
     };
 
@@ -515,6 +516,9 @@ export async function applySubscriptionEvent(
           renewsAt: event.renewsAt,
           endsAt,
           pausedUntil: event.pausedUntil,
+          // A pause request (see scheduledPause) only applies to an active subscription; once it
+          // is paused, cancelled or unpaid the request is spent or void.
+          ...(status !== "active" && { pauseScheduledUntil: null }),
           cardBrand: event.cardBrand,
           cardLastFour: event.cardLastFour,
           providerUpdatedAt,
@@ -535,7 +539,7 @@ export async function applySubscriptionEvent(
     const result = updateResult(
       await db
         .update(subscription)
-        .set({ status, endsAt, providerUpdatedAt })
+        .set({ status, endsAt, pauseScheduledUntil: null, providerUpdatedAt })
         .where(currentSubscription),
     );
 
@@ -560,6 +564,7 @@ export async function applySubscriptionEvent(
           variantId: 0,
           productId: 0,
           endsAt: new Date(), // set endsAt to now to indicate the subscription has ended
+          pauseScheduledUntil: null,
           providerUpdatedAt,
         })
         .where(currentSubscription),
