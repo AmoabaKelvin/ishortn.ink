@@ -75,7 +75,7 @@ If the phone camera doesn't react at all (no link preview appears), the problem 
 
 ## Cause 5: The provider blocked or removed the link
 
-Short link services scan for phishing and malware. If a destination gets flagged, or the provider shuts down entirely, the redirect stops. For a legitimate link, contact the provider's support. If the provider has shut down, the only fix is new codes, which is the best argument for using your own domain (see below).
+Short link services scan for phishing and malware. If a destination gets flagged, or the provider shuts down entirely, the redirect stops. For a legitimate link, contact the provider's support. If the provider has shut down, the only fix is new codes, which is the best argument for using your own domain (see below). For QR generators and shorteners that have already closed or changed, see [dead and changed link shorteners and QR tools](/blog/dead-url-shorteners-and-qr-tools).
 
 ## A quick diagnosis checklist
 
