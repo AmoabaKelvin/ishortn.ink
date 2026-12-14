@@ -544,7 +544,7 @@ describe.skipIf(!testDatabaseUrl)("POST /api/webhooks/paddle (MySQL)", () => {
       expect(await storedSubscription()).toMatchObject({ cardBrand: "visa", cardLastFour: "4242" });
       expect(captureSpy).toHaveBeenCalledTimes(1);
       expect(captureSpy).toHaveBeenCalledWith(
-        { id: USER_ID, email: USER_EMAIL },
+        { id: USER_ID, email: USER_EMAIL, isInternal: false },
         "order_completed",
         {
           plan: "pro",

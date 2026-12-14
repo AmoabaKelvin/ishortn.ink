@@ -1,7 +1,7 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "5652d765-c33f-44b7-8fef-dbdc4c14dd2f",
+  "id": "c16c24a3-e477-48c2-b76f-d4e50488be8a",
   "prevId": "ec689225-9107-4c96-9951-232bf072dbab",
   "tables": {
     "AccountDeletion": {
@@ -1323,6 +1323,14 @@
           "notNull": true,
           "autoincrement": false,
           "default": "'lemonsqueezy'"
+        },
+        "isInternal": {
+          "name": "isInternal",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
         },
         "createdAt": {
           "name": "createdAt",
@@ -4080,13 +4088,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "pauseScheduledUntil": {
-          "name": "pauseScheduledUntil",
-          "type": "datetime",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "promoDiscountEndedAt": {
           "name": "promoDiscountEndedAt",
           "type": "datetime",
@@ -5122,6 +5123,14 @@
           "type": "boolean",
           "primaryKey": false,
           "notNull": false,
+          "autoincrement": false,
+          "default": false
+        },
+        "isInternal": {
+          "name": "isInternal",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
           "autoincrement": false,
           "default": false
         },

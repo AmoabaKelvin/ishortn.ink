@@ -2136,6 +2136,9 @@ export const verifyLinkPassword = async (
     ip: getClientIp(ctx.headers) ?? "",
     country: geo.country ?? "",
     city: geo.city ?? "",
+    // Scanners can't enter a password, and this request is a fetch, not the navigation
+    // whose headers isScannerClick looks for.
+    asn: undefined,
     ipHashSecret: env.IP_HASH_SECRET,
     matchedGeoRuleId: geoResult.matched ? geoResult.ruleId : undefined,
     visitId: tokenIssue?.visitId ?? null,

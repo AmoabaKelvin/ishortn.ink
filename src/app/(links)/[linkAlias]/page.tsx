@@ -104,6 +104,7 @@ const LinkRedirectionPage = async (props: LinkRedirectionPageProps) => {
     alias,
     country: geo.country ?? "Unknown",
     city: geo.city ?? "Unknown",
+    asn: geo.asn,
     ip: getClientIp(headersList) ?? "",
     headers: headersList,
     baseUrl: "",

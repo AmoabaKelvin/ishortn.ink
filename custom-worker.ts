@@ -39,6 +39,7 @@ const CRON_ROUTES = new Map([
       "/api/cron/api-access-sunset",
       "/api/cron/events-paused-reminder",
       "/api/cron/first-link-nudge",
+      "/api/cron/internal-accounts",
       "/api/cron/promo-paused-notice",
       "/api/cron/scheduled-reports",
       "/api/cron/upgrade-nudge",

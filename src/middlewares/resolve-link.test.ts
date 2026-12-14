@@ -108,6 +108,7 @@ describe.skipIf(!testDatabaseUrl)("click limits (MySQL)", () => {
       alias,
       country: "US",
       city: "New York",
+      asn: undefined,
       ip: "203.0.113.7",
       headers: new Headers({
         "user-agent":
