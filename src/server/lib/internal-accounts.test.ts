@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 
 import { eq, inArray, like } from "drizzle-orm";
 
+import { env } from "@/env.mjs";
 import { isInternalEmail } from "@/lib/analytics/internal-accounts";
 import { db } from "@/server/db";
 import * as schema from "@/server/db/schema";
@@ -21,7 +22,11 @@ describe.skipIf(!testDatabaseUrl)("syncInternalAccounts (MySQL)", () => {
     { id: `${PREFIX}team`, email: "kelvin@ishortn.ink", internal: true },
     { id: `${PREFIX}real`, email: "ada1428@example.com", internal: false },
     { id: `${PREFIX}lookalike`, email: "ada.ishortn-qa-1428@noteuploading.com", internal: false },
+    // Internal only through INTERNAL_EMAILS (set below).
+    { id: `${PREFIX}env_a`, email: "a1433@example.com", internal: true },
+    { id: `${PREFIX}env_b`, email: "B1433@example.com", internal: true },
   ];
+  const originalInternalEmails = env.INTERNAL_EMAILS;
   const ids = accounts.map((account) => account.id);
 
   const cleanup = async () => {
@@ -30,6 +35,7 @@ describe.skipIf(!testDatabaseUrl)("syncInternalAccounts (MySQL)", () => {
   };
 
   beforeEach(async () => {
+    Object.assign(env, { INTERNAL_EMAILS: "a1433@example.com, b1433@Example.com" });
     await cleanup();
     await db.insert(schema.user).values(accounts.map(({ id, email }) => ({ id, email })));
     await db
@@ -38,7 +44,27 @@ describe.skipIf(!testDatabaseUrl)("syncInternalAccounts (MySQL)", () => {
         ids.map((userId) => ({ userId, plan: "pro" as const, interval: "monthly" as const })),
       );
   });
-  afterAll(cleanup);
+  afterAll(async () => {
+    Object.assign(env, { INTERNAL_EMAILS: originalInternalEmails });
+    await cleanup();
+  });
+
+  async function expectConditionMatchesIsInternalEmail() {
+    const matched = await db
+      .select({ email: schema.user.email })
+      .from(schema.user)
+      .where(internalEmailCondition());
+    const matchedOwn = matched.flatMap(({ email }) =>
+      accounts.some((account) => account.email === email) ? [email] : [],
+    );
+    expect(matchedOwn.sort()).toEqual(
+      accounts
+        .filter(({ email }) => isInternalEmail(email))
+        .map(({ email }) => email)
+        .sort(),
+    );
+    return matchedOwn;
+  }
 
   test("flags existing matching accounts and their checkout starts, and nobody else", async () => {
     await syncInternalAccounts();
@@ -60,19 +86,21 @@ describe.skipIf(!testDatabaseUrl)("syncInternalAccounts (MySQL)", () => {
   });
 
   test("the SQL condition agrees with isInternalEmail", async () => {
-    const matched = await db
-      .select({ email: schema.user.email })
+    await expectConditionMatchesIsInternalEmail();
+  });
+
+  test("with INTERNAL_EMAILS unset, its addresses stay external in SQL and isInternalEmail", async () => {
+    Object.assign(env, { INTERNAL_EMAILS: undefined });
+    const matched = await expectConditionMatchesIsInternalEmail();
+    expect(matched).not.toContain("a1433@example.com");
+    expect(matched).not.toContain("B1433@example.com");
+
+    await syncInternalAccounts();
+    const users = await db
+      .select({ id: schema.user.id, isInternal: schema.user.isInternal })
       .from(schema.user)
-      .where(internalEmailCondition());
-    const matchedOwn = matched.flatMap(({ email }) =>
-      accounts.some((account) => account.email === email) ? [email] : [],
-    );
-    expect(matchedOwn.sort()).toEqual(
-      accounts
-        .filter(({ email }) => isInternalEmail(email))
-        .map(({ email }) => email)
-        .sort(),
-    );
+      .where(inArray(schema.user.id, [`${PREFIX}env_a`, `${PREFIX}env_b`]));
+    expect(users.map((row) => row.isInternal)).toEqual([false, false]);
   });
 
   test("keeps a flag set by hand and copies it to the account's checkouts", async () => {

@@ -1,6 +1,7 @@
 import { and, eq, inArray, like, or } from "drizzle-orm";
 
 import {
+  configuredInternalEmails,
   INTERNAL_EMAIL_DOMAINS,
   INTERNAL_EMAIL_PREFIXES,
   INTERNAL_EMAILS,
@@ -16,7 +17,7 @@ import type { DbClient } from "@/server/lib/user-plan";
  */
 export function internalEmailCondition() {
   return or(
-    inArray(user.email, [...INTERNAL_EMAILS]),
+    inArray(user.email, [...INTERNAL_EMAILS, ...configuredInternalEmails()]),
     ...[...INTERNAL_EMAIL_DOMAINS].map((domain) => like(user.email, `%@${domain}`)),
     ...INTERNAL_EMAIL_PREFIXES.map((prefix) => like(user.email, `${prefix}%`)),
   );

@@ -30,6 +30,9 @@ export const env = createEnv({
     WEBHOOK_SECRET: z.string().optional(),
     // Resend webhook signing secret (svix whsec_…) for /api/webhooks/resend
     RESEND_WEBHOOK_SECRET: z.string().optional(),
+    // Comma-separated extra internal account emails, kept out of the public code
+    // (src/lib/analytics/internal-accounts.ts)
+    INTERNAL_EMAILS: z.string().optional(),
     UMAMI_TRACKING_ID: z.string().optional(),
     UMAMI_URL: z.string().url().optional(),
     DISCORD_WEBHOOK_URL: z.string().url().optional(),
@@ -152,6 +155,7 @@ export const env = createEnv({
     EMAIL_REPLY_TO: process.env.EMAIL_REPLY_TO,
     WEBHOOK_SECRET: process.env.WEBHOOK_SECRET,
     RESEND_WEBHOOK_SECRET: process.env.RESEND_WEBHOOK_SECRET,
+    INTERNAL_EMAILS: process.env.INTERNAL_EMAILS,
     UMAMI_TRACKING_ID: process.env.UMAMI_TRACKING_ID,
     UMAMI_URL: process.env.UMAMI_URL,
     DISCORD_WEBHOOK_URL: process.env.DISCORD_WEBHOOK_URL,
