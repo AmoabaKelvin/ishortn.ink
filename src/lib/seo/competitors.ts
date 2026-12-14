@@ -23,7 +23,7 @@ export const competitors = {
       "Bitly Free: 5 links a month, no click stats, an ad page. iShortn Free: 30 links with stats and no ads. Checked Nov 2026, plus how to move your links.",
     freeLinks: "5/month",
     freeAnalytics: "None on Free; 30 days of history on Core",
-    customDomains: "Growth ($29/mo) and up",
+    customDomains: "Branded links from Growth ($29/mo); Core lists a complimentary domain",
     qrCodes: "2/month on free",
     apiAccess: "1,000 requests/month on free",
     teamFeatures: "Enterprise only",
@@ -34,7 +34,7 @@ export const competitors = {
       "Bitly Free allows 5 links a month, and QR codes count toward them. iShortn Free gives you 30",
       "Bitly Free shows an ad page before each link opens. iShortn has no ad page on any plan",
       "Bitly Free has no click data. iShortn Free shows location, device and referrer for the last 7 days",
-      "Bitly Core is $10/month billed annually, and custom domains need Growth at $29/month billed annually. iShortn Pro is $8/month with 3 custom domains",
+      "Bitly Core is $10/month billed annually, and branded links on your own domain need Growth at $29/month billed annually. iShortn Pro is $8/month with 3 custom domains",
       "You can change a link's destination on every iShortn plan. Bitly Free can't change a destination, and Core allows 5 changes a month",
       "iShortn Free includes 5 dynamic QR codes: edit the destination anytime, they never expire, and there are no ads",
       "Send a client a read-only stats page for any iShortn link or QR code, on every plan. They don't need an account",
@@ -57,7 +57,7 @@ export const competitors = {
       {
         question: "Is iShortn a good alternative to Bitly?",
         answer:
-          "For small businesses, creators and freelancers, usually yes. iShortn Free gives you 30 links a month with location, device and referrer stats and no ad page, while Bitly Free allows 5 links with no click data. iShortn Pro is $8 a month with 3 custom domains; Bitly's custom domains start on Growth at $29 a month billed annually. Bitly is the better fit if you need SSO, an uptime SLA or API access on a free plan.",
+          "For small businesses, creators and freelancers, usually yes. iShortn Free gives you 30 links a month with location, device and referrer stats and no ad page, while Bitly Free allows 5 links with no click data. iShortn Pro is $8 a month with 3 custom domains; Bitly's branded links start on Growth at $29 a month billed annually. Bitly is the better fit if you need SSO, an uptime SLA or API access on a free plan.",
       },
       {
         question: "Can I move my Bitly links to iShortn without breaking them?",
@@ -67,7 +67,7 @@ export const competitors = {
       {
         question: "Which Bitly plan do I need to export my links?",
         answer:
-          "Bitly lists data export on Growth, Premium and Enterprise. Free and Core don't include a custom domain, so their links are all on bit.ly and couldn't keep their addresses anyway.",
+          "Bitly lists data export on Growth, Premium and Enterprise. Bitly's plan comparison ticks branded links only from Growth, so links made on Free or Core are on bit.ly and couldn't keep their addresses anyway.",
       },
       {
         question: "Does iShortn have an API like Bitly?",
@@ -387,7 +387,7 @@ export const competitors = {
       {
         question: "How does T.LY compare with Bitly?",
         answer:
-          "For $10 a month you get more links on T.LY. T.LY Personal is $10 a month for 1,000 links and 2 custom domains. Bitly Core is $10 a month billed annually for 100 links, and Bitly's custom domains start on Growth at $29 a month billed annually. Bitly has a free plan (5 links a month, with an ad page before each link opens) and T.LY doesn't. T.LY says its redirects don't show ads. iShortn sits between the two: a free plan with 30 links a month and no ads, and Pro at $8 a month.",
+          "For $10 a month you get more links on T.LY. T.LY Personal is $10 a month for 1,000 links and 2 custom domains. Bitly Core is $10 a month billed annually for 100 links, and Bitly's branded links start on Growth at $29 a month billed annually. Bitly has a free plan (5 links a month, with an ad page before each link opens) and T.LY doesn't. T.LY says its redirects don't show ads. iShortn sits between the two: a free plan with 30 links a month and no ads, and Pro at $8 a month.",
       },
     ],
     relatedGuides: [

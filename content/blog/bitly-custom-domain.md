@@ -15,7 +15,7 @@ This post covers what a branded domain costs on Bitly and elsewhere, whether you
 
 ## The short version
 
-- **Bitly's cheapest plan with branded links on your own domain is Growth**: $29 a month billed yearly ($348 a year), or $35 billed monthly. Free has no custom domain. Bitly's pricing page now also lists a "complimentary custom domain" on Core ($10 a month, billed yearly), but its plan comparison ticks "Custom Branded Links" only from Growth up, so ask Bitly what Core lets you do with that domain before you buy it for branded links ([Bitly pricing](https://bitly.com/pages/pricing), checked 14 December 2026).
+- **Bitly's cheapest plan with branded links on your own domain is Growth**: $29 a month billed yearly ($348 a year), or $35 billed monthly. Free has no custom domain. Bitly's pricing page now also lists a "complimentary custom domain" on Core ($10 a month, billed yearly), but its plan comparison ticks "Branded Links" only from Growth up, so ask Bitly what Core lets you do with that domain before you buy it for branded links ([Bitly pricing](https://bitly.com/pages/pricing), checked 14 December 2026).
 - **Growth and Premium include one custom domain.** Bitly's plan comparison lists "Multiple Custom Domains" only on Enterprise.
 - **The "complimentary" domain isn't yours.** Bitly registers it for you. Bitly says it "cannot be transferred to you or another owner", and if you leave, links on it stop working when the registration runs out.
 - **You can't get a custom domain free on Bitly.** Short.io, Dub and Rebrandly include one or more on their free plans. iShortn Pro is $8 a month with 3 custom domains.
@@ -28,7 +28,7 @@ From Bitly's [pricing page](https://bitly.com/pages/pricing), in US dollars:
 | Plan | Price | Custom domains | Destination changes ("redirects") | Click data kept |
 |---|---|---|---|---|
 | Free | $0 | None | None | None listed |
-| Core | $10/month, billed yearly only | Complimentary domain listed, but no "Custom Branded Links" in Bitly's comparison | 5 a month | 30 days |
+| Core | $10/month, billed yearly only | Complimentary domain listed, but no "Branded Links" in Bitly's comparison | 5 a month | 30 days |
 | Growth | $29/month billed yearly, $35 billed monthly | 1 (complimentary or your own) | 20 a month | 120 days |
 | Premium | $199/month billed yearly, $300 billed monthly | 1 (complimentary or your own) | 110 a month | 1 year |
 | Enterprise | Custom quote | Multiple | Custom | 2 years |
@@ -39,7 +39,7 @@ The domain name itself is extra if you bring your own. Bitly's help center sends
 
 ## The complimentary domain is free, but it isn't yours
 
-When you subscribe to Growth or Premium, Bitly offers to register a domain for you instead of you buying one. Its help center says it [offers domains worth up to $30](https://support.bitly.com/hc/en-us/articles/360059959271-What-top-level-domains-can-I-redeem-as-my-complimentary-domain), across more than 250 endings such as `.co`, `.link` and `.company`.
+On plans that include one (Bitly's pricing page lists it from Core up), Bitly offers to register a domain for you instead of you buying one. Its help center says it [offers domains worth up to $30](https://support.bitly.com/hc/en-us/articles/360059959271-What-top-level-domains-can-I-redeem-as-my-complimentary-domain), across more than 250 endings such as `.co`, `.link` and `.company`.
 
 It saves you a trip to a registrar. Before you pick one, know three rules from Bitly's own articles:
 
@@ -52,7 +52,7 @@ A domain you buy yourself behaves differently. If you downgrade, Bitly says its 
 | | Complimentary domain from Bitly | Domain you bought yourself |
 |---|---|---|
 | Who owns it | Bitly registers it | You do |
-| Cost | Included with Growth and Premium | Registrar fee, or nothing for a subdomain you already have |
+| Cost | Listed on Core, Growth and Premium | Registrar fee, or nothing for a subdomain you already have |
 | If you downgrade | Links stop when the registration expires | Links keep redirecting while DNS points at Bitly, but the SSL certificate isn't renewed |
 | Can you move it to another tool | No | Yes, with the same link addresses |
 
@@ -70,7 +70,7 @@ Some other link shorteners include custom domains on their free plans. From each
 | [Dub](https://dub.co/pricing/links) | 3 custom domains, 25 new links a month | Free plan |
 | [Rebrandly](https://www.rebrandly.com/pricing) | 1 custom domain, 10 new links a month | Free plan; Essentials ($11/month billed yearly) has 2 |
 | [iShortn](/pricing) | No custom domain; 30 links a month | Pro, $8/month or $80/year, 3 custom domains |
-| [Bitly](https://bitly.com/pages/pricing) | No custom domain; 5 links a month | Growth, $29/month billed yearly, 1 custom domain |
+| [Bitly](https://bitly.com/pages/pricing) | No custom domain; 5 links a month | Growth for branded links, $29/month billed yearly, 1 custom domain |
 
 "Free" here means the link shortener costs nothing. You still need a domain, though a subdomain of your company domain costs nothing extra. If free is a hard requirement and your volume is small, Short.io's free plan is the most generous on domains. If you want a paid plan that costs less than Bitly Growth, with more domains, iShortn Pro is $8 a month. Our [list of Bitly alternatives](/blog/bitly-alternatives) compares six options on price and limits. For every option side by side, with the setup steps for each kind of domain, see our [branded URL shortener guide](/blog/custom-short-links-for-your-brand).
 
@@ -146,11 +146,11 @@ For a feature-by-feature view, see [iShortn vs Bitly](/compare/bitly).
 
 ### How much does a custom domain cost on Bitly?
 
-The cheapest Bitly plan with a custom domain is Growth, at $29 a month billed yearly or $35 billed monthly. It includes one custom domain. More than one needs Enterprise, which is priced by quote.
+Branded links on your own domain start on Growth, at $29 a month billed yearly or $35 billed monthly, with one custom domain. Bitly's pricing page also lists a complimentary domain on Core ($10 a month, billed yearly), but its plan comparison doesn't tick branded links for Core. More than one needs Enterprise, which is priced by quote.
 
 ### Is the Bitly complimentary domain free?
 
-It's included with Growth and Premium at no extra charge, but Bitly keeps it. It can't be transferred to you, and links on it stop working when the registration expires after you downgrade.
+It's included at no extra charge on the plans that list it (Core, Growth and Premium on Bitly's pricing page), but Bitly keeps it. It can't be transferred to you, and links on it stop working when the registration expires after you downgrade.
 
 ### Can I use my website's domain as my Bitly custom domain?
 

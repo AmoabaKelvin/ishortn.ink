@@ -80,7 +80,7 @@ Compared with Short.io, the main difference is how links are counted. Pro gives 
 
 ## 3. Bitly: the familiar name, at a higher price
 
-[Bitly](https://bitly.com/pages/pricing) Free gives 5 links and 2 QR codes a month. Core is $10 a month, billed yearly only, for 100 links a month and 30 days of click data, but no custom domain. Your own domain starts on Growth at $29 a month billed yearly ($35 monthly), with 500 links a month and 4 months of data.
+[Bitly](https://bitly.com/pages/pricing) Free gives 5 links and 2 QR codes a month. Core is $10 a month, billed yearly only, for 100 links a month and 30 days of click data. It lists a complimentary domain, but branded links on your own domain start on Growth at $29 a month billed yearly ($35 monthly), with 500 links a month and 4 months of data.
 
 **Bitly vs Short.io:** for features and price, Short.io gives you more for less: free custom domains, and unlimited links from $18. Bitly makes sense if your company already uses it or needs its Teams plan with SSO. See [Bitly vs iShortn](/compare/bitly).
 

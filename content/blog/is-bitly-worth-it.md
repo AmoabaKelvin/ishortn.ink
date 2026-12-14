@@ -11,7 +11,7 @@ published: true
 
 Bitly has five plans. Free costs nothing. Core is $10 a month, sold only as a $120 yearly payment. Growth is $29 a month billed yearly or $35 month to month, Premium is $199 a month billed yearly or $300 month to month, and Enterprise is priced by quote.
 
-For most small businesses, creators and freelancers, Bitly isn't worth what it costs. The cheapest paid plan, Core, is $10 a month and can only be bought as a $120 yearly payment. That gets you 100 links a month, 30 days of click history, 5 destination changes a month and no custom domain. Your own domain starts on Growth at $348 a year. Device and city data start on Premium at $2,388 a year. Every plan below Enterprise has one user.
+For most small businesses, creators and freelancers, Bitly isn't worth what it costs. The cheapest paid plan, Core, is $10 a month and can only be bought as a $120 yearly payment. That gets you 100 links a month, 30 days of click history, 5 destination changes a month and a complimentary custom domain, but Bitly's plan comparison only ticks branded links on your own domain from Growth, at $348 a year. Device and city data start on Premium at $2,388 a year. Every plan below Enterprise has one user.
 
 Bitly is worth it for some people: large teams that need SSO and an uptime guarantee, companies whose tools already connect to Bitly, and anyone with years of bit.ly links they don't want to touch.
 
@@ -28,7 +28,7 @@ We make iShortn, which competes with Bitly, so read our view of our own product 
 | Destination changes a month | None | 5 | 20 | 110 | Custom |
 | Click and scan history | None | 30 days | 120 days | 1 year | 2 years |
 | City and device data | No | No | No | Yes | Yes |
-| Custom domain | No | No | One, included | Yes | Multiple |
+| Custom domain | No | Complimentary domain listed, no branded links | One, included, with branded links | Yes | Multiple |
 | Data export | No | No | Yes | Yes | Yes |
 | More than one user | No | No | No | No | Yes |
 | Ad page before links open | Yes | No | No | No | No |
@@ -137,7 +137,7 @@ The free version is enough if you make a few links, don't print them and don't l
 
 ### Is Bitly Core worth it?
 
-Only if 100 links a month, 30 days of click history and 5 destination changes are enough, and you're happy to pay $120 for the year up front. Core has no custom domain and no data export.
+Only if 100 links a month, 30 days of click history and 5 destination changes are enough, and you're happy to pay $120 for the year up front. Bitly lists a complimentary custom domain on Core, but no branded links and no data export.
 
 ### Can I pay for Bitly monthly?
 
@@ -145,7 +145,7 @@ On Growth and Premium, yes: $35 and $300 a month. Core is sold yearly only, at $
 
 ### Which Bitly plan includes a custom domain?
 
-Growth and higher. Growth includes one complimentary domain for $29 a month billed yearly, or $35 billed monthly. Multiple custom domains are listed on Enterprise.
+Bitly's pricing page lists a complimentary domain from Core up, but its plan comparison only ticks branded links from Growth, at $29 a month billed yearly or $35 billed monthly. Multiple custom domains are listed on Enterprise.
 
 ### Is Bitly good for small businesses?
 

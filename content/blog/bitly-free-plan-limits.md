@@ -30,7 +30,7 @@ To start, sign up at bitly.com with an email or a Google account, paste a long l
 | Clicks and QR scans | Unlimited |
 | Click and scan analytics | None |
 | Change a link's destination | No (from Core, 5 a month) |
-| Custom domain | No, starts on Growth at $29/month |
+| Custom domain | No. Bitly lists one from Core, but branded links start on Growth at $29/month |
 | Ads | An ad page before the link opens |
 | API | 1,000 requests a month |
 
@@ -72,13 +72,13 @@ From Bitly's help center:
 
 | Plan | Price | Links a month | QR codes a month | Click history | Custom domain |
 |---|---|---|---|---|---|
-| Core | $10/month, billed annually only ($120/year) | 100 | 5 | 30 days | No |
+| Core | $10/month, billed annually only ($120/year) | 100 | 5 | 30 days | Complimentary domain listed; branded links need Growth |
 | Growth | $29/month billed annually ($348/year), or $35 monthly | 500 | 10 | 120 days | Yes, one complimentary |
 | Premium | $199/month billed annually ($2,388/year), or $300 monthly | 3,000 | 200 | 1 year | Yes |
 
-Source: [Bitly pricing](https://bitly.com/pages/pricing), 22 November 2026. Bitly lists link data export on Growth and higher only.
+Source: [Bitly pricing](https://bitly.com/pages/pricing), 22 November 2026; custom domain column checked 14 December 2026. Bitly lists link data export on Growth and higher only.
 
-Core is the cheapest way to remove the ads and get click data. It's a year-long commitment, though, and it still has no custom domain. For what each paid tier costs and adds, see [Bitly pricing, plan by plan](/blog/is-bitly-worth-it).
+Core is the cheapest way to remove the ads and get click data. It's a year-long commitment, though. Bitly's pricing page lists a complimentary custom domain on Core, but its plan comparison only ticks branded links from Growth. For what each paid tier costs and adds, see [Bitly pricing, plan by plan](/blog/is-bitly-worth-it).
 
 ## What to use instead
 
@@ -100,7 +100,7 @@ Free analytics on iShortn shows the last 7 days and covers 1,000 tracked clicks 
 
 ### If you need your own domain
 
-On Bitly, a custom domain starts on Growth at $29 a month. [iShortn Pro](/pricing) is $8 a month, or $80 a year, and includes:
+On Bitly, branded links on your own domain start on Growth at $29 a month. [iShortn Pro](/pricing) is $8 a month, or $80 a year, and includes:
 
 - 3 custom domains
 - 1,000 links and 10,000 tracked clicks a month

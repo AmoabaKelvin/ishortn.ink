@@ -68,7 +68,7 @@ Sources: [Hovercode pricing](https://hovercode.com/pricing/), [QR TIGER pricing]
 
 **Free:** 2 QR codes and 5 links a month, with an ad page before links open. Bitly's pricing page lists no redirects on Free, so you can't change where a free code goes.
 
-**Core, $10 a month, sold only as $120 a year:** 5 QR codes a month, 100 links a month, 30 days of scan data and 5 destination changes a month across all your links and codes. Your own domain starts on Growth at $29 a month billed yearly ($348).
+**Core, $10 a month, sold only as $120 a year:** 5 QR codes a month, 100 links a month, 30 days of scan data and 5 destination changes a month across all your links and codes. Bitly lists a complimentary domain on Core, but branded links on your own domain start on Growth at $29 a month billed yearly ($348).
 
 **If you stop paying:** Bitly says its QR codes never expire, and codes on `bit.ly` keep working. Codes on Bitly's complimentary domain stop when that domain lapses. Our guide to [cancelling Bitly](/blog/cancel-bitly-subscription) has the details.
 

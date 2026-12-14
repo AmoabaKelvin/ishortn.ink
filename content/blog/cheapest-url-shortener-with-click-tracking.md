@@ -21,7 +21,7 @@ We make iShortn, one of the tools below. Every competitor number comes from that
 | Short.io Hobby | $5/mo (17% off yearly) | 2,500 in total | 100,000 clicks/mo | Not listed | 7 |
 | iShortn Pro | $8/mo, or $80/yr ($6.67/mo) | 1,000 a month | 10,000 tracked clicks/mo (including scans and bio views) | Unlimited (detailed data for 1 year) | 3 |
 | TinyURL Pro | $9/mo billed yearly ($108/yr) | 125 a month, then $1.50 per 10 more | Unlimited | 2 years | 3 |
-| Bitly Core | $10/mo, yearly billing only ($120/yr) | 100 a month | Yes | 30 days | None (needs Growth, $29/mo billed yearly) |
+| Bitly Core | $10/mo, yearly billing only ($120/yr) | 100 a month | Yes | 30 days | Complimentary domain listed; branded links need Growth, $29/mo billed yearly |
 | Rebrandly Essentials | $11/mo billed yearly | 250 a month | Detailed data on 10,000 clicks/mo | Not listed | 2 |
 | Cutt.ly Starter | $12/mo, or $132/yr | 300 a month | Yes | 30 days | 1 |
 | Dub Pro | From $30/mo | 1,000 a month | 50,000 events/mo | 1 year | 10 |
@@ -72,7 +72,7 @@ Going over a tracking limit doesn't break your links on these three plans. What 
 
 ### The price of your own domain
 
-If you want links on `go.yourbrand.com`, the cheapest plan with tracking may not be the cheapest plan with a domain. Bitly Core has no custom domain, and Bitly's pricing page lists it from Growth at $29 a month billed yearly ($35 monthly). Short.io, Cutt.ly, Dub and Rebrandly include a custom domain on Free, though Rebrandly Free allows only 10 new links a month. iShortn includes 3 from Pro at $8. Our guide to [custom short links for your brand](/blog/custom-short-links-for-your-brand) explains the setup.
+If you want links on `go.yourbrand.com`, the cheapest plan with tracking may not be the cheapest plan with a domain. Bitly's pricing page lists a complimentary domain on Core, but its plan comparison only ticks branded links from Growth, at $29 a month billed yearly ($35 monthly). Short.io, Cutt.ly, Dub and Rebrandly include a custom domain on Free, though Rebrandly Free allows only 10 new links a month. iShortn includes 3 from Pro at $8. Our guide to [custom short links for your brand](/blog/custom-short-links-for-your-brand) explains the setup.
 
 ### Whether you can change a link after sharing it
 
@@ -84,7 +84,7 @@ A link you can't edit costs you money later if the page moves. Short.io lists de
 - **"I want the lowest monthly bill and won't make many links."** Short.io Hobby at $5.
 - **"I share links every week and need my own domain."** iShortn Pro at $8, or $6.67 a month yearly, with 1,000 new links a month and 3 domains.
 - **"I need two years of click history."** TinyURL Pro at $9 a month billed yearly, if 125 links a month is enough.
-- **"I'm already on Bitly and only need stats."** Core at $10 a month gets you 30 days of data, but you can't get a custom domain below Growth. Our [Bitly alternatives](/blog/bitly-alternatives) guide covers cheaper ways out, and [Bitly vs iShortn](/compare/bitly) compares the two directly.
+- **"I'm already on Bitly and only need stats."** Core at $10 a month gets you 30 days of data, but branded links on your own domain start on Growth. Our [Bitly alternatives](/blog/bitly-alternatives) guide covers cheaper ways out, and [Bitly vs iShortn](/compare/bitly) compares the two directly.
 
 ## Where iShortn fits
 
