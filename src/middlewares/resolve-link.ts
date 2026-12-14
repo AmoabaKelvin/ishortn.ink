@@ -124,6 +124,8 @@ type ResolveShortLinkParams = {
   alias: string;
   country: string;
   city: string;
+  /** Cloudflare's `cf.asn`; see isScannerClick. */
+  asn: number | undefined;
   ip: string;
   headers: Headers;
   baseUrl: string;
@@ -143,7 +145,7 @@ export type LinkResolution = {
 export async function resolveShortLink(
   params: ResolveShortLinkParams,
 ): Promise<LinkResolution | null> {
-  const { domain, alias, country, city, ip, headers, baseUrl } = params;
+  const { domain, alias, country, city, asn, ip, headers, baseUrl } = params;
 
   try {
     const link = await resolveLink(domain, alias);
@@ -210,6 +212,7 @@ export async function resolveShortLink(
           ip,
           country,
           city,
+          asn,
           ipHashSecret: env.IP_HASH_SECRET,
           matchedGeoRuleId: geoResult.ruleId,
           visitId,
@@ -234,6 +237,7 @@ export async function resolveShortLink(
         ip,
         country,
         city,
+        asn,
         ipHashSecret: env.IP_HASH_SECRET,
         visitId,
       }),

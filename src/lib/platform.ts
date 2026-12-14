@@ -1,8 +1,9 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
+/** Location and network (autonomous system number) of the request, from Cloudflare. */
 export function getRequestGeo() {
   const { cf } = getCloudflareContext();
-  return { country: cf?.country, city: cf?.city };
+  return { country: cf?.country, city: cf?.city, asn: cf?.asn };
 }
 
 export function getClientIp(headers: Headers): string | undefined {
