@@ -1,8 +1,9 @@
 ---
 title: "Bitly Custom Domain: What It Costs, Whether You Can Get One Free, and How to Set One Up"
 seoTitle: "Bitly Custom Domain: Cost, Free Options and Setup"
-description: "A branded domain on Bitly starts with the Growth plan at $29 a month. What the complimentary domain really is, which tools include a custom domain for less or free, and the DNS setup for a subdomain or root domain."
+description: "Branded links on your own domain start with Bitly Growth at $29 a month. What the complimentary domain really is, cheaper or free options, and DNS setup."
 date: "2026-12-03"
+updated: "2026-12-14"
 author: "Kelvin Amoaba"
 tags: ["bitly", "custom domain", "branded links", "dns", "guide"]
 published: true
@@ -14,7 +15,7 @@ This post covers what a branded domain costs on Bitly and elsewhere, whether you
 
 ## The short version
 
-- **Bitly's cheapest plan with a custom domain is Growth**: $29 a month billed yearly ($348 a year), or $35 billed monthly. The Free and Core plans don't include one ([Bitly pricing](https://bitly.com/pages/pricing)).
+- **Bitly's cheapest plan with branded links on your own domain is Growth**: $29 a month billed yearly ($348 a year), or $35 billed monthly. Free has no custom domain. Bitly's pricing page now also lists a "complimentary custom domain" on Core ($10 a month, billed yearly), but its plan comparison ticks "Custom Branded Links" only from Growth up, so ask Bitly what Core lets you do with that domain before you buy it for branded links ([Bitly pricing](https://bitly.com/pages/pricing), checked 14 December 2026).
 - **Growth and Premium include one custom domain.** Bitly's plan comparison lists "Multiple Custom Domains" only on Enterprise.
 - **The "complimentary" domain isn't yours.** Bitly registers it for you. Bitly says it "cannot be transferred to you or another owner", and if you leave, links on it stop working when the registration runs out.
 - **You can't get a custom domain free on Bitly.** Short.io, Dub and Rebrandly include one or more on their free plans. iShortn Pro is $8 a month with 3 custom domains.
@@ -27,7 +28,7 @@ From Bitly's [pricing page](https://bitly.com/pages/pricing), in US dollars:
 | Plan | Price | Custom domains | Destination changes ("redirects") | Click data kept |
 |---|---|---|---|---|
 | Free | $0 | None | None | None listed |
-| Core | $10/month, billed yearly only | None | 5 a month | 30 days |
+| Core | $10/month, billed yearly only | Complimentary domain listed, but no "Custom Branded Links" in Bitly's comparison | 5 a month | 30 days |
 | Growth | $29/month billed yearly, $35 billed monthly | 1 (complimentary or your own) | 20 a month | 120 days |
 | Premium | $199/month billed yearly, $300 billed monthly | 1 (complimentary or your own) | 110 a month | 1 year |
 | Enterprise | Custom quote | Multiple | Custom | 2 years |
@@ -59,7 +60,7 @@ For anything printed (packaging, brochures, signs, business cards), buy your own
 
 ## Can you get a custom domain for free?
 
-Not on Bitly. The Free and Core plans have no custom domain, and the complimentary domain needs Growth.
+Not on Bitly. The Free plan has no custom domain. Core ($10 a month, billed yearly) lists a complimentary domain, but Bitly's plan comparison only ticks branded links from Growth, at $29 a month billed yearly.
 
 Some other link shorteners include custom domains on their free plans. From each company's pricing page, checked 26 November 2026:
 
