@@ -230,9 +230,10 @@ export function getSubscriptionMode(subscription?: Subscription | null): Subscri
 }
 
 /**
- * A Paddle pause that is scheduled but not yet in effect: it starts at the end of the paid
- * period (`renewsAt`, see normalizePaddleSubscription) and billing resumes on `pausedUntil`.
- * Lemon Squeezy pauses take effect at once, so its rows never have one.
+ * A pause that is scheduled but not yet in effect: it starts at the end of the paid period
+ * (`renewsAt`) and billing resumes on the returned date. Paddle holds it as a scheduled change
+ * (`pausedUntil`, see normalizePaddleSubscription); Lemon Squeezy can't schedule one, so its rows
+ * keep the request in `pauseScheduledUntil` until the scheduled-pauses cron applies it.
  */
 export function scheduledPause(
   subscription?: {
@@ -240,16 +241,41 @@ export function scheduledPause(
     status?: string | null;
     renewsAt?: Date | null;
     pausedUntil?: Date | null;
+    pauseScheduledUntil?: Date | null;
   } | null,
 ): { startsAt: Date | null; resumesAt: Date } | null {
-  if (
-    subscription?.billingProvider !== "paddle" ||
-    subscription.status !== "active" ||
-    !subscription.pausedUntil
-  ) {
-    return null;
-  }
-  return { startsAt: subscription.renewsAt ?? null, resumesAt: subscription.pausedUntil };
+  if (subscription?.status !== "active") return null;
+  const resumesAt =
+    subscription.billingProvider === "paddle"
+      ? subscription.pausedUntil
+      : subscription.pauseScheduledUntil;
+  if (!resumesAt) return null;
+  return { startsAt: subscription.renewsAt ?? null, resumesAt };
+}
+
+/**
+ * How long before renewal a scheduled Lemon Squeezy pause is sent to the provider. The cron runs
+ * every 15 minutes, so this leaves several attempts before the renewal charge; the customer gives
+ * up at most this much of the paid period.
+ */
+export const LEMON_SQUEEZY_PAUSE_LEAD_MS = 60 * 60 * 1000;
+
+/**
+ * When a Lemon Squeezy pause of `months` requested at `now` starts and ends. It starts at renewal
+ * so the paid period is kept; with renewal already inside the lead window (or unknown) there is no
+ * time to schedule it, so it is applied at once (`applyNow`).
+ */
+export function lemonSqueezyPauseWindow(
+  months: number,
+  renewsAt: Date | null | undefined,
+  now = new Date(),
+) {
+  const startsAt = renewsAt && renewsAt > now ? renewsAt : now;
+  return {
+    startsAt,
+    resumesAt: pauseResumesAt(months, startsAt),
+    applyNow: startsAt.getTime() - now.getTime() <= LEMON_SQUEEZY_PAUSE_LEAD_MS,
+  };
 }
 
 export const PAUSE_MONTH_OPTIONS = [1, 2, 3] as const;

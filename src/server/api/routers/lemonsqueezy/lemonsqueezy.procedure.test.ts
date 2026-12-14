@@ -4,7 +4,8 @@ import { lemonSqueezySetup } from "@lemonsqueezy/lemonsqueezy.js";
 import { eq } from "drizzle-orm";
 
 import { env } from "@/env.mjs";
-import { pauseResumesAt } from "@/lib/billing/plans";
+import { paidPlan } from "@/lib/billing/entitlements";
+import { pauseResumesAt, scheduledPause } from "@/lib/billing/plans";
 import { db } from "@/server/db";
 import * as schema from "@/server/db/schema";
 
@@ -139,41 +140,84 @@ describe.skipIf(!testDatabaseUrl)("lemonsqueezy cancel flow (MySQL)", () => {
     await cleanup();
   });
 
-  test.each([1, 2, 3])("a %p month pause voids billing until then", async (months) => {
-    await seed();
+  test.each([1, 2, 3])(
+    "a %p month pause keeps the paid period and starts at renewal",
+    async (months) => {
+      const renewsAt = new Date(Math.floor((Date.now() + 20 * DAY) / 1000) * 1000);
+      await seed({ renewsAt });
+      provider("paused");
+
+      const result = await caller().pauseSubscription({
+        months,
+        reason: "temporary_pause",
+        feedback: "Back soon",
+      });
+
+      // Lemon Squeezy pauses at once, so nothing is sent until just before renewal.
+      expect(requests).toHaveLength(0);
+      const row = await stored();
+      expect(row?.status).toBe("active");
+      expect(paidPlan(row)).toBe("pro");
+      expect(row?.pausedUntil).toBeNull();
+      expect(row?.pauseScheduledUntil).toEqual(pauseResumesAt(months, renewsAt));
+      expect(scheduledPause(row)).toEqual({
+        startsAt: renewsAt,
+        resumesAt: pauseResumesAt(months, renewsAt),
+      });
+      expect(result.message).toContain("Your subscription pauses on");
+
+      const records = await cancellations();
+      expect(records).toHaveLength(1);
+      expect(records[0]).toMatchObject({
+        subscriptionId: SUBSCRIPTION_ID,
+        fromPlan: "pro",
+        toPlan: "free",
+        billingInterval: "monthly",
+        variantId: PRO_MONTHLY_VARIANT,
+        reason: "temporary_pause",
+        feedback: "Back soon",
+        offerShown: "pause",
+        outcome: "paused",
+        pauseMonths: months,
+      });
+    },
+  );
+
+  test("a pause asked for inside the last hour before renewal is sent at once from renewal", async () => {
+    const renewsAt = new Date(Math.floor((Date.now() + 30 * 60 * 1000) / 1000) * 1000);
+    await seed({ renewsAt });
     provider("paused");
 
-    const before = Date.now();
-    await caller().pauseSubscription({ months, reason: "temporary_pause", feedback: "Back soon" });
-    const after = Date.now();
+    await caller().pauseSubscription({ months: 2, reason: "other" });
 
     const patch = requests.find((request) => request.method === "PATCH");
     expect(patch?.url).toContain(`/v1/subscriptions/${SUBSCRIPTION_ID}`);
-    const pause = patch?.body?.data.attributes.pause;
-    expect(pause?.mode).toBe("void");
-    const resumesAt = new Date(pause?.resumes_at ?? 0).getTime();
-    expect(resumesAt).toBeGreaterThanOrEqual(pauseResumesAt(months, new Date(before)).getTime());
-    expect(resumesAt).toBeLessThanOrEqual(pauseResumesAt(months, new Date(after)).getTime());
-
+    expect(patch?.body?.data.attributes.pause).toEqual({
+      mode: "void",
+      resumes_at: pauseResumesAt(2, renewsAt).toISOString(),
+    });
     const row = await stored();
     expect(row?.status).toBe("paused");
-    // MySQL datetime keeps whole seconds.
-    expect(Math.abs((row?.pausedUntil?.getTime() ?? 0) - resumesAt)).toBeLessThan(1000);
+    expect(row?.pausedUntil).toEqual(pauseResumesAt(2, renewsAt));
+    expect(row?.pauseScheduledUntil).toBeNull();
+  });
 
-    const records = await cancellations();
-    expect(records).toHaveLength(1);
-    expect(records[0]).toMatchObject({
-      subscriptionId: SUBSCRIPTION_ID,
-      fromPlan: "pro",
-      toPlan: "free",
-      billingInterval: "monthly",
-      variantId: PRO_MONTHLY_VARIANT,
-      reason: "temporary_pause",
-      feedback: "Back soon",
-      offerShown: "pause",
-      outcome: "paused",
-      pauseMonths: months,
-    });
+  test("a scheduled pause can't be requested twice and is resumed without a provider call", async () => {
+    await seed({ pauseScheduledUntil: new Date(Date.now() + 50 * DAY) });
+    provider("active");
+
+    expect(caller().pauseSubscription({ months: 1, reason: "other" })).rejects.toThrow(
+      "Your subscription is already set to pause.",
+    );
+    expect(caller().downgradeWithFeedback({ targetPlan: "free", reason: "other" })).rejects.toThrow(
+      "Your subscription is set to pause. Resume it before changing plans.",
+    );
+
+    await caller().resumeSubscription();
+    expect(requests).toHaveLength(0);
+    const row = await stored();
+    expect(row?.status).toBe("active");
+    expect(row?.pauseScheduledUntil).toBeNull();
   });
 
   test.each([

@@ -25,7 +25,14 @@ const CRON_ROUTES = new Map([
   ["0 5 * * *", ["/api/cron/entitlements"]],
   ["25 * * * *", ["/api/cron/entitlements?emails=1"]],
   ["30 */6 * * *", ["/api/cron/phishing-rescan"]],
-  ["5,20,35,50 * * * *", ["/api/cron/phishing-rescan?backlog=1", "/api/cron/webhook-retries"]],
+  [
+    "5,20,35,50 * * * *",
+    [
+      "/api/cron/phishing-rescan?backlog=1",
+      "/api/cron/scheduled-pauses",
+      "/api/cron/webhook-retries",
+    ],
+  ],
   [
     "10 * * * *",
     [

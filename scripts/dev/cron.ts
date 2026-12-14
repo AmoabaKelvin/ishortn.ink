@@ -19,6 +19,7 @@ const CRON_ROUTES = [
   "events-paused-reminder",
   "first-link-nudge",
   "promo-paused-notice",
+  "scheduled-pauses",
   "scheduled-reports",
   "upgrade-nudge",
   "link-creation-health",

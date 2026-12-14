@@ -7,6 +7,8 @@ import {
   getSubscriptionMode,
   isSubscriptionEntitled,
   hasProviderSubscription,
+  LEMON_SQUEEZY_PAUSE_LEAD_MS,
+  lemonSqueezyPauseWindow,
   pauseResumesAt,
   resolvePlan,
   scheduledPause,
@@ -233,6 +235,22 @@ describe("Paddle subscriptions", () => {
     expect(scheduledPause(sub({ status: "active", pausedUntil: inPeriod }))).toBeNull();
   });
 
+  test("a Lemon Squeezy pause request is a scheduled pause until it is applied", () => {
+    const requested = sub({
+      status: "active",
+      renewsAt: inPeriod,
+      pauseScheduledUntil: pastPeriod,
+    });
+    expect(scheduledPause(requested)).toEqual({ startsAt: inPeriod, resumesAt: pastPeriod });
+    expect(getSubscriptionMode(requested)).toBe("resume");
+    // Applied: the provider reports it paused and the request is cleared.
+    expect(scheduledPause(sub({ status: "paused", pausedUntil: pastPeriod }))).toBeNull();
+    // A Paddle row ignores the Lemon Squeezy column.
+    expect(scheduledPause(paddleSub({ status: "active", pauseScheduledUntil: pastPeriod }))).toBe(
+      null,
+    );
+  });
+
   test("the interval comes from the stored column", () => {
     expect(subscriptionInterval(paddleSub({ billingInterval: "annual" }))).toBe("annual");
     expect(subscriptionInterval(paddleSub({ billingInterval: "monthly" }))).toBe("monthly");
@@ -277,6 +295,35 @@ describe("pauseResumesAt", () => {
     [3, "2027-02-23T10:00:00.000Z"],
   ])("%p months", (months, expected) => {
     expect(pauseResumesAt(months, new Date("2026-11-23T10:00:00Z")).toISOString()).toBe(expected);
+  });
+});
+
+describe("lemonSqueezyPauseWindow", () => {
+  const now = new Date("2026-12-14T10:00:00Z");
+
+  test("starts at renewal, keeping the paid period, and counts the months from there", () => {
+    const renewsAt = new Date("2026-12-28T09:30:00Z");
+    expect(lemonSqueezyPauseWindow(2, renewsAt, now)).toEqual({
+      startsAt: renewsAt,
+      resumesAt: new Date("2027-02-28T09:30:00Z"),
+      applyNow: false,
+    });
+  });
+
+  test("applies at once when renewal is inside the lead window, has passed or is unknown", () => {
+    const soon = new Date(now.getTime() + LEMON_SQUEEZY_PAUSE_LEAD_MS);
+    expect(lemonSqueezyPauseWindow(1, soon, now)).toEqual({
+      startsAt: soon,
+      resumesAt: pauseResumesAt(1, soon),
+      applyNow: true,
+    });
+    const passed = new Date(now.getTime() - 60_000);
+    expect(lemonSqueezyPauseWindow(1, passed, now)).toEqual({
+      startsAt: now,
+      resumesAt: pauseResumesAt(1, now),
+      applyNow: true,
+    });
+    expect(lemonSqueezyPauseWindow(3, null, now).applyNow).toBe(true);
   });
 });
 
