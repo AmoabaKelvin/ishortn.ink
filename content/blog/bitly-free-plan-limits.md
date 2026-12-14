@@ -1,17 +1,17 @@
 ---
-title: "Bitly Free Plan Limits in 2026 (and What to Use Instead)"
-seoTitle: "Bitly Free Plan Limits in 2026, and Alternatives"
-description: "Bitly Free gives you 5 links and 2 QR codes a month, with no click stats, no editing and an ad page before each redirect. Here's every limit, and the alternatives."
+title: "Is Bitly Free? Bitly Free Plan Limits in 2026"
+seoTitle: "Is Bitly Free? Bitly Free Plan Limits in 2026"
+description: "Yes, but only 5 links and 2 QR codes a month, with no click stats, no edits and an ad page before each link. Every limit, Core's price, and alternatives."
 date: "2026-11-24"
 author: "Kelvin Amoaba"
 tags: ["bitly", "bitly free plan", "url shortener", "qr code", "comparison"]
 published: true
-updated: "2026-12-02"
+updated: "2026-12-14"
 ---
 
-Bitly's free plan is a lot smaller than it used to be. If you've just hit a "monthly limit reached" message, or you're wondering why your Bitly QR code has no scan numbers, this guide lists every limit on Bitly Free today, what happens when you reach one, and what to use if the free plan no longer works for you.
+Yes, Bitly is still free in 2026, but the free plan is small: 5 short links a month, no click stats, no way to edit a link, and an ad page before every redirect. If you've just hit a "monthly limit reached" message, or your Bitly QR code shows no scan numbers, this guide lists every limit on Bitly Free, what happens when you reach one, and what to use instead.
 
-We make iShortn, one of the alternatives below. Every Bitly fact here comes from Bitly's own [pricing page](https://bitly.com/pages/pricing), [help center](https://support.bitly.com) and [blog](https://bitly.com/blog/bitly-free-plan/), checked on 22 November 2026. Bitly changes its plans often, so check those pages before you decide.
+We make iShortn, one of the alternatives below. Every Bitly fact here comes from Bitly's own [pricing page](https://bitly.com/pages/pricing), [help center](https://support.bitly.com) and [blog](https://bitly.com/blog/bitly-free-plan/). We first checked them on 22 November 2026 and rechecked the plan limits and prices on the pricing page on 14 December 2026. Bitly changes its plans often, so check those pages before you decide.
 
 ## Is Bitly free?
 
@@ -57,6 +57,8 @@ That last point catches small businesses the most. A menu, a flyer or a shop win
 People who open a link made on a free Bitly account see a Bitly page first. It previews the destination and shows an ad, and the visitor has to continue from there. Bitly's help article ["Why are there ads on my links?"](https://support.bitly.com/hc/en-us/articles/32874287800333-Why-are-there-ads-on-my-links), updated 31 August 2026, says ads fund the free plan and that paid plans remove them.
 
 For a personal link that's a small annoyance. For a business, it means the first thing a customer sees after tapping your link is someone else's ad.
+
+If someone sends you a bit.ly link and you want to know where it goes before you tap it, paste it into our free [URL expander](/url-expander). It follows each redirect and shows the final page without the ad page, and it runs a Safe Browsing check on the destination.
 
 ## What happens when you hit a limit
 
