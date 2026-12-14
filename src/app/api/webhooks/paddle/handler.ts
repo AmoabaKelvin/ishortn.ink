@@ -262,11 +262,11 @@ async function handleTransactionCompleted(
     if (completed) {
       const account = await db.query.user.findFirst({
         where: eq(user.id, completed.userId),
-        columns: { email: true },
+        columns: { email: true, isInternal: true },
       });
       if (account) {
         captureServerEvent(
-          { id: completed.userId, email: account.email },
+          { id: completed.userId, email: account.email, isInternal: account.isInternal },
           "order_completed",
           completed.properties,
         );

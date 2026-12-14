@@ -187,6 +187,9 @@ export const user = mysqlTable(
     deletedAt: timestamp("deletedAt"), // Soft delete timestamp for account transfer grace period
     // Platform admin
     isAdmin: boolean("isAdmin").default(false),
+    // Team, QA and smoke-test account (isInternalEmail in lib/analytics/internal-accounts.ts), set
+    // when the row is created. Admin signup and conversion counts leave these accounts out.
+    isInternal: boolean("isInternal").notNull().default(false),
     // Ban status
     banned: boolean("banned").default(false),
     bannedAt: timestamp("bannedAt"),
@@ -1820,6 +1823,8 @@ export const checkoutStart = mysqlTable(
     promoCode: varchar("promoCode", { length: 64 }),
     // Which billing provider hosted the checkout; existing rows read as Lemon Squeezy.
     provider: varchar("provider", { length: 16 }).notNull().default("lemonsqueezy"),
+    // User.isInternal at the time of the checkout, so checkout counts filter on one column.
+    isInternal: boolean("isInternal").notNull().default(false),
     createdAt: timestamp("createdAt").defaultNow().notNull(),
   },
   (table) => ({

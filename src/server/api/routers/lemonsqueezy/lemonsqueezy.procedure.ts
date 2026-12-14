@@ -486,7 +486,7 @@ export type NewCheckoutDeps = {
 
 export type NewCheckoutInput = CreateCheckoutOrUpdateInput & {
   userId: string;
-  user: { email: string | null } | null | undefined;
+  user: { email: string | null; isInternal: boolean } | null | undefined;
   subscription: Subscription | null | undefined;
 };
 
@@ -597,13 +597,14 @@ export async function startNewCheckout(deps: NewCheckoutDeps, input: NewCheckout
       source: input.source ?? null,
       promoCode: discountCode ?? null,
       provider,
+      isInternal: input.user?.isInternal ?? false,
     }),
   );
 
   // Sandbox checkouts are test runs; sending them would count them in the checkout funnel.
   if (paddle?.environment !== "sandbox") {
     captureServerEvent(
-      { id: userId, email: input.user?.email },
+      { id: userId, email: input.user?.email, isInternal: input.user?.isInternal },
       "checkout_started",
       checkoutEventProperties({
         plan,
@@ -627,12 +628,16 @@ async function reportCheckoutFailure(
   const userId = ctx.auth.userId;
   const properties = checkoutFailureProperties(attempt, error);
   log.warn({ userId, ...properties }, "checkout request failed");
-  // Read only on this path, to leave internal accounts out of the funnel like checkout_started.
+  // Read only on this path, to mark internal accounts in the funnel like checkout_started.
   const row = await ctx.db.query.user.findFirst({
     where: (table, { eq }) => eq(table.id, userId),
-    columns: { email: true },
+    columns: { email: true, isInternal: true },
   });
-  captureServerEvent({ id: userId, email: row?.email }, "checkout_failed", properties);
+  captureServerEvent(
+    { id: userId, email: row?.email, isInternal: row?.isInternal },
+    "checkout_failed",
+    properties,
+  );
 }
 
 // A failed checkout request leaves the customer on the pricing page with no checkout, so every
@@ -692,6 +697,7 @@ export const createLemonsqueezyRouter = (deps: BillingDeps = defaultBillingDeps)
                 interval: subscriptionInterval(userSubscription),
                 source: "unpaid_recovery",
                 provider: "lemonsqueezy",
+                isInternal: user?.isInternal ?? false,
               },
               ctx.db,
             ),

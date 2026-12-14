@@ -1,6 +1,7 @@
 import { currentUser } from "@clerk/nextjs/server";
 import { eq } from "drizzle-orm";
 
+import { isInternalEmail } from "@/lib/analytics/internal-accounts";
 import { logger } from "@/lib/logger";
 import { storedName } from "@/lib/utils/user-name";
 import { db } from "@/server/db";
@@ -66,7 +67,12 @@ export async function ensureUser(userId: string): Promise<UserAccess | undefined
     await db
       .insert(user)
       // New accounts have nothing above their plan to check (see ensurePlanChecked).
-      .values({ id: userId, ...values, planCheckedAt: new Date() })
+      .values({
+        id: userId,
+        ...values,
+        isInternal: isInternalEmail(values.email),
+        planCheckedAt: new Date(),
+      })
       .onDuplicateKeyUpdate({ set: values });
   } catch (err) {
     // Every dashboard route depends on this row, so a failure here is a site-wide 500 for the user.

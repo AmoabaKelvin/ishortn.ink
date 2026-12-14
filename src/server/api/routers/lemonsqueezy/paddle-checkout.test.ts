@@ -363,7 +363,7 @@ describe("startNewCheckout", () => {
 
   const input = (userId: string): NewCheckoutInput => ({
     userId,
-    user: { email: "ada@example.com" },
+    user: { email: "ada@example.com", isInternal: false },
     subscription: null,
     plan: "pro",
     interval: "monthly",
@@ -471,8 +471,26 @@ describe("startNewCheckout", () => {
         source: "pricing",
         promoCode: promoCode ?? null,
         provider: "paddle",
+        isInternal: false,
       },
     ]);
+  });
+
+  test("a checkout from an internal account is recorded as internal", async () => {
+    const { client } = stubPaddle({});
+
+    await startNewCheckout(
+      {
+        recordStart,
+        paddleConfig: null,
+        paddleClient: client,
+        createLemonSqueezyCheckout,
+        configureLemonSqueezy,
+      },
+      { ...input("user_qa"), user: { email: "ishortn-phqa-1@example.com", isInternal: true } },
+    );
+
+    expect(starts).toEqual([expect.objectContaining({ userId: "user_qa", isInternal: true })]);
   });
 
   const paddleDeps = (client: PaddleCheckoutClient): NewCheckoutDeps => ({

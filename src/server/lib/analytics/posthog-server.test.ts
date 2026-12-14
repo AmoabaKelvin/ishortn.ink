@@ -42,10 +42,31 @@ describe("captureServerEvent", () => {
     });
   });
 
-  test("sends nothing for internal accounts", () => {
-    captureServerEvent({ id: "user_qa", email: "qa@euploading.com" }, "extension_limit_hit");
+  test("leaves the internal property off real users' events", () => {
+    captureServerEvent(
+      { id: "user_1", email: "ada@example.com", isInternal: false },
+      "order_completed",
+    );
+    const body = JSON.parse(String(fetchSpy.mock.calls[0]?.[1]?.body));
+    expect(body.properties).not.toHaveProperty("internal");
+    expect(body.properties).not.toHaveProperty("$set");
+  });
+
+  test("marks internal accounts' events and person as internal", () => {
+    captureServerEvent({ id: "user_qa", email: "ishortn-phqa-7@example.com" }, "checkout_started");
     captureServerEvent({ id: "user_bot", email: "bot@mail.ishortn.ink" }, "extension_connected");
-    expect(fetchSpy).not.toHaveBeenCalled();
+    captureServerEvent(
+      { id: "user_team", email: "team@example.com", isInternal: true },
+      "order_completed",
+    );
+
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
+    for (const [, init] of fetchSpy.mock.calls) {
+      expect(JSON.parse(String(init?.body)).properties).toMatchObject({
+        internal: true,
+        $set: { internal: true },
+      });
+    }
   });
 
   test("sends nothing when the user has no email", () => {
