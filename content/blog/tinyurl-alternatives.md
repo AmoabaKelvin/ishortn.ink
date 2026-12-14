@@ -90,7 +90,7 @@ Switch when you need to measure clicks, change links after sharing them, or prin
 
 ## How to switch from TinyURL
 
-TinyURL links on `tinyurl.com` stay on TinyURL's domain, so you can't move them. They'll keep working. Make new links on the new service and update the places you control, such as your bio, website, email signature and pinned posts.
+TinyURL links on `tinyurl.com` stay on TinyURL's domain, so you can't move them. They'll keep working. Make new links on the new service and update the places you control, such as your bio, website, email signature and pinned posts. To see where an old TinyURL link points before you remake it, paste it into the [URL expander](/url-expander).
 
 If you're making the move anyway, consider putting new links on your own domain, like `go.yourbrand.com`, so you never have to switch short links again.
 

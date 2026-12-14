@@ -87,6 +87,8 @@ In the page's settings, choose your verified domain under **Custom domain** and 
 
 Replace the linktr.ee address in your Instagram, TikTok and X bios, your email signature, your Google Business Profile and anything you're about to print. Don't delete your Linktree straight away. Older posts and printed material may still point at it, so keep it live for a while, and edit it down to a single link to your new page.
 
+Instagram lets you list up to 5 links in your bio, so the old and new address can sit side by side for a few weeks. [How to add multiple links to your Instagram bio](/blog/how-to-add-multiple-links-to-instagram-bio) has the steps.
+
 ## Reading the numbers after a week
 
 Because each button is a tracked short link, a week of data answers practical questions:
