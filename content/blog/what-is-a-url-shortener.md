@@ -111,7 +111,7 @@ The catch is the same as above: the printed code depends on the shortener stayin
 
 A short link has two points of failure: the destination page and the shortener. If the shortener closes, every link on its domain dies, no matter how healthy the destination is.
 
-Google ran goo.gl for years, then [announced in 2024](https://developers.googleblog.com/en/google-url-shortener-links-will-no-longer-be-available/) that all goo.gl links would stop working on August 25, 2025. It softened that in August 2025: links that showed no activity were switched off on that date, and actively used links were kept. Firebase Dynamic Links, Google's app-link product on `page.link`, shut down on the same day.
+Google ran goo.gl for years, then [announced in 2024](https://developers.googleblog.com/en/google-url-shortener-links-will-no-longer-be-available/) that all goo.gl links would stop working on August 25, 2025. It softened that in August 2025: links that showed no activity were switched off on that date, and actively used links were kept. Firebase Dynamic Links, Google's app-link product on `page.link`, was set to close on the same day, but its [deprecation FAQ](https://firebase.google.com/support/dynamic-links-faq) now gives January 11, 2027 as the shutdown date. For other tools that have closed or changed, see our [tracker of dead and changed link shorteners and QR tools](/blog/dead-url-shorteners-and-qr-tools).
 
 How to protect yourself:
 

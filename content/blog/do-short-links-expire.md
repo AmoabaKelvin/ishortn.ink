@@ -47,7 +47,7 @@ If the domain registration expires, every link on it stops at once, and someone 
 
 Google announced in July 2024 that goo.gl links "will no longer return a response after August 25th, 2025". Its reason was that "more than 99% of them had no activity in the last month". In August 2025 [it changed course](https://blog.google/technology/developers/googl-link-shortening-update) to "preserve actively used links". Only links that "showed no activity in late 2024" were switched off, and goo.gl links made by Google's own apps, such as Maps sharing, kept working.
 
-So even Google switched off part of its own link shortener. If a link matters to you, think about what happens if the company behind it changes its plans. The only full protection is a link on a domain you own, which you can point at another service. More on that below.
+So even Google switched off part of its own link shortener. If a link matters to you, think about what happens if the company behind it changes its plans. The only full protection is a link on a domain you own, which you can point at another service. More on that below. For other link shorteners and QR tools that have closed or changed, see [our tracker](/blog/dead-url-shorteners-and-qr-tools).
 
 ### 5. The destination page is gone
 
