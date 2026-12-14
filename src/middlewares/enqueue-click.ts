@@ -1,6 +1,7 @@
 // Kept free of db, logger and env.mjs imports: the worker's cached redirect
 // (cached-redirect.ts) records clicks through this outside the Next bundle.
 import { describeVisitor } from "@/lib/core/analytics/visitor";
+import { isScannerClick } from "@/lib/utils/is-bot";
 import { enqueueClickEvent } from "@/server/lib/click-queue";
 
 import type { Link } from "@/lib/core/cache";
@@ -11,6 +12,8 @@ type RecordClickOptions = {
   ip: string;
   country: string;
   city: string;
+  /** Cloudflare's `cf.asn` for the request; see isScannerClick. */
+  asn: number | undefined;
   /** `IP_HASH_SECRET`, passed in so this module never loads env.mjs. */
   ipHashSecret: string | undefined;
   matchedGeoRuleId?: number;
@@ -20,7 +23,18 @@ type RecordClickOptions = {
 
 /** Queues a click. Drops bots here; quota and persistence happen in the consumer. */
 export async function recordClick(opts: RecordClickOptions): Promise<void> {
-  const { headers, link, ip, country, city, ipHashSecret, matchedGeoRuleId, visitId } = opts;
+  const { headers, link, ip, country, city, asn, ipHashSecret, matchedGeoRuleId, visitId } = opts;
+  // Mail scanners open every link in an email within minutes of delivery. There is no
+  // column to count them in, so the decision is only logged (the logger can't load here).
+  if (isScannerClick(headers, asn)) {
+    console.info({
+      component: "enqueue-click",
+      msg: "scanner click dropped",
+      linkId: link.id,
+      asn,
+    });
+    return;
+  }
   const visitor = await describeVisitor({
     headers,
     ip,

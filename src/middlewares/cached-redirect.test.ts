@@ -84,20 +84,24 @@ async function redirectAndSettle(request = visit()) {
   return redirect;
 }
 
-describe("redirectFromCache", () => {
-  beforeAll(() => {
-    Reflect.set(globalThis, CLOUDFLARE_CONTEXT, {
-      env: {
-        LINK_CACHE_KV: { get: async (key: string) => kv.get(key) ?? null },
-        CLICK_QUEUE: {
-          send: async (event: ClickEvent) => {
-            sent.push(event);
-          },
+function setContext(cf: { country: string; city: string; asn?: number }) {
+  Reflect.set(globalThis, CLOUDFLARE_CONTEXT, {
+    env: {
+      LINK_CACHE_KV: { get: async (key: string) => kv.get(key) ?? null },
+      CLICK_QUEUE: {
+        send: async (event: ClickEvent) => {
+          sent.push(event);
         },
       },
-      cf: { country: "GH", city: "Accra" },
-      ctx: { waitUntil: () => {} },
-    });
+    },
+    cf,
+    ctx: { waitUntil: () => {} },
+  });
+}
+
+describe("redirectFromCache", () => {
+  beforeAll(() => {
+    setContext({ country: "GH", city: "Accra" });
   });
 
   beforeEach(() => {
@@ -151,6 +155,7 @@ describe("redirectFromCache", () => {
         ip: "203.0.113.9",
         country: "GH",
         city: "Accra",
+        asn: undefined,
         ipHashSecret: process.env.IP_HASH_SECRET,
       });
 
@@ -190,6 +195,20 @@ describe("redirectFromCache", () => {
       "qr",
       "instagram",
     ]);
+  });
+
+  test("a mail scanner's fetch redirects as usual but queues no click", async () => {
+    cache(cachedLink());
+    setContext({ country: "US", city: "Boydton", asn: 8075 });
+    try {
+      const redirect = await redirectAndSettle();
+
+      expect(redirect?.response.status).toBe(307);
+      expect(redirect?.response.headers.get("location")).toBe("https://example.com/landing");
+      expect(sent).toHaveLength(0);
+    } finally {
+      setContext({ country: "GH", city: "Accra" });
+    }
   });
 
   test("a destination that isn't a valid Location header goes to Next without a click", async () => {

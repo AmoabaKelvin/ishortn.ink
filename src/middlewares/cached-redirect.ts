@@ -109,6 +109,7 @@ export async function redirectFromCache(
     ip: getClientIp(request.headers) ?? "",
     country: geo.country ?? "Unknown",
     city: geo.city ?? "Unknown",
+    asn: geo.asn,
     ipHashSecret,
   });
   return { response, click };
