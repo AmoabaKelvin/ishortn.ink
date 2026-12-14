@@ -42,31 +42,36 @@ describe("captureServerEvent", () => {
     });
   });
 
-  test("leaves the internal property off real users' events", () => {
-    captureServerEvent(
-      { id: "user_1", email: "ada@example.com", isInternal: false },
-      "order_completed",
-    );
-    const body = JSON.parse(String(fetchSpy.mock.calls[0]?.[1]?.body));
-    expect(body.properties).not.toHaveProperty("internal");
-    expect(body.properties).not.toHaveProperty("$set");
-  });
-
-  test("marks internal accounts' events and person as internal", () => {
+  test("sends nothing for internal accounts", () => {
     captureServerEvent({ id: "user_qa", email: "ishortn-phqa-7@example.com" }, "checkout_started");
     captureServerEvent({ id: "user_bot", email: "bot@mail.ishortn.ink" }, "extension_connected");
     captureServerEvent(
       { id: "user_team", email: "team@example.com", isInternal: true },
       "order_completed",
     );
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
 
-    expect(fetchSpy).toHaveBeenCalledTimes(3);
-    for (const [, init] of fetchSpy.mock.calls) {
-      expect(JSON.parse(String(init?.body)).properties).toMatchObject({
-        internal: true,
-        $set: { internal: true },
-      });
+  test("sends nothing for addresses listed in INTERNAL_EMAILS", () => {
+    const { INTERNAL_EMAILS } = env;
+    Object.assign(env, { INTERNAL_EMAILS: "team@example.com" });
+    try {
+      captureServerEvent({ id: "user_team", email: "Team@Example.com" }, "checkout_started");
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      Object.assign(env, { INTERNAL_EMAILS });
     }
+  });
+
+  test("sends real users' events without internal properties", () => {
+    captureServerEvent(
+      { id: "user_1", email: "ada@example.com", isInternal: false },
+      "order_completed",
+    );
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const body = JSON.parse(String(fetchSpy.mock.calls[0]?.[1]?.body));
+    expect(body.properties).not.toHaveProperty("internal");
+    expect(body.properties).not.toHaveProperty("$set");
   });
 
   test("sends nothing when the user has no email", () => {

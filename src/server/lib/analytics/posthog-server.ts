@@ -22,10 +22,10 @@ export type ServerEventUser = {
 
 /**
  * Sends one event to PostHog's capture endpoint after the response, under the user's id (the
- * same distinct id the browser identifies with). No-op when PostHog isn't configured or the user
- * has no email: every real account has one, so a missing email means no User row was found, which
- * only happens in test and local runs. Internal accounts' events carry `internal: true` and set
- * the same person property, so PostHog's internal-user filter can leave them out.
+ * same distinct id the browser identifies with). No-op when PostHog isn't configured, the user is
+ * an internal account, or the user has no email: every real account has one, so a missing email
+ * means no User row was found, which only happens in test and local runs. Internal accounts are
+ * dropped rather than tagged because funnel queries read PostHog without an internal filter.
  */
 export function captureServerEvent(
   user: ServerEventUser,
@@ -34,8 +34,7 @@ export function captureServerEvent(
 ): void {
   const host = env.NEXT_PUBLIC_POSTHOG_HOST;
   const apiKey = env.NEXT_PUBLIC_POSTHOG_KEY;
-  if (!host || !apiKey || !user.email) return;
-  const internal = Boolean(user.isInternal) || isInternalEmail(user.email);
+  if (!host || !apiKey || !user.email || user.isInternal || isInternalEmail(user.email)) return;
 
   const send = fetch(new URL("/i/v0/e/", host), {
     method: "POST",
@@ -44,11 +43,7 @@ export function captureServerEvent(
       api_key: apiKey,
       event,
       distinct_id: user.id,
-      properties: {
-        ...properties,
-        $lib: "ishortn-server",
-        ...(internal && { internal: true, $set: { internal: true } }),
-      },
+      properties: { ...properties, $lib: "ishortn-server" },
       timestamp: new Date().toISOString(),
     }),
     signal: AbortSignal.timeout(5000),
