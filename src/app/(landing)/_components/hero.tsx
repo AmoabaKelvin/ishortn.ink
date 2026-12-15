@@ -12,9 +12,10 @@ import { Link } from "next-view-transitions";
 import { useState } from "react";
 
 import { serializeShortenIntentCookie } from "@/lib/auth/shorten-intent";
-import { Paths } from "@/lib/constants/app";
+import { Paths, REPO_PATH, REPO_URL } from "@/lib/constants/app";
 import { cn } from "@/lib/utils";
 
+import { formatPlanFacts, homePlanFacts, type HomePlanFacts } from "../_lib/home-plan-facts";
 import {
   ButtonLink,
   buttonClass,
@@ -145,6 +146,26 @@ const LinkCardMock = () => (
   </div>
 );
 
+export const HeroPlanFacts = ({ facts = homePlanFacts }: { facts?: HomePlanFacts }) => {
+  const f = formatPlanFacts(facts);
+  return (
+    <p className="mt-4 max-w-[52ch] text-pretty text-sm text-neutral-500">
+      Free plan: {f.links} links and {f.events} tracked clicks a month, {f.qrCodes} dynamic QR codes
+      that never expire, and a link-in-bio page. Pro is {f.proPrice} a month and adds custom
+      domains. Open source (MIT):{" "}
+      <a
+        href={REPO_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="break-words underline decoration-neutral-300 underline-offset-4 hover:text-neutral-900 hover:decoration-neutral-900"
+      >
+        {REPO_PATH}
+      </a>
+      .
+    </p>
+  );
+};
+
 export const Hero = () => {
   const [url, setUrl] = useState("");
   const [loading, setLoading] = useState(false);
@@ -179,6 +200,7 @@ export const Hero = () => {
             Short links, QR codes, and link-in-bio pages with analytics built in. Made for creators,
             marketers, and teams who want to know what works.
           </p>
+          <HeroPlanFacts />
 
           <div className="mt-8 flex max-w-md flex-col gap-2">
             <form onSubmit={shorten} className="flex flex-col gap-2">

@@ -53,7 +53,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: MetadataRoute.Sitemap = [
     {
       url: absoluteUrl(""),
-      lastModified: "2026-09-19",
+      lastModified: "2026-12-15",
       changeFrequency: "weekly",
       priority: 1.0,
     },
