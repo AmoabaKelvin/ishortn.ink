@@ -9,7 +9,8 @@ import type { MetadataRoute } from "next";
 
 // lastModified must only change when a page's content does: fixed dates for static routes (bump
 // them when you edit the page), data dates for compare, solutions, blog and changelog. new Date()
-// here would change on every build and teach crawlers to ignore lastmod.
+// here would change on every build and teach crawlers to ignore lastmod. When a PR changes a
+// landing page's visible text, bump its date here in the same PR.
 // Floor for the derived dates below, so an empty post list still yields a valid date.
 const SITE_LASTMOD_FLOOR = "2026-09-19";
 // Bump when the docs pages change.
@@ -53,25 +54,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: MetadataRoute.Sitemap = [
     {
       url: absoluteUrl(""),
-      lastModified: "2026-09-19",
+      lastModified: "2026-12-13",
       changeFrequency: "weekly",
       priority: 1.0,
     },
     {
       url: absoluteUrl("/pricing"),
-      lastModified: "2026-11-20",
+      lastModified: "2026-12-09",
       changeFrequency: "weekly",
       priority: 0.9,
     },
     {
       url: absoluteUrl("/features"),
-      lastModified: "2026-11-21",
+      lastModified: "2026-11-26",
       changeFrequency: "weekly",
       priority: 0.9,
     },
     {
       url: absoluteUrl("/qr-code-generator"),
-      lastModified: new Date("2026-11-20").toISOString(),
+      lastModified: "2026-12-04",
       changeFrequency: "monthly",
       priority: 0.9,
     },
@@ -83,7 +84,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     {
       url: absoluteUrl("/qr-code-generator/vcard"),
-      lastModified: "2026-11-28",
+      lastModified: "2026-11-29",
       changeFrequency: "monthly",
       priority: 0.8,
     },
@@ -95,31 +96,31 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     {
       url: absoluteUrl("/qr-code-generator/multiple-links"),
-      lastModified: "2026-11-29",
+      lastModified: "2026-12-04",
       changeFrequency: "monthly",
       priority: 0.8,
     },
     {
       url: absoluteUrl("/qr-code-generator/bulk"),
-      lastModified: "2026-11-29",
+      lastModified: "2026-12-04",
       changeFrequency: "monthly",
       priority: 0.8,
     },
     {
       url: absoluteUrl("/utm-builder"),
-      lastModified: "2026-11-21",
+      lastModified: "2026-11-29",
       changeFrequency: "monthly",
       priority: 0.9,
     },
     {
       url: absoluteUrl("/url-expander"),
-      lastModified: "2026-11-26",
+      lastModified: "2026-12-04",
       changeFrequency: "monthly",
       priority: 0.9,
     },
     {
       url: absoluteUrl("/link-tracker"),
-      lastModified: "2026-11-29",
+      lastModified: "2026-12-04",
       changeFrequency: "monthly",
       priority: 0.9,
     },
@@ -143,7 +144,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     {
       url: absoluteUrl("/tiktok-link-shortener"),
-      lastModified: "2026-12-04",
+      lastModified: "2026-12-12",
       changeFrequency: "monthly",
       priority: 0.9,
     },
@@ -173,14 +174,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     {
       url: absoluteUrl("/whatsapp-link-generator"),
-      lastModified: "2026-11-22",
+      lastModified: "2026-11-29",
       changeFrequency: "monthly",
       priority: 0.9,
       alternates: { languages: WHATSAPP_TOOL_LANGUAGES },
     },
     {
       url: absoluteUrl("/gerador-de-link-whatsapp"),
-      lastModified: "2026-11-22",
+      lastModified: "2026-12-04",
       changeFrequency: "monthly",
       priority: 0.8,
       alternates: { languages: WHATSAPP_TOOL_LANGUAGES },
@@ -205,7 +206,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     {
       url: absoluteUrl("/open-source-url-shortener"),
-      lastModified: "2026-11-26",
+      lastModified: "2026-12-13",
       changeFrequency: "monthly",
       priority: 0.8,
     },
@@ -241,7 +242,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     {
       url: absoluteUrl("/privacy"),
-      lastModified: "2026-11-20",
+      lastModified: "2026-12-12",
       changeFrequency: "monthly",
       priority: 0.3,
     },
