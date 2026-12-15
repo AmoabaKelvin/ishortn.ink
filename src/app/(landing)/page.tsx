@@ -22,6 +22,7 @@ import { Pricing } from "./_components/pricing";
 import { QRSection } from "./_components/qr-section";
 import { FreeTools, Guides } from "./_components/resources";
 import { Testimonial } from "./_components/testimonial";
+import { homeDescription } from "./_lib/home-plan-facts";
 
 import type { Metadata } from "next";
 
@@ -29,12 +30,13 @@ import type { Metadata } from "next";
 // window edges, and a curated guide scheduled for a future date shows up on that day.
 export const revalidate = 300;
 
+const HOME_DESCRIPTION = homeDescription();
+
 export const metadata: Metadata = {
   title: {
     absolute: "Free URL Shortener with Click Tracking & Analytics | iShortn",
   },
-  description:
-    "Shorten links for free and track every click by country, city, device and referrer. Make dynamic QR codes and use your own domain on Pro. No card needed.",
+  description: HOME_DESCRIPTION,
   keywords: [
     "url shortener",
     "free url shortener",
@@ -52,16 +54,14 @@ export const metadata: Metadata = {
   ],
   openGraph: {
     title: "Free URL Shortener with Click Tracking & Analytics | iShortn",
-    description:
-      "Shorten links for free and track every click by country, city, device and referrer. Make dynamic QR codes and use your own domain on Pro. No card needed.",
+    description: HOME_DESCRIPTION,
     type: "website",
     images: socialImages(ROOT_OG_IMAGE_URL, pageCards.home.alt),
   },
   twitter: {
     card: "summary_large_image",
     title: "Free URL Shortener with Click Tracking & Analytics | iShortn",
-    description:
-      "Shorten links for free and track every click by country, city, device and referrer. Make dynamic QR codes and use your own domain on Pro. No card needed.",
+    description: HOME_DESCRIPTION,
     images: socialImages(ROOT_OG_IMAGE_URL, pageCards.home.alt),
   },
 };
