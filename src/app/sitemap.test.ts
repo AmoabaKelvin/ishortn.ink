@@ -25,6 +25,16 @@ describe("sitemap", () => {
     expect(second).toEqual(first);
   }, 30_000);
 
+  // The homepage FAQ and copy changed on 2026-12-13 (open-source answer); guards against the root
+  // date silently staying at the launch date again.
+  it("dates the homepage no earlier than its last copy change", async () => {
+    const entry = (await entries()).find((e) => e.url === "https://ishortn.ink/");
+    // A missing entry parses to NaN, which fails the comparison.
+    expect(new Date(String(entry?.lastModified)).getTime()).toBeGreaterThanOrEqual(
+      Date.parse("2026-12-13"),
+    );
+  });
+
   it("lists the compare hub and dates each compare page by its prices check", async () => {
     const list = await entries();
     const urls = list.map((entry) => entry.url);
@@ -65,7 +75,7 @@ describe("sitemap", () => {
     );
     expect(entry?.priority).toBe(0.8);
     expect(entry?.changeFrequency).toBe("monthly");
-    expect(entry?.lastModified).toBe("2026-11-29");
+    expect(entry?.lastModified).toBe("2026-12-04");
   });
 
   it("lists the link tracker", async () => {
@@ -78,7 +88,7 @@ describe("sitemap", () => {
       (e) => e.url === "https://ishortn.ink/tiktok-link-shortener",
     );
     expect(entry?.priority).toBe(0.9);
-    expect(entry?.lastModified).toBe("2026-12-04");
+    expect(entry?.lastModified).toBe("2026-12-12");
   });
 
   it("lists the Google Drive link shortener", async () => {
