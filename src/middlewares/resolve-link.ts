@@ -14,7 +14,12 @@ import { logger } from "@/lib/logger";
 import { runBackgroundTask } from "@/lib/utils/background";
 import { generateVisitId, signVerifiedClickToken } from "@/lib/utils/verified-click-token";
 import { recordClick } from "@/middlewares/enqueue-click";
-import { appendUtmParams, isLinkScheduled, isPastDisableDate } from "@/middlewares/link-policy";
+import {
+  appendUtmParams,
+  forwardQueryParams,
+  isLinkScheduled,
+  isPastDisableDate,
+} from "@/middlewares/link-policy";
 import { resolveLink } from "@/middlewares/record-click";
 import { db } from "@/server/db";
 import { geoRule, link as linkTable } from "@/server/db/schema";
@@ -129,6 +134,8 @@ type ResolveShortLinkParams = {
   ip: string;
   headers: Headers;
   baseUrl: string;
+  /** The short URL's query string, forwarded to the destination. */
+  search?: string;
 };
 
 export type LinkResolution = {
@@ -145,7 +152,7 @@ export type LinkResolution = {
 export async function resolveShortLink(
   params: ResolveShortLinkParams,
 ): Promise<LinkResolution | null> {
-  const { domain, alias, country, city, asn, ip, headers, baseUrl } = params;
+  const { domain, alias, country, city, asn, ip, headers, baseUrl, search = "" } = params;
 
   try {
     const link = await resolveLink(domain, alias);
@@ -202,7 +209,10 @@ export async function resolveShortLink(
         return { url: `${baseUrl}/blocked/${link.id}${geoParam}` };
       }
 
-      const destinationUrl = appendUtmParams(geoResult.destination, link.utmParams);
+      const destinationUrl = forwardQueryParams(
+        appendUtmParams(geoResult.destination, link.utmParams),
+        search,
+      );
       const { visitId, verificationToken } = issueToken(destinationUrl);
 
       void runBackgroundTask(
@@ -227,7 +237,7 @@ export async function resolveShortLink(
       return null;
     }
 
-    const destinationUrl = appendUtmParams(link.url, link.utmParams);
+    const destinationUrl = forwardQueryParams(appendUtmParams(link.url, link.utmParams), search);
     const { visitId, verificationToken } = issueToken(destinationUrl);
 
     void runBackgroundTask(

@@ -25,6 +25,7 @@ type LinkRedirectionPageProps = {
   params: Promise<{
     linkAlias: string;
   }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 export async function generateMetadata(props: LinkRedirectionPageProps): Promise<Metadata> {
@@ -57,6 +58,14 @@ export async function generateMetadata(props: LinkRedirectionPageProps): Promise
       images: [linkMetadata?.image ?? ""],
     },
   };
+}
+
+function toSearch(searchParams: Record<string, string | string[] | undefined>): string {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(searchParams)) {
+    for (const item of Array.isArray(value) ? value : [value ?? ""]) query.append(key, item);
+  }
+  return query.toString();
 }
 
 const LinkRedirectionPage = async (props: LinkRedirectionPageProps) => {
@@ -108,6 +117,7 @@ const LinkRedirectionPage = async (props: LinkRedirectionPageProps) => {
     ip: getClientIp(headersList) ?? "",
     headers: headersList,
     baseUrl: "",
+    search: toSearch(await props.searchParams),
   });
 
   if (!resolution?.url) {

@@ -16,7 +16,7 @@ import type { WorkspaceTRPCContext } from "@/server/api/trpc";
 // the app's db client at it); see CONTRIBUTING.md, "Database tests".
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 
-describe.skipIf(!testDatabaseUrl)("click limits (MySQL)", () => {
+describe.skipIf(!testDatabaseUrl)("resolveShortLink (MySQL)", () => {
   const USER_ID = "resolve_link_click_limit_test";
   const DOMAIN = "ishortn.ink";
   const BASE_URL = "https://ishortn.ink";
@@ -65,6 +65,7 @@ describe.skipIf(!testDatabaseUrl)("click limits (MySQL)", () => {
       await db.delete(schema.linkVisit).where(inArray(schema.linkVisit.linkId, ids));
       await db.delete(schema.uniqueLinkVisit).where(inArray(schema.uniqueLinkVisit.linkId, ids));
       await db.delete(schema.heldVisit).where(inArray(schema.heldVisit.linkId, ids));
+      await db.delete(schema.geoRule).where(inArray(schema.geoRule.linkId, ids));
     }
     await db.delete(schema.qrcode).where(eq(schema.qrcode.userId, USER_ID));
     await db.delete(schema.link).where(eq(schema.link.userId, USER_ID));
@@ -103,7 +104,7 @@ describe.skipIf(!testDatabaseUrl)("click limits (MySQL)", () => {
     return inserted.insertId;
   }
 
-  async function visit(alias: string) {
+  async function visit(alias: string, search?: string) {
     const resolution = await resolveShortLink({
       domain: DOMAIN,
       alias,
@@ -116,6 +117,7 @@ describe.skipIf(!testDatabaseUrl)("click limits (MySQL)", () => {
           "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
       }),
       baseUrl: BASE_URL,
+      search,
     });
     await Promise.all(pending);
     pending = [];
@@ -204,5 +206,29 @@ describe.skipIf(!testDatabaseUrl)("click limits (MySQL)", () => {
 
     expect(await visit("limit-qr-reset")).toBe(DESTINATION);
     expect((await storedLink(id))?.clickLimitCount).toBe(1);
+  });
+
+  test("the short URL's query is forwarded to the destination", async () => {
+    await createLink("forward-query", null);
+
+    expect(await visit("forward-query", "?fbclid=TEST&gclid=G")).toBe(
+      `${DESTINATION}?fbclid=TEST&gclid=G`,
+    );
+    expect(await visit("forward-query", "")).toBe(DESTINATION);
+  });
+
+  test("a geo-rule destination gets the query too, keeping its own values", async () => {
+    const id = await createLink("forward-query-geo", null);
+    await db.insert(schema.geoRule).values({
+      linkId: id,
+      type: "country",
+      values: ["US"],
+      action: "redirect",
+      destination: "https://example.com/us?ref=geo#top",
+    });
+
+    expect(await visit("forward-query-geo", "?ref=ad&fbclid=TEST")).toBe(
+      "https://example.com/us?ref=geo&fbclid=TEST#top",
+    );
   });
 });
