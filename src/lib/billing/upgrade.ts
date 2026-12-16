@@ -40,6 +40,9 @@ export function buildCheckoutUrl(
   return withPromoUtm(new URLSearchParams({ plan, interval, source }), source, promo);
 }
 
+/** Logged on checkouts opened from the checkout reminder email's button. */
+export const CHECKOUT_REMINDER_SOURCE = "checkout_reminder";
+
 /** The interval limit-moment prompts quote and check out on: the pricing default for Free. */
 export const UPGRADE_PROMPT_INTERVAL: BillingInterval = "monthly";
 

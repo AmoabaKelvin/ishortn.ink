@@ -9,6 +9,7 @@ export type ServerEventName =
   | "checkout_started"
   | "checkout_failed"
   | "order_completed"
+  | "checkout_reminder_sent"
   | "extension_connected"
   | "extension_link_created"
   | "extension_limit_hit";
