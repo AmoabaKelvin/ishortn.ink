@@ -44,8 +44,9 @@ const QR_INTENT_PREFIX = "qr ";
 const AUTO_CREATE_PARAM = "from";
 const AUTO_CREATE_VALUE = "intent";
 // A path on this origin: one leading slash, not followed by another slash or a
-// backslash (browsers read `//x` and `/\x` as another host).
-const SAME_ORIGIN_PATH = /^\/(?![/\\])/;
+// backslash (browsers read `//x` and `/\x` as another host). URL parsing drops
+// tabs and newlines anywhere, so `/\t/x` would also become `//x`; reject them.
+const SAME_ORIGIN_PATH = /^\/(?![/\\])[^\t\n\r]*$/;
 
 /**
  * For an auth page URL carrying `url`, returns that value and the same URL

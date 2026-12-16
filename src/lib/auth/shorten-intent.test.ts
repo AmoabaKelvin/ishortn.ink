@@ -102,6 +102,10 @@ describe("getPostAuthUrl", () => {
     expect(getPostAuthUrl({ ...noRedirect, next: "/\\evil.com", intent: undefined })).toBe(
       "/dashboard",
     );
+    // URL parsing drops the tab, leaving `//evil.com`.
+    expect(getPostAuthUrl({ ...noRedirect, next: "/\t/evil.com", intent: undefined })).toBe(
+      "/dashboard",
+    );
   });
 
   test("sends a shorten intent to the link editor, prefilled and marked for auto-create", () => {
