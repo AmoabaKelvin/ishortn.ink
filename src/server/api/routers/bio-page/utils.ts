@@ -53,6 +53,7 @@ export const RESERVED_BIO_SLUGS = new Set([
   "youtube-link-shortener",
   "whatsapp-link-generator",
   "gerador-de-link-whatsapp",
+  "pemendek-link",
   "admin",
   "settings",
   "login",

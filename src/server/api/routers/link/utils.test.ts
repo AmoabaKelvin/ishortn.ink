@@ -244,6 +244,7 @@ describe("reserved app route aliases", () => {
       "qr-code-generator",
       "whatsapp-link-generator",
       "gerador-de-link-whatsapp",
+      "pemendek-link",
       "social",
       "mcp",
       "Pricing",

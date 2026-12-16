@@ -181,6 +181,12 @@ describe("sitemap", () => {
     }
   });
 
+  it("lists the Indonesian page with its lastmod and language", async () => {
+    const entry = (await entries()).find((e) => e.url === "https://ishortn.ink/pemendek-link");
+    expect(entry?.lastModified).toBe("2026-12-16");
+    expect(entry?.alternates?.languages).toEqual({ id: "https://ishortn.ink/pemendek-link" });
+  });
+
   it("lists the solutions hub and dates each solution page by its last copy update", async () => {
     const list = await entries();
     expect(list.map((entry) => entry.url)).toContain("https://ishortn.ink/solutions");

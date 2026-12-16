@@ -121,10 +121,14 @@ const config = {
           { key: "Referrer-Policy", value: "no-referrer" },
         ],
       },
-      // The only non-English page; the root layout's <html lang="en"> can't vary per route.
+      // The non-English pages; the root layout's <html lang="en"> can't vary per route.
       {
         source: "/gerador-de-link-whatsapp",
         headers: [{ key: "Content-Language", value: "pt-BR" }],
+      },
+      {
+        source: "/pemendek-link",
+        headers: [{ key: "Content-Language", value: "id" }],
       },
     ];
   },

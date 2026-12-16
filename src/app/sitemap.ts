@@ -187,6 +187,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       alternates: { languages: WHATSAPP_TOOL_LANGUAGES },
     },
     {
+      url: absoluteUrl("/pemendek-link"),
+      lastModified: "2026-12-16",
+      changeFrequency: "monthly",
+      priority: 0.8,
+      alternates: { languages: { id: absoluteUrl("/pemendek-link") } },
+    },
+    {
       url: absoluteUrl("/blog"),
       lastModified: latestPostDate,
       changeFrequency: "daily",

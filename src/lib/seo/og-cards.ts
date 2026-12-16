@@ -214,6 +214,13 @@ export const pageCards = {
     visual: "links",
     visualLabel: "wa.me/5511912345678?text=Ol%C3%A1!%20Quero%20fazer%20um%20pedido.",
   }),
+  pemendekLink: card({
+    eyebrow: "Untuk penjual online",
+    title: "Pemendek link dengan domain toko sendiri",
+    subtitle: "Link Shopee, TikTok Shop dan WhatsApp yang pendek, dengan jumlah klik tiap link.",
+    visual: "links",
+    visualLabel: "link.tokoanda.com/promo",
+  }),
   customerAiro: card({
     eyebrow: "Customers",
     title: "AIRO stopped guessing which marketing works. Then they stopped paying for rack cards.",
