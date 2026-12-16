@@ -29,6 +29,8 @@ Modern click tracking goes far beyond a simple counter. When someone clicks a tr
 
 The most basic metric: how many times was a link clicked? This tells you the overall reach and engagement of a particular URL.
 
+Ad platforms count clicks their own way. In Meta Ads Manager, link clicks count taps on the ad, and the number is usually higher than the landing page views Meta reports or the visits your short link records. Our guide to [link clicks vs landing page views](/blog/link-clicks-vs-landing-page-views) explains why the three numbers differ.
+
 ### Geographic Location
 
 Every click carries an approximate geographic location derived from the visitor's IP address. You can see which countries, regions, and cities your audience is coming from. This is invaluable for businesses considering international expansion or running region-specific campaigns.
