@@ -834,6 +834,13 @@
       "when": 1797231335613,
       "tag": "0118_wild_maestro",
       "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "5",
+      "when": 1797446468450,
+      "tag": "0119_safe_sentinel",
+      "breakpoints": true
     }
   ]
 }

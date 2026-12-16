@@ -21,6 +21,11 @@ import {
 
 import { EmailLayout, EMAIL_POSTAL_ADDRESS } from "./_components/layout";
 import { planGraceSubject } from "./_components/plan-grace-subject";
+import CheckoutReminderEmail, {
+  checkoutReminderFeatures,
+  checkoutReminderSubject,
+  checkoutReminderUrl,
+} from "./checkout-reminder";
 import EventUsageAlertEmail, { eventUsageSubject } from "./event-usage-alert";
 import EventsPausedReminderEmail, { eventsPausedReminderSubject } from "./events-paused-reminder";
 import FirstLinkNudgeEmail from "./first-link-nudge";
@@ -60,7 +65,7 @@ const files = readdirSync(import.meta.dir).filter(
 
 describe("email templates", () => {
   test("every template is covered", () => {
-    expect(files.length).toBe(27);
+    expect(files.length).toBe(28);
   });
 
   for (const file of files) {
@@ -177,6 +182,60 @@ describe("first link nudge", () => {
 
     expect(html).toContain("Hi <!-- -->Ama<!-- -->,");
     expect(html).not.toContain("null");
+  });
+});
+
+describe("checkout reminder", () => {
+  const plain = async (props: Partial<Parameters<typeof CheckoutReminderEmail>[0]> = {}) =>
+    (
+      await renderEmail(
+        createElement(CheckoutReminderEmail, { ...CheckoutReminderEmail.PreviewProps, ...props }),
+        "ama@example.com",
+      )
+    ).text.replace(/\s+/g, " ");
+
+  test("names the plan in the subject", () => {
+    expect(checkoutReminderSubject("pro")).toBe("Your iShortn Pro checkout is still open");
+    expect(checkoutReminderSubject("ultra")).toBe("Your iShortn Ultra checkout is still open");
+  });
+
+  test("states the plan, interval and list price the checkout was for", async () => {
+    expect(await plain()).toContain(
+      `You started a checkout for iShortn Pro, billed monthly at $${PLAN_PRICES_USD.pro} a month, but it wasn't completed.`,
+    );
+    expect(await plain({ plan: "ultra", interval: "annual" })).toContain(
+      `iShortn Ultra, billed annually at $${PLAN_PRICES_ANNUAL_USD.ultra} a year`,
+    );
+  });
+
+  test("lists three of the plan's features and invites a reply", async () => {
+    expect(checkoutReminderFeatures("pro")).toHaveLength(3);
+    expect(checkoutReminderFeatures("ultra")).toHaveLength(3);
+    expect(checkoutReminderFeatures("ultra")).not.toContain("Everything in Pro");
+    const text = await plain();
+    for (const feature of checkoutReminderFeatures("pro")) expect(text).toContain(feature);
+    expect(text).toContain("If something went wrong at checkout, reply to this email");
+  });
+
+  test("its one button opens a fresh checkout for the plan, logged as the reminder", async () => {
+    expect(checkoutReminderUrl("ultra", "annual")).toBe(
+      "https://ishortn.ink/dashboard/pricing?plan=ultra&interval=annual&source=checkout_reminder",
+    );
+    const html = await render(
+      createElement(CheckoutReminderEmail, {
+        ...CheckoutReminderEmail.PreviewProps,
+        plan: "ultra",
+        interval: "annual",
+        checkoutUrl: checkoutReminderUrl("ultra", "annual"),
+      }),
+    );
+
+    expect(html).toContain("Finish upgrading to <!-- -->Ultra");
+    expect(html).toContain(
+      'href="https://ishortn.ink/dashboard/pricing?plan=ultra&amp;interval=annual&amp;source=checkout_reminder"',
+    );
+    expect(html).toContain("Unsubscribe");
+    expect(html).toContain("Email settings");
   });
 });
 
