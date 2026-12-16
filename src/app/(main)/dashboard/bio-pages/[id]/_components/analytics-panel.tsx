@@ -25,6 +25,7 @@ import { api } from "@/trpc/react";
 
 import { BarList } from "../../../analytics/[alias]/_components/bar-list";
 import { QuickInfoCard } from "../../../analytics/[alias]/_components/quick-info-card";
+import { HeldClicksNotice } from "../../../analytics/_components/limited-analytics-notice";
 
 import type { Plan } from "@/lib/billing/plans";
 import type { RouterOutputs } from "@/trpc/shared";
@@ -136,6 +137,7 @@ export function AnalyticsPanel({ pageId, plan }: { pageId: number; plan: Plan })
         <AnalyticsSkeleton />
       ) : (
         <div className={cn("space-y-5 transition-opacity", isFetching && "opacity-60")}>
+          <HeldClicksNotice heldClicks={data.heldViews} scope="bio" source="held_clicks_bio" />
           <StatCards data={data} />
           <ViewsChart series={data.viewsSeries} />
           <ViewReferrers referrers={data.viewReferrers} />
@@ -150,7 +152,16 @@ export function AnalyticsPanel({ pageId, plan }: { pageId: number; plan: Plan })
 function StatCards({ data }: { data: Analytics }) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      <QuickInfoCard title="Views" value={data.views} icon={<IconEye size={15} stroke={1.5} />} />
+      <QuickInfoCard
+        title="Views"
+        value={data.views}
+        icon={<IconEye size={15} stroke={1.5} />}
+        secondary={
+          data.heldViews.count > 0
+            ? `+${data.heldViews.count.toLocaleString("en-US")} hidden`
+            : undefined
+        }
+      />
       <QuickInfoCard
         title="Unique"
         value={data.uniqueViews}

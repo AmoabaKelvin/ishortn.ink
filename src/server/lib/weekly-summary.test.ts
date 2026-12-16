@@ -106,6 +106,7 @@ describe("eventUpgradeLine", () => {
     createdAt: new Date("2026-01-05T00:00:00Z"),
     monthlyEventCount: 0,
     lastEventCountReset: new Date("2026-11-01T00:00:05Z"),
+    heldEventCount: 0,
     droppedEventCount: 0,
     eventTrackingPausedAt: null,
   };
@@ -117,7 +118,25 @@ describe("eventUpgradeLine", () => {
   };
 
   test("shows this month's dropped visits for a paused Free account", () => {
-    expect(eventUpgradeLine(paused, NOW)).toEqual({ reason: "paused", count: 42 });
+    expect(eventUpgradeLine(paused, NOW)).toEqual({ reason: "paused", count: 42, held: 0 });
+    // Nothing held or dropped: the usage line instead.
+    expect(eventUpgradeLine({ ...paused, droppedEventCount: null }, NOW)).toEqual({
+      reason: "cap",
+      count: 1_000,
+    });
+  });
+
+  test("counts held visits with the dropped ones and says how many are held", () => {
+    const held = { ...paused, heldEventCount: 1_500, droppedEventCount: 0 };
+    expect(eventUpgradeLine(held, NOW)).toEqual({ reason: "paused", count: 1_500, held: 1_500 });
+    expect(eventUpgradeLine({ ...held, droppedEventCount: null }, NOW)).toEqual({
+      reason: "paused",
+      count: 1_500,
+      held: 1_500,
+    });
+    expect(
+      eventUpgradeLine({ ...held, heldEventCount: 10_000, droppedEventCount: 42 }, NOW),
+    ).toEqual({ reason: "paused", count: 10_042, held: 10_000 });
   });
 
   test("shows usage from 60% of the Free cap", () => {
@@ -638,6 +657,7 @@ describe.skipIf(!testDatabaseUrl)("weekly summary job (MySQL)", () => {
         name: "Ama Mensah",
         productEmailsEnabled: id !== PRODUCT_OFF,
         weeklySummaryEnabled: id !== WEEKLY_OFF && id !== QR_OFF,
+        heldEventCount: id === ACTIVE ? 30 : 0,
         droppedEventCount: id === ACTIVE ? 42 : 0,
         eventTrackingPausedAt: id === ACTIVE ? new Date("2026-11-12T10:00:00Z") : null,
         // An active lapse grace keeps the paid plan, without a subscription row.
@@ -774,7 +794,7 @@ describe.skipIf(!testDatabaseUrl)("weekly summary job (MySQL)", () => {
       ],
       topCountry: { name: "Ghana", clicks: 5 },
       topSource: { name: "Instagram", clicks: 5 },
-      upgrade: { reason: "paused", count: 42 },
+      upgrade: { reason: "paused", count: 72, held: 30 },
       attention: null,
       tryThis: null,
     });

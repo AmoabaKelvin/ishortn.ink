@@ -62,6 +62,7 @@ const FREE_ANALYTICS_DAYS = PLAN_CAPS.free.analyticsRangeLimitDays;
 const FREE_EVENTS_LIMIT = PLAN_CAPS.free.eventsLimit?.toLocaleString("en-US");
 const VISITS_CAP_REASON = `Recording every click after ${FREE_EVENTS_LIMIT} a month is on {plan}`;
 const HIDDEN_CLICKS_REASON = `Every click older than ${FREE_ANALYTICS_DAYS} days is on {plan}`;
+const HELD_CLICKS_REASON = "The clicks saved past your monthly limit are on {plan}";
 
 /**
  * Weekly summary email upgrade links, keyed by the email's upgrade reason. They land on the
@@ -141,12 +142,16 @@ const UPGRADE_REASONS = new Map(
     events_email_90: "More tracked clicks each month are on {plan}",
     events_email_100: "Recording every click again is on {plan}",
     events_email_paused_reminder: "Recording every click again is on {plan}",
+    events_held_banner: HELD_CLICKS_REASON,
     events_paused_banner: "Recording every click again is on {plan}",
     first_link_own_domain: "Custom domains are on {plan}",
     folder_create: "More folders are on {plan}",
     folder_move: "Folders are on {plan}",
     folders: "Folders are on {plan}",
     geo_rules: "Targeting rules are on {plan}",
+    held_clicks_bio: HELD_CLICKS_REASON,
+    held_clicks_link: HELD_CLICKS_REASON,
+    held_clicks_overview: HELD_CLICKS_REASON,
     linktree_import: "Every link from your Linktree is on {plan}",
     link_analytics: HIDDEN_CLICKS_REASON,
     link_create: "More links each month are on {plan}",

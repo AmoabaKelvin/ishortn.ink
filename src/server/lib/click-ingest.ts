@@ -7,6 +7,7 @@ import { runBackgroundTask } from "@/lib/utils/background";
 import { db } from "@/server/db";
 import {
   bioPageView,
+  heldVisit,
   link,
   linkVisit,
   uniqueBioPageView,
@@ -48,13 +49,21 @@ async function alreadyRecorded(tx: DbClient, events: VisitEvent[]): Promise<Set<
       .where(inArray(bioPageView.viewId, bioIds));
     for (const row of rows) if (row.id) recorded.add(row.id);
   }
+  const ids = events.map((e) => e.id);
+  if (ids.length) {
+    const rows = await tx
+      .select({ id: heldVisit.visitId })
+      .from(heldVisit)
+      .where(inArray(heldVisit.visitId, ids));
+    for (const row of rows) recorded.add(row.id);
+  }
   return recorded;
 }
 
 async function applyQuota(
   tx: DbClient,
   events: VisitEvent[],
-): Promise<{ accepted: VisitEvent[]; alerts: SendEventUsageEmailInput[] }> {
+): Promise<{ accepted: VisitEvent[]; held: VisitEvent[]; alerts: SendEventUsageEmailInput[] }> {
   const byOwner = new Map<string, VisitEvent[]>();
   for (const event of events) {
     const bucket = byOwner.get(event.ownerId);
@@ -63,17 +72,23 @@ async function applyQuota(
   }
 
   const accepted: VisitEvent[] = [];
+  const held: VisitEvent[] = [];
   const alerts: SendEventUsageEmailInput[] = [];
   for (const [ownerId, ownerEvents] of byOwner) {
     ownerEvents.sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
-    const { allowed, alert } = await reserveEventUsage(ownerId, ownerEvents.length, tx);
-    accepted.push(...ownerEvents.slice(0, allowed));
-    if (alert) alerts.push(alert);
-    if (allowed < ownerEvents.length) {
-      log.debug({ ownerId, dropped: ownerEvents.length - allowed }, "events over monthly quota");
+    const reservation = await reserveEventUsage(ownerId, ownerEvents.length, tx);
+    const heldEnd = reservation.allowed + reservation.held;
+    accepted.push(...ownerEvents.slice(0, reservation.allowed));
+    held.push(...ownerEvents.slice(reservation.allowed, heldEnd));
+    if (reservation.alert) alerts.push(reservation.alert);
+    if (reservation.allowed < ownerEvents.length) {
+      log.debug(
+        { ownerId, held: reservation.held, dropped: ownerEvents.length - heldEnd },
+        "events over monthly quota",
+      );
     }
   }
-  return { accepted, alerts };
+  return { accepted, held, alerts };
 }
 
 // Counts every visit to a link with a click limit, including those over the owner's event quota,
@@ -168,14 +183,53 @@ async function insertBioViews(tx: DbClient, events: BioViewEvent[]): Promise<voi
     .onDuplicateKeyUpdate({ set: { bioPageId: sql`bioPageId` } });
 }
 
+// Over-quota visits a Free owner can still see after upgrading; releaseHeldVisits
+// (held-visits.ts) copies them into LinkVisit / BioPageView as they are stored here.
+async function insertHeldVisits(tx: DbClient, events: VisitEvent[]): Promise<void> {
+  if (events.length === 0) return;
+  await tx
+    .insert(heldVisit)
+    .values(
+      events.map((e) => ({
+        kind: e.kind,
+        linkId: e.kind === "link" ? e.linkId : null,
+        bioPageId: e.kind === "bio" ? e.bioPageId : null,
+        ownerId: e.ownerId,
+        visitId: e.id,
+        ipHash: e.ipHash,
+        device: e.device,
+        browser: e.browser,
+        os: e.os,
+        model: e.model,
+        referer: canonicalReferrer(e.referer),
+        country: e.country,
+        city: e.city,
+        continent: e.continent,
+        matchedGeoRuleId: e.kind === "link" ? e.matchedGeoRuleId : null,
+        automated:
+          e.kind === "link"
+            ? classifyAutomation({ userAgent: e.userAgent, browser: e.browser, os: e.os }) !== null
+            : null,
+        createdAt: new Date(e.occurredAt),
+      })),
+    )
+    .onDuplicateKeyUpdate({ set: { visitId: sql`visitId` } });
+}
+
 // Verify events are enqueued with a delay, so the click row is normally there;
-// a miss (bot-filtered or over-quota click) is dropped.
+// a miss (bot-filtered, or over the held allowance) is ignored.
 async function markVerified(tx: DbClient, events: VerifyEvent[]): Promise<void> {
   for (const event of events) {
-    await tx
+    const verifiedAt = new Date(event.verifiedAt);
+    const [result] = await tx
       .update(linkVisit)
-      .set({ verifiedAt: new Date(event.verifiedAt) })
+      .set({ verifiedAt })
       .where(and(eq(linkVisit.visitId, event.visitId), isNull(linkVisit.verifiedAt)));
+    if (result.affectedRows > 0) continue;
+    await tx
+      .update(heldVisit)
+      .set({ verifiedAt })
+      .where(and(eq(heldVisit.visitId, event.visitId), isNull(heldVisit.verifiedAt)));
   }
 }
 
@@ -187,7 +241,7 @@ export async function ingestClickBatch(events: ClickEvent[]): Promise<void> {
   const { accepted, alerts } = await db.transaction(async (tx) => {
     const recorded = await alreadyRecorded(tx, visits);
     const fresh = visits.filter((e) => !recorded.has(e.id));
-    const { accepted, alerts } = await applyQuota(tx, fresh);
+    const { accepted, held, alerts } = await applyQuota(tx, fresh);
     await countClicksTowardLimits(tx, fresh);
     await insertLinkVisits(
       tx,
@@ -197,6 +251,7 @@ export async function ingestClickBatch(events: ClickEvent[]): Promise<void> {
       tx,
       accepted.filter((e): e is BioViewEvent => e.kind === "bio"),
     );
+    await insertHeldVisits(tx, held);
     await markVerified(
       tx,
       events.filter((e): e is VerifyEvent => e.kind === "verify"),

@@ -28,6 +28,7 @@ const due: PausedReminderCandidate = {
   deletedAt: null,
   productEmailsEnabled: true,
   emailSuppressed: false,
+  heldEventCount: 0,
   droppedEventCount: 2_694,
   eventTrackingPausedAt: PAUSED_AT,
   pausedReminderSentAt: null,
@@ -54,6 +55,22 @@ describe("isPausedReminderDue", () => {
     expect(isPausedReminderDue({ ...due, eventTrackingPausedAt: null }, null, NOW)).toBe(false);
     expect(isPausedReminderDue({ ...due, droppedEventCount: 99 }, null, NOW)).toBe(false);
     expect(isPausedReminderDue({ ...due, droppedEventCount: null }, null, NOW)).toBe(false);
+  });
+
+  test("held and dropped clicks count together towards the 100", () => {
+    const held = { ...due, droppedEventCount: 0 };
+    expect(isPausedReminderDue({ ...held, heldEventCount: 2_694 }, null, NOW)).toBe(true);
+    expect(isPausedReminderDue({ ...held, heldEventCount: 100 }, null, NOW)).toBe(true);
+    expect(isPausedReminderDue({ ...held, heldEventCount: 99 }, null, NOW)).toBe(false);
+    expect(
+      isPausedReminderDue({ ...due, heldEventCount: 60, droppedEventCount: 40 }, null, NOW),
+    ).toBe(true);
+    expect(
+      isPausedReminderDue({ ...due, heldEventCount: 60, droppedEventCount: 39 }, null, NOW),
+    ).toBe(false);
+    expect(
+      isPausedReminderDue({ ...due, heldEventCount: 99, droppedEventCount: null }, null, NOW),
+    ).toBe(false);
   });
 
   test("one reminder per month", () => {
@@ -109,6 +126,9 @@ describe.skipIf(!testDatabaseUrl)("events paused reminder job (MySQL)", () => {
   const BOUNCED = `${PREFIX}bounced`;
   const SUMMARISED = `${PREFIX}summarised`;
   const REMINDED = `${PREFIX}reminded`;
+  const HELD = `${PREFIX}held`;
+  const HELD_DROPPED = `${PREFIX}held_dropped`;
+  const FEW_HELD = `${PREFIX}few_held`;
   const USERS = [
     PAUSED,
     RECENT,
@@ -122,6 +142,9 @@ describe.skipIf(!testDatabaseUrl)("events paused reminder job (MySQL)", () => {
     BOUNCED,
     SUMMARISED,
     REMINDED,
+    HELD,
+    HELD_DROPPED,
+    FEW_HELD,
   ];
   const emailOf = (id: string) => `${id}@events-paused-reminder.test`;
 
@@ -169,6 +192,9 @@ describe.skipIf(!testDatabaseUrl)("events paused reminder job (MySQL)", () => {
         row(BOUNCED),
         row(SUMMARISED),
         { ...row(REMINDED), pausedReminderSentAt: new Date("2026-12-08T10:00:00Z") },
+        { ...row(HELD, 0), heldEventCount: 2_000 },
+        { ...row(HELD_DROPPED, 40), heldEventCount: 60 },
+        { ...row(FEW_HELD, 39), heldEventCount: 60 },
       ]);
     await db.insert(schema.subscription).values({
       userId: PRO,
@@ -200,12 +226,18 @@ describe.skipIf(!testDatabaseUrl)("events paused reminder job (MySQL)", () => {
     });
 
     // The summarised account becomes due once its summary is a day old.
-    expect(sent.map((s) => s.userId)).toEqual([PAUSED, SUMMARISED]);
-    expect(first).toMatchObject({ sent: 1, failed: 0 });
+    expect(sent.map((s) => s.userId)).toEqual([HELD, HELD_DROPPED, PAUSED, SUMMARISED]);
+    expect(first).toMatchObject({ sent: 3, failed: 0 });
     expect(second).toMatchObject({ sent: 1, failed: 0 });
 
-    const paused = sent[0];
-    expect(paused).toMatchObject({ dropped: 2_694, promo: null });
+    const paused = sent.find((s) => s.userId === PAUSED);
+    expect(paused).toMatchObject({
+      held: 0,
+      dropped: 2_694,
+      promo: null,
+    });
+    expect(sent.find((s) => s.userId === HELD)).toMatchObject({ held: 2_000, dropped: 0 });
+    expect(sent.find((s) => s.userId === HELD_DROPPED)).toMatchObject({ held: 60, dropped: 40 });
     expect(paused?.pausedAt.toISOString()).toBe(PAUSED_AT.toISOString());
     expect(paused?.resetsAt.getMonth()).toBe(0);
   });
@@ -218,10 +250,10 @@ describe.skipIf(!testDatabaseUrl)("events paused reminder job (MySQL)", () => {
 
     expect(await sendEventsPausedReminders({ now: NOW, send: reject })).toMatchObject({
       sent: 0,
-      failed: 1,
+      failed: 3,
     });
     expect(await sendEventsPausedReminders({ now: NOW, send: record })).toMatchObject({
-      sent: 1,
+      sent: 3,
       failed: 0,
     });
     expect(await sendEventsPausedReminders({ now: NOW, send: record })).toMatchObject({ sent: 0 });

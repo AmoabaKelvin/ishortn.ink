@@ -147,7 +147,7 @@ export function isWeeklySummaryDue(candidate: WeeklySummaryCandidate): boolean {
 }
 
 /**
- * The Free account's event-cap line: visits dropped this month while tracking is paused, else
+ * The Free account's event-cap line: clicks held or dropped this month while over the cap, else
  * visits tracked this month once they reach 60% of the cap. Null for paid plans and lighter use.
  */
 export function eventUpgradeLine(
@@ -156,6 +156,7 @@ export function eventUpgradeLine(
     createdAt: Date | null;
     monthlyEventCount: number | null;
     lastEventCountReset: Date | null;
+    heldEventCount: number;
     droppedEventCount: number | null;
     eventTrackingPausedAt: Date | null;
   },
@@ -165,9 +166,10 @@ export function eventUpgradeLine(
   if (input.plan !== "free" || limit === undefined) return null;
   // The counters reset lazily, so a pause or reset from an earlier month is stale.
   const start = monthStart(now);
-  const dropped = input.droppedEventCount ?? 0;
-  if (dropped > 0 && input.eventTrackingPausedAt && input.eventTrackingPausedAt >= start) {
-    return { reason: "paused", count: dropped };
+  const held = input.heldEventCount;
+  const overCap = held + (input.droppedEventCount ?? 0);
+  if (overCap > 0 && input.eventTrackingPausedAt && input.eventTrackingPausedAt >= start) {
+    return { reason: "paused", count: overCap, held };
   }
   const lastReset = input.lastEventCountReset ?? input.createdAt;
   const used = !lastReset || lastReset < start ? 0 : (input.monthlyEventCount ?? 0);
@@ -609,6 +611,7 @@ export async function sendWeeklySummaries({
         weeklySummaryEnabled: user.weeklySummaryEnabled,
         monthlyEventCount: user.monthlyEventCount,
         lastEventCountReset: user.lastEventCountReset,
+        heldEventCount: user.heldEventCount,
         droppedEventCount: user.droppedEventCount,
         eventTrackingPausedAt: user.eventTrackingPausedAt,
         planGracePlan: user.planGracePlan,

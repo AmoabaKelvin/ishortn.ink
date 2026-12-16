@@ -30,6 +30,7 @@ type LinkProps = {
 };
 
 const Link = ({ link, onTagClick }: LinkProps) => {
+  const heldClicks = link.heldClicks ?? 0;
   const router = useTransitionRouter();
   const { isSelectionMode, isSelected, toggleSelection } = useSelection();
   const selected = isSelected(link.id);
@@ -275,7 +276,7 @@ const Link = ({ link, onTagClick }: LinkProps) => {
 
           <button
             type="button"
-            aria-label={`${link.totalClicks.toLocaleString("en-US")} ${link.totalClicks === 1 ? "click" : "clicks"}, view analytics`}
+            aria-label={`${link.totalClicks.toLocaleString("en-US")} ${link.totalClicks === 1 ? "click" : "clicks"}${heldClicks > 0 ? `, ${heldClicks.toLocaleString("en-US")} more hidden` : ""}, view analytics`}
             className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[12px] tabular-nums text-neutral-500 dark:text-neutral-400 transition-colors hover:bg-neutral-100 dark:hover:bg-accent hover:text-neutral-900 dark:hover:text-foreground"
             onClick={(e) => {
               if (!isSelectionMode) {
@@ -286,6 +287,11 @@ const Link = ({ link, onTagClick }: LinkProps) => {
           >
             <IconClick size={14} stroke={1.5} />
             <span className="font-medium">{link.totalClicks.toLocaleString("en-US")}</span>
+            {heldClicks > 0 && (
+              <span className="text-neutral-400 dark:text-muted-foreground">
+                +{heldClicks.toLocaleString("en-US")} hidden
+              </span>
+            )}
           </button>
 
           {!isSelectionMode && <LinkActions link={link} />}

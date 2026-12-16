@@ -28,7 +28,7 @@ export const dynamic = "force-dynamic";
 import { RangeSelectorWrapper } from "../[alias]/_components/range-selector-wrapper";
 import { AnalyticsTracker } from "../_components/analytics-tracker";
 import { ExportClicksButton } from "../_components/export-clicks-button";
-import { LimitedAnalyticsNotice } from "../_components/limited-analytics-notice";
+import { HeldClicksNotice, LimitedAnalyticsNotice } from "../_components/limited-analytics-notice";
 import { RangePendingContent, RangeTransitionProvider } from "../_components/range-transition";
 import { AnalyticsFilter } from "./_components/analytics-filter";
 import { DestinationUrlsCard } from "./_components/destination-urls-card";
@@ -89,6 +89,7 @@ export default async function AnalyticsOverviewPage(props: AnalyticsOverviewPage
     automatedClicks,
     hiddenClicks,
     hiddenClickSpan,
+    heldClicks,
     range,
     custom,
     window,
@@ -123,6 +124,13 @@ export default async function AnalyticsOverviewPage(props: AnalyticsOverviewPage
               hiddenClickSpan={hiddenClickSpan}
               source="analytics_overview"
               className="mt-1"
+            />
+          )}
+          {!isProPlan && (
+            <HeldClicksNotice
+              heldClicks={heldClicks}
+              scope="account"
+              source="held_clicks_overview"
             />
           )}
         </div>

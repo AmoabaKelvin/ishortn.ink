@@ -72,3 +72,30 @@ export const lockedRangeCopy = (hiddenClicks: number | null | undefined, price: 
   parts.push(`Pro keeps a year of detailed analytics for ${price}.`);
   return parts.join(" ");
 };
+
+const HELD_SUBJECT = {
+  link: { one: "click on this link", many: "clicks on this link" },
+  account: { one: "click on your links", many: "clicks on your links" },
+  bio: { one: "view of this page", many: "views of this page" },
+};
+
+/**
+ * The Free-plan sentence about visits held past the monthly quota (stored, shown on upgrade),
+ * split around the inline "Upgrade to Pro" link. `since` is when the first held visit happened.
+ */
+export const heldClicksCopy = (
+  count: number,
+  since: Date,
+  scope: keyof typeof HELD_SUBJECT,
+  now = new Date(),
+) => {
+  const day = since.toISOString().slice(0, 10);
+  const date = formatDaySpan({ from: day, to: day }, now);
+  const subject = HELD_SUBJECT[scope];
+  return count === 1
+    ? { lead: `1 more ${subject.one} since ${date} is hidden on Free.`, tail: "to see it." }
+    : {
+        lead: `${count.toLocaleString("en-US")} more ${subject.many} since ${date} are hidden on Free.`,
+        tail: "to see them.",
+      };
+};

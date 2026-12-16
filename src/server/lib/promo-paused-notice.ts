@@ -38,6 +38,7 @@ export type PromoNoticeCandidate = {
   productEmailsEnabled: boolean;
   /** The address has an active hard bounce or complaint. */
   emailSuppressed: boolean;
+  heldEventCount: number;
   droppedEventCount: number | null;
   eventTrackingPausedAt: Date | null;
   promoNoticeSentFor: string | null;
@@ -45,7 +46,7 @@ export type PromoNoticeCandidate = {
 
 /**
  * Whether an account is due the one paused-tracking notice for `promo`: a Free account whose
- * upgrade is a new checkout, paused this month with visits dropped, that can be emailed and
+ * upgrade is a new checkout, paused this month with clicks held or dropped, that can be emailed and
  * hasn't had the notice for this promo.
  */
 export function isPromoNoticeDue(candidate: PromoNoticeCandidate, promo: Promo, now: Date) {
@@ -53,7 +54,7 @@ export function isPromoNoticeDue(candidate: PromoNoticeCandidate, promo: Promo, 
     !!candidate.email &&
     candidate.plan === "free" &&
     candidate.subscriptionMode === "checkout" &&
-    (candidate.droppedEventCount ?? 0) > 0 &&
+    candidate.heldEventCount + (candidate.droppedEventCount ?? 0) > 0 &&
     !!candidate.eventTrackingPausedAt &&
     candidate.eventTrackingPausedAt >= monthStart(now) &&
     candidate.promoNoticeSentFor !== promo.code &&
@@ -66,13 +67,14 @@ export function isPromoNoticeDue(candidate: PromoNoticeCandidate, promo: Promo, 
 }
 
 /**
- * The plan the notice offers. Pro's allowance covers the month unless the Free cap plus what was
- * dropped already exceeds it, in which case Ultra (no cap) is the plan that would have kept up.
+ * The plan the notice offers. Pro's allowance covers the month unless the Free cap plus what went
+ * over it (held and dropped) already exceeds it, in which case Ultra (no cap) is the plan that
+ * would have kept up.
  */
-export function promoNoticeTarget(dropped: number): "pro" | "ultra" {
+export function promoNoticeTarget(overCap: number): "pro" | "ultra" {
   const freeLimit = PLAN_CAPS.free.eventsLimit ?? 0;
   const proLimit = PLAN_CAPS.pro.eventsLimit ?? Number.POSITIVE_INFINITY;
-  return freeLimit + dropped > proLimit ? "ultra" : "pro";
+  return freeLimit + overCap > proLimit ? "ultra" : "pro";
 }
 
 type SendNotice = (input: SendPromoPausedNoticeInput) => Promise<boolean>;
@@ -110,6 +112,7 @@ export async function sendPromoPausedNotices({
         restrictedAt: user.restrictedAt,
         deletedAt: user.deletedAt,
         productEmailsEnabled: user.productEmailsEnabled,
+        heldEventCount: user.heldEventCount,
         droppedEventCount: user.droppedEventCount,
         eventTrackingPausedAt: user.eventTrackingPausedAt,
         promoNoticeSentFor: user.promoNoticeSentFor,
@@ -125,7 +128,7 @@ export async function sendPromoPausedNotices({
         and(
           gt(user.id, cursor),
           gte(user.eventTrackingPausedAt, monthStart(now)),
-          gt(user.droppedEventCount, 0),
+          or(gt(user.heldEventCount, 0), gt(user.droppedEventCount, 0)),
           notSentForPromo,
         ),
       )
@@ -156,14 +159,16 @@ export async function sendPromoPausedNotices({
         continue;
       }
 
+      const held = row.heldEventCount;
       const dropped = row.droppedEventCount ?? 0;
       const accepted = await send({
         userId: row.id,
         email: row.email,
+        held,
         dropped,
         pausedAt: row.eventTrackingPausedAt,
         resetsAt,
-        target: promoNoticeTarget(dropped),
+        target: promoNoticeTarget(held + dropped),
         promo,
       });
       if (accepted) {

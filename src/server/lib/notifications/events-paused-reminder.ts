@@ -11,6 +11,7 @@ import type { Promo } from "@/lib/billing/promo";
 export type SendEventsPausedReminderInput = {
   userId: string;
   email: string;
+  held: number;
   dropped: number;
   pausedAt: Date;
   resetsAt: Date;
@@ -25,6 +26,7 @@ const formatDay = (date: Date) =>
 export function sendEventsPausedReminder({
   userId,
   email,
+  held,
   dropped,
   pausedAt,
   resetsAt,
@@ -39,8 +41,9 @@ export function sendEventsPausedReminder({
     recipientId: userId,
     to: email,
     essential: false,
-    subject: eventsPausedReminderSubject({ dropped, pausedOn }),
+    subject: eventsPausedReminderSubject({ held, dropped, pausedOn }),
     react: EventsPausedReminderEmail({
+      held,
       dropped,
       pausedOn,
       resumesOn: formatDay(resetsAt),
@@ -49,6 +52,6 @@ export function sendEventsPausedReminder({
       notificationSettingsUrl,
     }),
     headers,
-    context: { dropped, promo: promo?.code ?? null },
+    context: { held, dropped, promo: promo?.code ?? null },
   });
 }

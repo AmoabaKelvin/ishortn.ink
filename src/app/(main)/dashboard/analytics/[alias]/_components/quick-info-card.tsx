@@ -11,6 +11,8 @@ type QuickInfoCardProps = {
   icon?: React.ReactNode;
   growth?: number | null;
   hint?: string;
+  /** A muted line under the value, e.g. clicks held past the Free monthly quota. */
+  secondary?: string;
   /** Explains what the number counts; shown in a tooltip beside the title. */
   description?: string;
   className?: string;
@@ -39,6 +41,7 @@ export function QuickInfoCard({
   icon,
   growth,
   hint,
+  secondary,
   description,
   className,
 }: QuickInfoCardProps) {
@@ -98,6 +101,11 @@ export function QuickInfoCard({
           </span>
         )}
       </div>
+      {secondary && (
+        <p className="mt-0.5 truncate text-[12px] tabular-nums text-neutral-400 dark:text-muted-foreground">
+          {secondary}
+        </p>
+      )}
     </Card>
   );
 }

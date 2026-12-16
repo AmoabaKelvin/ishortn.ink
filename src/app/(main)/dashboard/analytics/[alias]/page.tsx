@@ -24,7 +24,7 @@ import { DestinationDownNotice } from "../../_components/links/link-card/destina
 import { ScheduledReportsButton } from "../../_components/scheduled-reports/scheduled-reports-button";
 import { AnalyticsTracker } from "../_components/analytics-tracker";
 import { ExportClicksButton } from "../_components/export-clicks-button";
-import { LimitedAnalyticsNotice } from "../_components/limited-analytics-notice";
+import { HeldClicksNotice, LimitedAnalyticsNotice } from "../_components/limited-analytics-notice";
 import { RangePendingContent, RangeTransitionProvider } from "../_components/range-transition";
 import { ShareStatsButton } from "../_components/share-stats-button";
 import { BarChart } from "./_components/bar-chart";
@@ -104,6 +104,7 @@ export default async function LinkAnalyticsPage(props: LinksAnalyticsPageProps) 
     automatedClicks,
     hiddenClicks,
     hiddenClickSpan,
+    heldClicks,
     destinationDown,
     domain,
     range,
@@ -142,6 +143,9 @@ export default async function LinkAnalyticsPage(props: LinksAnalyticsPageProps) 
               source="link_analytics"
               className="mt-1"
             />
+          )}
+          {!isProPlan && (
+            <HeldClicksNotice heldClicks={heldClicks} scope="link" source="held_clicks_link" />
           )}
         </div>
 
@@ -183,6 +187,9 @@ export default async function LinkAnalyticsPage(props: LinksAnalyticsPageProps) 
             value={totalClicks.toLocaleString()}
             icon={<IconClick size={14} stroke={1.5} />}
             growth={totalGrowth}
+            secondary={
+              heldClicks.count > 0 ? `+${heldClicks.count.toLocaleString()} hidden` : undefined
+            }
           />
           <QuickInfoCard
             title="Unique Visits"

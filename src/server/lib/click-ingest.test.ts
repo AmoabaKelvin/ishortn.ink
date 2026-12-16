@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:tes
 import { eq, inArray } from "drizzle-orm";
 
 import { env } from "@/env.mjs";
+import { getPlanCaps } from "@/lib/billing/plans";
 import { db } from "@/server/db";
 import * as schema from "@/server/db/schema";
 
@@ -31,6 +32,8 @@ describe.skipIf(!testDatabaseUrl)("ingestClickBatch (MySQL)", () => {
       .from(schema.link)
       .where(eq(schema.link.userId, OWNER));
     const ids = links.map((row) => row.id);
+    await db.delete(schema.heldVisit).where(eq(schema.heldVisit.ownerId, OWNER));
+    await db.delete(schema.subscription).where(eq(schema.subscription.userId, OWNER));
     if (ids.length) {
       await db.delete(schema.linkVisit).where(inArray(schema.linkVisit.linkId, ids));
       await db.delete(schema.uniqueLinkVisit).where(inArray(schema.uniqueLinkVisit.linkId, ids));
@@ -114,5 +117,97 @@ describe.skipIf(!testDatabaseUrl)("ingestClickBatch (MySQL)", () => {
       .from(schema.link)
       .where(eq(schema.link.id, linkId));
     expect(limited?.count).toBe(3);
+  });
+
+  const FREE_LIMIT = getPlanCaps("free").eventsLimit ?? 0;
+  const PRO_LIMIT = getPlanCaps("pro").eventsLimit ?? 0;
+  const setUsage = (monthlyEventCount: number) =>
+    db
+      .update(schema.user)
+      .set({ monthlyEventCount, lastEventCountReset: new Date() })
+      .where(eq(schema.user.id, OWNER));
+  const ownerUsage = async () => {
+    const [row] = await db
+      .select({
+        count: schema.user.monthlyEventCount,
+        held: schema.user.heldEventCount,
+        dropped: schema.user.droppedEventCount,
+      })
+      .from(schema.user)
+      .where(eq(schema.user.id, OWNER));
+    return row;
+  };
+  const visitIds = async () =>
+    (
+      await db
+        .select({ id: schema.linkVisit.visitId })
+        .from(schema.linkVisit)
+        .where(eq(schema.linkVisit.linkId, linkId))
+    ).map((row) => row.id);
+  const held = () => db.select().from(schema.heldVisit).where(eq(schema.heldVisit.ownerId, OWNER));
+
+  test("holds a capped Free owner's visits instead of recording or dropping them", async () => {
+    await setUsage(FREE_LIMIT - 1);
+    const t0 = Date.now();
+    const at = (s: number) => new Date(t0 - 60_000 + s * 1000).toISOString();
+    const first = click({ occurredAt: at(0) });
+    const later = [
+      click({ occurredAt: at(2) }),
+      click({ occurredAt: at(1), userAgent: "curl/8.4.0", browser: "Unknown", os: "Unknown" }),
+    ];
+    await ingestClickBatch([...later, first]);
+
+    expect(await visitIds()).toEqual([first.id]);
+    const rows = await held();
+    expect(rows.map((row) => row.visitId).toSorted()).toEqual(later.map((e) => e.id).toSorted());
+    const curl = rows.find((row) => row.visitId === later[1]!.id);
+    expect(curl).toMatchObject({
+      kind: "link",
+      linkId,
+      bioPageId: null,
+      referer: "workers.dev",
+      automated: true,
+      verifiedAt: null,
+    });
+    expect(curl?.createdAt.getTime()).toBe(new Date(at(1)).setMilliseconds(0));
+    expect(await ownerUsage()).toEqual({ count: FREE_LIMIT, held: 2, dropped: 0 });
+    // Per-link click limits still count every visit.
+    const [limited] = await db
+      .select({ count: schema.link.clickLimitCount })
+      .from(schema.link)
+      .where(eq(schema.link.id, linkId));
+    expect(limited?.count).toBe(3);
+
+    // A redelivered batch adds nothing.
+    await ingestClickBatch([...later, first]);
+    expect(await held()).toHaveLength(2);
+    expect(await ownerUsage()).toEqual({ count: FREE_LIMIT, held: 2, dropped: 0 });
+  });
+
+  test("a verify event for a held visit sets its verifiedAt", async () => {
+    await setUsage(FREE_LIMIT);
+    const visit = click({});
+    await ingestClickBatch([visit]);
+    const verifiedAt = new Date(Date.now() - 5000);
+    verifiedAt.setMilliseconds(0);
+    await ingestClickBatch([
+      { kind: "verify", visitId: visit.id, verifiedAt: verifiedAt.toISOString() },
+    ]);
+    const [row] = await held();
+    expect(row?.verifiedAt?.getTime()).toBe(verifiedAt.getTime());
+  });
+
+  test("a capped Pro owner's visits are still dropped", async () => {
+    await db.insert(schema.subscription).values({
+      userId: OWNER,
+      plan: "pro",
+      status: "active",
+    });
+    await setUsage(PRO_LIMIT);
+    await ingestClickBatch([click({}), click({})]);
+
+    expect(await visitIds()).toEqual([]);
+    expect(await held()).toEqual([]);
+    expect(await ownerUsage()).toEqual({ count: PRO_LIMIT, held: 0, dropped: 2 });
   });
 });

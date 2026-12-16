@@ -9,6 +9,7 @@ import type { Promo } from "@/lib/billing/promo";
 export type SendPromoPausedNoticeInput = {
   userId: string;
   email: string;
+  held: number;
   dropped: number;
   pausedAt: Date;
   resetsAt: Date;
@@ -30,6 +31,7 @@ export function promoPausedNoticeUrl(target: "pro" | "ultra"): string {
 export function sendPromoPausedNotice({
   userId,
   email,
+  held,
   dropped,
   pausedAt,
   resetsAt,
@@ -45,8 +47,9 @@ export function sendPromoPausedNotice({
     recipientId: userId,
     to: email,
     essential: false,
-    subject: promoPausedNoticeSubject({ dropped, pausedOn }),
+    subject: promoPausedNoticeSubject({ held, dropped, pausedOn }),
     react: PromoPausedNoticeEmail({
+      held,
       dropped,
       pausedOn,
       resumesOn: formatDay(resetsAt),
@@ -59,6 +62,6 @@ export function sendPromoPausedNotice({
       notificationSettingsUrl,
     }),
     headers,
-    context: { promo: promo.code, target },
+    context: { held, dropped, promo: promo.code, target },
   });
 }

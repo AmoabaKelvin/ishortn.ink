@@ -28,6 +28,7 @@ const due: PromoNoticeCandidate = {
   deletedAt: null,
   productEmailsEnabled: true,
   emailSuppressed: false,
+  heldEventCount: 0,
   droppedEventCount: 312,
   eventTrackingPausedAt: PAUSED_AT,
   promoNoticeSentFor: null,
@@ -52,6 +53,14 @@ describe("isPromoNoticeDue", () => {
     );
     expect(isPromoNoticeDue({ ...due, droppedEventCount: 0 }, ACTIVE_PROMO, NOW)).toBe(false);
     expect(isPromoNoticeDue({ ...due, droppedEventCount: null }, ACTIVE_PROMO, NOW)).toBe(false);
+  });
+
+  test("held clicks make an account due as dropped ones do", () => {
+    const held = { ...due, heldEventCount: 1, droppedEventCount: 0 };
+    expect(isPromoNoticeDue(held, ACTIVE_PROMO, NOW)).toBe(true);
+    expect(isPromoNoticeDue({ ...held, droppedEventCount: null }, ACTIVE_PROMO, NOW)).toBe(true);
+    expect(isPromoNoticeDue({ ...held, droppedEventCount: 40 }, ACTIVE_PROMO, NOW)).toBe(true);
+    expect(isPromoNoticeDue({ ...held, heldEventCount: 0 }, ACTIVE_PROMO, NOW)).toBe(false);
   });
 
   test("paid accounts and upgrades that aren't a new checkout are not due", () => {
@@ -107,6 +116,9 @@ describe.skipIf(!testDatabaseUrl)("promo paused notice job (MySQL)", () => {
   const OPTED_OUT = `${PREFIX}opted_out`;
   const BOUNCED = `${PREFIX}bounced`;
   const ALREADY_SENT = `${PREFIX}already_sent`;
+  // Inserted only by the held-clicks test, so the other tests keep their two due accounts.
+  const HELD = `${PREFIX}held`;
+  const HELD_DROPPED = `${PREFIX}held_dropped`;
   const USERS = [
     PAUSED,
     HEAVY,
@@ -119,6 +131,8 @@ describe.skipIf(!testDatabaseUrl)("promo paused notice job (MySQL)", () => {
     OPTED_OUT,
     BOUNCED,
     ALREADY_SENT,
+    HELD,
+    HELD_DROPPED,
   ];
   const emailOf = (id: string) => `${id}@promo-paused-notice.test`;
 
@@ -193,7 +207,7 @@ describe.skipIf(!testDatabaseUrl)("promo paused notice job (MySQL)", () => {
     expect(second).toMatchObject({ sent: 0, failed: 0 });
 
     const paused = sent.find((s) => s.userId === PAUSED);
-    expect(paused).toMatchObject({ dropped: 312, target: "pro", promo: ACTIVE_PROMO });
+    expect(paused).toMatchObject({ held: 0, dropped: 312, target: "pro", promo: ACTIVE_PROMO });
     expect(paused?.pausedAt.toISOString()).toBe(PAUSED_AT.toISOString());
     expect(sent.find((s) => s.userId === HEAVY)?.target).toBe("ultra");
 
@@ -206,6 +220,39 @@ describe.skipIf(!testDatabaseUrl)("promo paused notice job (MySQL)", () => {
       [HEAVY]: ACTIVE_PROMO.code,
       [PRO]: null,
     });
+  });
+
+  test("held clicks are passed through and count towards the plan offered", async () => {
+    // Paused at the promo's start, so the test runs inside whichever window ACTIVE_PROMO has; the
+    // other accounts' earlier pause is then not this month's and not due.
+    const promoStart = new Date(ACTIVE_PROMO.startsAt);
+    const row = (id: string, heldEventCount: number, droppedEventCount: number) => ({
+      id,
+      email: emailOf(id),
+      monthlyEventCount: 1000,
+      heldEventCount,
+      droppedEventCount,
+      eventTrackingPausedAt: promoStart,
+    });
+    await db
+      .update(schema.user)
+      .set({ eventTrackingPausedAt: promoStart })
+      .where(inArray(schema.user.id, [PAUSED]));
+    await db.insert(schema.user).values([row(HELD, 2_000, 0), row(HELD_DROPPED, 9_500, 300)]);
+    await sendPromoPausedNotices({ now: promoStart, send: record });
+
+    expect(ids()).toEqual([HELD, HELD_DROPPED, PAUSED].sort());
+    expect(sent.find((s) => s.userId === HELD)).toMatchObject({
+      held: 2_000,
+      dropped: 0,
+      target: "pro",
+    });
+    expect(sent.find((s) => s.userId === HELD_DROPPED)).toMatchObject({
+      held: 9_500,
+      dropped: 300,
+      target: "ultra",
+    });
+    expect(sent.find((s) => s.userId === PAUSED)).toMatchObject({ held: 0, dropped: 312 });
   });
 
   test("an account that pauses later in the promo gets the notice on the next run", async () => {

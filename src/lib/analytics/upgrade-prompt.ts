@@ -14,7 +14,8 @@ import type { UpgradePlan, UpgradePromptCta } from "@/lib/billing/upgrade";
 
 /**
  * Extra impression/click properties: `promo` is the code of the offer the prompt showed,
- * `hidden_clicks` the clicks the Free analytics window hid from an analytics page, `price_shown`
+ * `hidden_clicks` the clicks the Free analytics window hid from an analytics page, `held_clicks`
+ * the clicks held past the Free monthly quota that an upgrade would show, `price_shown`
  * the plan and interval whose price the prompt quoted ("pro_annual"), and `cta` whether the
  * prompt's main button opens the checkout or the plan comparison (the click's own target on
  * clicks). `surface` names a second placement of the same prompt (the sidebar CTA's
@@ -24,6 +25,7 @@ export type UpgradePromptProperties = {
   surface?: string;
   promo?: string;
   hidden_clicks?: number;
+  held_clicks?: number;
   price_shown?: string;
   cta?: UpgradePromptCta;
 };

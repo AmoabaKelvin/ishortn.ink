@@ -1,6 +1,6 @@
 import { Column, Link, Row, Section, Text } from "@react-email/components";
 
-import { PLAN_CAPS } from "@/lib/billing/plans";
+import { HELD_VISIT_RETENTION_DAYS, PLAN_CAPS } from "@/lib/billing/plans";
 import { EMAIL_LINKS, emailLinkUrl } from "@/lib/email/links";
 import { PDF_MAX_SIZE_CM, PDF_MIN_SIZE_CM } from "@/lib/qr-generator/pdf";
 import { createBioPageHash, qrPdfHash, reportHash } from "@/lib/try-this";
@@ -17,6 +17,7 @@ import {
   text,
   Well,
 } from "./_components/layout";
+import { droppedPastHeldSentence } from "./event-usage-alert";
 
 import type { CSSProperties } from "react";
 
@@ -25,11 +26,16 @@ export type WeeklySummaryTop = { name: string; clicks: number };
 
 /**
  * The one upgrade prompt a Free account can get: tracking paused by the monthly cap (`count` is
- * the clicks not tracked; the main button becomes the upgrade), 60%+ of the cap used (`count` is
+ * the clicks over the cap this month, `held` how many of those are saved for an upgrade and the
+ * rest weren't recorded; the main button becomes the upgrade), 60%+ of the cap used (`count` is
  * the clicks tracked), or clicks older than the Free analytics window (`count` is how many are
  * hidden).
  */
-export type WeeklySummaryUpgrade = { reason: "paused" | "cap" | "history"; count: number };
+export type WeeklySummaryUpgrade = {
+  reason: "paused" | "cap" | "history";
+  count: number;
+  held?: number;
+};
 
 /** A broken destination behind one of the account's QR codes, as the email lists it. */
 export type WeeklySummaryBrokenLink = {
@@ -172,8 +178,24 @@ export function upgradeCopy({ reason, count }: WeeklySummaryUpgrade) {
 export const brokenSinceLabel = (date: Date) =>
   `Since ${new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}`;
 
-/** The paused-tracking well: what was missed, then what each plan tracks. */
-export function pausedCopy(count: number) {
+/**
+ * The paused-tracking well: what is waiting or was missed, then what each plan tracks. `count` is
+ * every click over the cap this month and `held` the ones saved for an upgrade; with none held
+ * (accounts paused before clicks were held) all of them were missed.
+ */
+export function pausedCopy(count: number, held = 0) {
+  if (held > 0) {
+    const dropped = count - held;
+    const detail = [
+      `Free shows ${fmt(PLAN_CAPS.free.eventsLimit ?? 0)} clicks a month and your links passed that. The rest are saved for ${HELD_VISIT_RETENTION_DAYS} days and appear in your analytics when you upgrade.`,
+      dropped > 0 ? droppedPastHeldSentence(dropped) : null,
+      `Pro includes ${fmt(PLAN_CAPS.pro.eventsLimit ?? 0)}.`,
+    ];
+    return {
+      lead: `${formatClicks(held)} this month ${held === 1 ? "is" : "are"} waiting in your account.`,
+      detail: detail.filter(Boolean).join(" "),
+    };
+  }
   return {
     lead: `${formatClicks(count)} this month ${count === 1 ? "wasn't" : "weren't"} tracked.`,
     detail: `Free includes ${fmt(PLAN_CAPS.free.eventsLimit ?? 0)} tracked clicks a month and your links passed that. Pro includes ${fmt(PLAN_CAPS.pro.eventsLimit ?? 0)}.`,
@@ -231,7 +253,7 @@ export const WeeklySummaryEmail = (props: WeeklySummaryEmailProps) => {
   } = props;
   const paused = upgrade?.reason === "paused" ? upgrade : null;
   const inlineUpgrade = upgrade && upgrade.reason !== "paused" ? upgrade : null;
-  const pausedText = paused && pausedCopy(paused.count);
+  const pausedText = paused && pausedCopy(paused.count, paused.held);
   const upgradeText = inlineUpgrade && upgradeCopy(inlineUpgrade);
   const tryThisText = tryThis && tryThisCopy(tryThis);
 
@@ -439,6 +461,7 @@ WeeklySummaryEmail.PreviewProps = {
   upgrade: {
     reason: "paused",
     count: 342,
+    held: 342,
     upgradeUrl: emailLinkUrl(EMAIL_LINKS.weeklySummary.upgrade.paused),
   },
   attention: {

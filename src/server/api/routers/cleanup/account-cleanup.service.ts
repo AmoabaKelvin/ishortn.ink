@@ -20,6 +20,7 @@ import {
   folder,
   folderPermission,
   geoRule,
+  heldVisit,
   link,
   linkMilestone,
   linkSafetyRecheck,
@@ -159,6 +160,7 @@ async function purgeAccount(
 
     for (const ids of chunk(linkIds)) {
       await tx.delete(linkVisit).where(inArray(linkVisit.linkId, ids));
+      await tx.delete(heldVisit).where(inArray(heldVisit.linkId, ids));
       await tx.delete(uniqueLinkVisit).where(inArray(uniqueLinkVisit.linkId, ids));
       await tx.delete(linkVisitDailySummary).where(inArray(linkVisitDailySummary.linkId, ids));
       await tx.delete(linkTag).where(inArray(linkTag.linkId, ids));
@@ -171,6 +173,7 @@ async function purgeAccount(
     for (const ids of chunk(bioPageIds)) {
       await tx.delete(bioBlock).where(inArray(bioBlock.bioPageId, ids));
       await tx.delete(bioPageView).where(inArray(bioPageView.bioPageId, ids));
+      await tx.delete(heldVisit).where(inArray(heldVisit.bioPageId, ids));
       await tx.delete(uniqueBioPageView).where(inArray(uniqueBioPageView.bioPageId, ids));
       await tx
         .delete(bioPageViewDailySummary)
