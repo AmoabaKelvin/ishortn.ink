@@ -42,6 +42,8 @@ const blogPostFrontmatterSchema = z.object({
   author: z.string().default("Kelvin Amoaba"),
   tags: z.array(z.string()).default([]),
   image: z.string().optional(),
+  // BCP 47 tag (e.g. "id") for posts not written in English; absent means English.
+  lang: z.string().optional(),
   published: z.boolean().default(true),
 });
 

@@ -29,12 +29,16 @@ export const revalidate = 3600;
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [posts, changelogEntries] = await Promise.all([getAllPosts(), getChangelogEntries()]);
 
-  const blogPostEntries: MetadataRoute.Sitemap = posts.map((post) => ({
-    url: `https://ishortn.ink/blog/${post.slug}`,
-    lastModified: new Date(post.updated ?? post.date).toISOString(),
-    changeFrequency: "monthly",
-    priority: 0.8,
-  }));
+  const blogPostEntries: MetadataRoute.Sitemap = posts.map((post) => {
+    const url = `https://ishortn.ink/blog/${post.slug}`;
+    return {
+      url,
+      lastModified: new Date(post.updated ?? post.date).toISOString(),
+      changeFrequency: "monthly",
+      priority: 0.8,
+      ...(post.lang && { alternates: { languages: { [post.lang]: url } } }),
+    };
+  });
 
   // ISO dates sort lexically, so the max string is the newest.
   const latestPostDate = posts

@@ -200,6 +200,16 @@ describe("blog content", () => {
   }, 30_000);
 });
 
+describe("post language", () => {
+  it("keeps the lang frontmatter on non-English posts and leaves it unset on English ones", async () => {
+    const indonesian = await getPostBySlug("cara-bikin-shortlink-domain-sendiri-affiliate-shopee");
+    expect(indonesian?.lang).toBe("id");
+    const english = await getPostBySlug("bitly-custom-domain");
+    expect(english).not.toBeNull();
+    expect(english?.lang).toBeUndefined();
+  });
+});
+
 // The cleanup job deletes Pro's detailed clicks after PRO_RETENTION_DAYS (1 year); only Ultra is exempt.
 describe("blog analytics retention claims", () => {
   const unlimitedHistory =
