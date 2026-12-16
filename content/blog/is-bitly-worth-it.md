@@ -93,7 +93,7 @@ Here's what that looks like on iShortn:
 
 iShortn Free has 30 links a month, 5 dynamic QR codes and 1,000 tracked clicks a month. Pro is $8 a month or $80 a year, with 1,000 links, 10,000 tracked clicks a month, a year of detailed analytics, password-protected links, geo targeting and the API. Ultra is $15 a month for unlimited links, tracked clicks and domains, plus team workspaces. Every limit is on the [pricing page](/pricing).
 
-There are limits on our side too. Free analytics covers the last 7 days, and past your monthly tracked clicks your links keep working but extra visits aren't counted until the next month. Free QR codes stop at 5 in total.
+There are limits on our side too. Free analytics covers the last 7 days, and past your monthly tracked clicks your links keep working, and extra visits are held for 30 days, hidden until you upgrade. Free QR codes stop at 5 in total.
 
 iShortn isn't the only cheaper option. [Bitly alternatives](/blog/bitly-alternatives) compares six, including Short.io, Rebrandly and Dub, and [the best free URL shorteners](/blog/best-free-url-shorteners) compares free plans side by side. If you're choosing between Bitly and TinyURL, [Bitly vs TinyURL](/blog/bitly-vs-tinyurl) compares their free and paid plans. For a straight feature list, see [iShortn vs Bitly](/compare/bitly).
 

@@ -86,7 +86,7 @@ For one code per station, per book or per student, put the links in a spreadshee
 
 Create a free iShortn account, go to **QR Codes**, click **New QR Code**, paste the link and download. To change where it points, edit the destination in the dashboard and the printed code opens the new page straight away.
 
-The free plan includes 5 dynamic QR codes, 30 short links a month and one link page. Each dynamic code uses one of those 30 links in the month you make it. Scan counts cover the last 7 days and up to 1,000 tracked scans a month. Codes keep working past that number. Scans above it just aren't counted until the month resets.
+The free plan includes 5 dynamic QR codes, 30 short links a month and one link page. Each dynamic code uses one of those 30 links in the month you make it. Scan counts cover the last 7 days and up to 1,000 tracked scans a month. Codes keep working past that number. Scans past it are still recorded, up to 10,000 more a month, but hidden for 30 days; upgrade to Pro or Ultra and they show up in your analytics.
 
 Five dynamic codes is enough for a door code, a newsletter code and a few station cards. Save them for the codes you'll reuse, and use static codes for everything you print once.
 

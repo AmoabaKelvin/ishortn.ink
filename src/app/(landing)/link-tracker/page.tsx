@@ -14,7 +14,7 @@ import { Link } from "next-view-transitions";
 
 import { JsonLd } from "@/components/seo/json-ld";
 import { FREE_QR_CODE_LIMIT } from "@/lib/billing/entitlements";
-import { PLAN_CAPS } from "@/lib/billing/plans";
+import { HELD_VISIT_RETENTION_DAYS, PLAN_CAPS } from "@/lib/billing/plans";
 import { formatUsd } from "@/lib/billing/pricing";
 import { PLAN_PRICES_USD } from "@/lib/constants/plan-pricing";
 import { livePostLinks } from "@/lib/seo/related-links";
@@ -183,7 +183,7 @@ const trackerFaqs = [
   },
   {
     q: `What happens when I go over ${freeClicks} clicks?`,
-    a: "Your links keep working. New clicks stop being recorded until your allowance resets on the 1st of the next month, and the analytics page shows a banner while tracking is paused.",
+    a: `Your links keep working. Up to ${count(free.heldEventsLimit)} more clicks a month are still recorded but hidden from your analytics. They're kept for ${HELD_VISIT_RETENTION_DAYS} days, and upgrading to Pro or Ultra shows them. Your allowance resets on the 1st of the next month.`,
   },
   {
     q: "Can I change where the link goes after I share it?",
@@ -369,8 +369,11 @@ export default function LinkTrackerPage() {
             </table>
           </div>
           <p className={cn(bodyClass, "mt-6")}>
-            Past your monthly allowance, links keep redirecting. New clicks just aren&apos;t
-            recorded until the allowance resets on the 1st. You get an email at 80%, 90% and 100%.
+            Past your monthly allowance, links keep redirecting. On Free, up to{" "}
+            {count(free.heldEventsLimit)} more clicks a month are still recorded but hidden for{" "}
+            {HELD_VISIT_RETENTION_DAYS} days, and they show up in your analytics when you upgrade.
+            On Pro, new clicks aren&apos;t recorded until the allowance resets on the 1st. You get
+            an email at 80%, 90% and 100%.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <ButtonLink variant="soft" href="/pricing">

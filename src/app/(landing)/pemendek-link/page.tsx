@@ -12,7 +12,7 @@ import {
 
 import { JsonLd } from "@/components/seo/json-ld";
 import { FREE_QR_CODE_LIMIT } from "@/lib/billing/entitlements";
-import { PLAN_CAPS } from "@/lib/billing/plans";
+import { HELD_VISIT_RETENTION_DAYS, PLAN_CAPS } from "@/lib/billing/plans";
 import { PLAN_PRICES_USD } from "@/lib/constants/plan-pricing";
 import { createBreadcrumbSchema, createFaqSchema } from "@/lib/seo/structured-data";
 import { cn } from "@/lib/utils";
@@ -152,7 +152,7 @@ const faqs = [
   },
   {
     q: "Apa yang terjadi jika kuota klik bulanan habis?",
-    a: "Link tetap berfungsi dan pengunjung tetap diarahkan. Hanya klik baru yang tidak tercatat sampai kuota diatur ulang setiap tanggal 1.",
+    a: `Link tetap berfungsi dan pengunjung tetap diarahkan. Di paket Gratis, hingga ${count(free.heldEventsLimit)} klik tambahan per bulan tetap dicatat tetapi disembunyikan selama ${HELD_VISIT_RETENTION_DAYS} hari, lalu muncul di statistik saat Anda upgrade ke Pro atau Ultra. Di paket Pro, klik baru tidak tercatat sampai kuota diatur ulang setiap tanggal 1.`,
   },
   {
     q: "Metode pembayaran apa yang bisa dipakai?",

@@ -52,7 +52,7 @@ const inlineLink =
 const pricingFaqs: { q: string; a: string; body?: ReactNode }[] = [
   {
     q: "What counts as a tracked click?",
-    a: "A single click or QR scan on one of your short links, or a view of one of your bio pages. Free includes 1,000 tracked clicks per month, Pro 10,000, and Ultra is unlimited. Over the limit your links keep redirecting, but new clicks aren't recorded until the next month.",
+    a: "A single click or QR scan on one of your short links, or a view of one of your bio pages. Free includes 1,000 tracked clicks per month, Pro 10,000, and Ultra is unlimited. Over the limit your links keep redirecting. On Free, up to 10,000 more clicks a month are still recorded but hidden for 30 days, and they show up in your analytics when you upgrade to Pro or Ultra. On Pro, new clicks aren't recorded until the next month.",
   },
   {
     q: "Can I cancel anytime?",

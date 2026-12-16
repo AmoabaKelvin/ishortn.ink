@@ -29,7 +29,7 @@ import {
   type TablerIcon,
 } from "@tabler/icons-react";
 
-import { PLAN_CAPS, type Plan } from "@/lib/billing/plans";
+import { HELD_VISIT_RETENTION_DAYS, PLAN_CAPS, type Plan } from "@/lib/billing/plans";
 import { PLAN_PRICES_ANNUAL_USD, PLAN_PRICES_USD } from "@/lib/constants/plan-pricing";
 
 // Use-case landing pages at /solutions/<slug>. updatedOn is the sitemap lastmod: bump it whenever
@@ -77,6 +77,7 @@ const free = PLAN_CAPS.free;
 const freeQrCodes = count(free.qrCodeLimit);
 const freeLinks = count(free.linksLimit);
 const freeDays = count(free.analyticsRangeLimitDays);
+const freeHeld = count(free.heldEventsLimit);
 const proMonthly = usd(PLAN_PRICES_USD.pro);
 const proDomains = count(PLAN_CAPS.pro.domainLimit);
 
@@ -479,7 +480,7 @@ export const solutions = {
         body: "Unlimited bio pages and links, blocks you can schedule to appear and disappear, and a team workspace for a manager or assistant. Members join free.",
       },
     ],
-    plansNote: `Free records ${count(free.eventsLimit)} clicks and page views a month across your account, and Pro records ${count(PLAN_CAPS.pro.eventsLimit)}. Past that, your page and links keep working, but new visits aren't counted until the next month.`,
+    plansNote: `Free records ${count(free.eventsLimit)} clicks and page views a month across your account, and Pro records ${count(PLAN_CAPS.pro.eventsLimit)}. Past that, your page and links keep working, and on Free up to ${freeHeld} more visits a month are still recorded but hidden for ${HELD_VISIT_RETENTION_DAYS} days, then shown if you upgrade.`,
     faqs: [
       {
         question: "Is the iShortn bio page free?",
@@ -940,7 +941,7 @@ export const solutions = {
         body: "A shared team workspace where organisers and volunteers manage the codes together. Members join free.",
       },
     ],
-    plansNote: `Free records ${count(free.eventsLimit)} scans, clicks and bio page views a month across your account, and Pro records ${count(PLAN_CAPS.pro.eventsLimit)}. Past that, codes keep working, but new scans aren't counted until the next month.`,
+    plansNote: `Free records ${count(free.eventsLimit)} scans, clicks and bio page views a month across your account, and Pro records ${count(PLAN_CAPS.pro.eventsLimit)}. Past that, codes keep working, and on Free up to ${freeHeld} more scans a month are still recorded but hidden for ${HELD_VISIT_RETENTION_DAYS} days, then shown if you upgrade.`,
     faqs: [
       {
         question: "Is an event QR code free with iShortn?",

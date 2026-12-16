@@ -78,7 +78,7 @@ This takes about five minutes. We'll use iShortn because it's ours and its free 
 4. Style it if you want. Pixel shapes, corner markers, colours and a logo in the middle are all free. Keep a dark code on a light background.
 5. Under **Download as**, pick **SVG** if you'll print it large or **PNG** for everyday print and screens, then click **Generate & Download**.
 
-The free plan includes 5 QR codes. Link codes are dynamic: you can change the destination as often as you like, they don't expire, there are no ads in front of your page, and the code carries no iShortn logo. Free scan analytics show the last 7 days, with country, city, device and referrer for up to 1,000 tracked clicks and scans a month. Codes keep working past that number; new scans just aren't recorded until the month resets.
+The free plan includes 5 QR codes. Link codes are dynamic: you can change the destination as often as you like, they don't expire, there are no ads in front of your page, and the code carries no iShortn logo. Free scan analytics show the last 7 days, with country, city, device and referrer for up to 1,000 tracked clicks and scans a month. Codes keep working past that number, and up to 10,000 more scans a month are still recorded but hidden for 30 days; upgrade and they show up in your analytics.
 
 ### 2. Add it to Canva
 

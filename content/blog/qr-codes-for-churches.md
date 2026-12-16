@@ -90,7 +90,7 @@ Paste the link into our [free QR code generator](/qr-code-generator) and downloa
 
 Create a free iShortn account, go to **QR Codes**, click **New QR Code**, paste the link and download. You can add your church logo and colours. To change where a code points, edit its destination in the dashboard and the printed code opens the new page straight away.
 
-The free plan includes 5 dynamic QR codes, 30 short links a month and one link page. Each dynamic code uses one of those 30 links in the month you make it. Scan counts cover the last 7 days and up to 1,000 tracked scans a month. Codes keep working past that number. Scans above it just aren't counted until the month resets.
+The free plan includes 5 dynamic QR codes, 30 short links a month and one link page. Each dynamic code uses one of those 30 links in the month you make it. Scan counts cover the last 7 days and up to 1,000 tracked scans a month. Codes keep working past that number. Scans past it are still recorded, up to 10,000 more a month, but hidden for 30 days; upgrade to Pro or Ultra and they show up in your analytics.
 
 Five codes covers a bulletin code, a giving code, a visitor card code and a couple of posters. Save them for codes that stay up, and use static codes for one-off flyers.
 

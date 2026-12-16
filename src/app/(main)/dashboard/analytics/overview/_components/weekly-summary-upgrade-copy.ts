@@ -1,4 +1,4 @@
-import { PLAN_CAPS } from "@/lib/billing/plans";
+import { HELD_VISIT_RETENTION_DAYS, PLAN_CAPS } from "@/lib/billing/plans";
 
 import type { WeeklySummaryUpgradeReason } from "@/lib/billing/upgrade";
 
@@ -6,6 +6,7 @@ import type { WeeklySummaryUpgradeReason } from "@/lib/billing/upgrade";
 const fmt = (value: number) => value.toLocaleString("en-US");
 const FREE_DAYS = PLAN_CAPS.free.analyticsRangeLimitDays ?? 0;
 const FREE_EVENTS = fmt(PLAN_CAPS.free.eventsLimit ?? 0);
+const FREE_HELD = fmt(PLAN_CAPS.free.heldEventsLimit ?? 0);
 const PRO_EVENTS = fmt(PLAN_CAPS.pro.eventsLimit ?? 0);
 
 /**
@@ -31,8 +32,8 @@ export function weeklySummaryUpgradeCopy(reason: WeeklySummaryUpgradeReason, hid
       };
     case "paused":
       return {
-        title: "Start recording clicks again",
-        body: `Free stops recording after ${FREE_EVENTS} clicks a month. Pro records ${PRO_EVENTS} and resumes tracking as soon as you upgrade.`,
+        title: "See the clicks past your Free limit",
+        body: `Free shows ${FREE_EVENTS} clicks a month. Up to ${FREE_HELD} more are saved for ${HELD_VISIT_RETENTION_DAYS} days and appear in your analytics when you upgrade. Pro shows ${PRO_EVENTS} a month.`,
       };
   }
 }

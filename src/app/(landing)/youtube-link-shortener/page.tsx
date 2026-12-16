@@ -15,7 +15,7 @@ import {
 import { Link } from "next-view-transitions";
 
 import { JsonLd } from "@/components/seo/json-ld";
-import { PLAN_CAPS } from "@/lib/billing/plans";
+import { HELD_VISIT_RETENTION_DAYS, PLAN_CAPS } from "@/lib/billing/plans";
 import { livePostLinks } from "@/lib/seo/related-links";
 import {
   createBreadcrumbSchema,
@@ -436,8 +436,10 @@ export default function YoutubeLinkShortenerPage() {
             </table>
           </div>
           <p className={cn(bodyClass, "mt-6")}>
-            Past your monthly allowance, links keep working. New clicks just aren&apos;t recorded
-            until the allowance resets on the 1st.
+            Past your monthly allowance, links keep working. On Free, up to{" "}
+            {count(free.heldEventsLimit)} more clicks a month are still recorded but hidden for{" "}
+            {HELD_VISIT_RETENTION_DAYS} days, and they show up in your analytics when you upgrade.
+            On Pro, new clicks aren&apos;t recorded until the allowance resets on the 1st.
           </p>
           <p className={cn(bodyClass, "mt-3")}>
             On Pro you can also put a password on a link, and get an email when a link reaches a

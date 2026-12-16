@@ -77,7 +77,7 @@ If you have more than a handful of links, a tool that checks destinations for yo
 ## How iShortn handles link lifetimes
 
 - **Links don't expire** unless you set an expiry date or click limit. That works on every plan, including Free.
-- **Clicks over your monthly tracked number still redirect.** They just aren't counted until the month resets.
+- **Clicks over your monthly tracked number still redirect.** On Free, up to 10,000 more a month are still recorded but hidden for 30 days, and they appear in your analytics if you upgrade.
 - **QR codes keep working after a paid plan ends.** They only switch off if you set an expiry or turn them off yourself.
 - **Deleted links aren't reassigned.** When you delete a link on one of our domains, its address is retired, so a printed link can't start pointing somewhere new under someone else's account. We wrote about why that matters in [hijacked Bitly links](/blog/bitly-link-hijacking).
 - **Destinations stay editable on every plan,** so a dead page is a two-minute fix, not a reprint.
