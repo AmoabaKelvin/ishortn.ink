@@ -72,6 +72,11 @@ describe("Indonesian link shortener page", () => {
     expect(text).not.toMatch(/judi|gambling|negara/i);
   });
 
+  it("links to the Shopee affiliate guide with Indonesian anchor text", () => {
+    expect(main).toContain('href="/blog/cara-bikin-shortlink-domain-sendiri-affiliate-shopee"');
+    expect(text).toContain("Cara bikin shortlink dengan domain sendiri untuk affiliate Shopee");
+  });
+
   it("publishes FAQ JSON-LD matching the questions on the page", () => {
     expect(jsonLd.map((data) => data["@type"])).toEqual(["BreadcrumbList", "FAQPage"]);
     const questions = jsonLd[1]?.mainEntity ?? [];
