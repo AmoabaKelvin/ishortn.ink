@@ -31,7 +31,7 @@ describe("WhatsApp link generator hreflang", () => {
 });
 
 describe("WhatsApp link generator Content-Language", () => {
-  it("sends pt-BR for the Portuguese page only", async () => {
+  it("sends pt-BR for the Portuguese page and id for the Indonesian one", async () => {
     const rules = await nextConfig.headers();
     const contentLanguage = rules.filter((rule: { headers: { key: string }[] }) =>
       rule.headers.some((h) => h.key === "Content-Language"),
@@ -40,6 +40,10 @@ describe("WhatsApp link generator Content-Language", () => {
       {
         source: "/gerador-de-link-whatsapp",
         headers: [{ key: "Content-Language", value: "pt-BR" }],
+      },
+      {
+        source: "/pemendek-link",
+        headers: [{ key: "Content-Language", value: "id" }],
       },
     ]);
   });

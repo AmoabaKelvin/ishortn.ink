@@ -32,6 +32,7 @@ const columns: { title: string; links: { label: string; href: string; lang?: str
         href: "/gerador-de-link-whatsapp",
         lang: "pt-BR",
       },
+      { label: "Pemendek link (Bahasa Indonesia)", href: "/pemendek-link", lang: "id" },
       { label: "Pricing", href: "/pricing" },
       { label: "Changelog", href: "/changelog" },
       { label: "API docs", href: "/docs/api" },
