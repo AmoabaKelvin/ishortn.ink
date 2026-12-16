@@ -37,7 +37,7 @@ From [Linktree's pricing page](https://linktr.ee/s/pricing):
 | Tips and pay to unlock | 12% fee | 0% fee | 0% fee | 0% fee |
 | Your own domain | No | No | No | No |
 
-Pro and Premium come with a 7-day free trial. Linktree also has separate team plans. Its fees help article adds that Stripe's processing fee (2.9% + $0.30 per purchase) applies on every plan.
+Pro and Premium come with a 7-day free trial. Linktree also has separate team plans. Its fees help article adds that Stripe's processing fee (2.9% + $0.30 per purchase) applies on every plan. For every plan limit, the 2026 fee changes and prices outside the US, see our full guide to [Linktree pricing](/blog/linktree-pricing).
 
 On custom domains, [Linktree's help center](https://linktr.ee/help/articles/6571689) says: "Linktree doesn't support custom domains." We cover the workarounds in [Linktree custom domain](/blog/linktree-custom-domain).
 
