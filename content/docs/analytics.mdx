@@ -58,7 +58,12 @@ Clicks, QR scans and bio page views count as **tracked clicks**. Each plan inclu
 | --- | --- | --- | --- |
 | Tracked clicks per month | <PlanValue plan="free" cap="eventsLimit" /> | <PlanValue plan="pro" cap="eventsLimit" /> | <PlanValue plan="ultra" cap="eventsLimit" /> |
 
-You get an email at 80%, 90% and 100% of the allowance. Past 100%, **links keep redirecting**, but new visits aren't recorded until the allowance resets on the first day of the next month. The analytics pages show a banner while tracking is paused.
+You get an email at 80%, 90% and 100% of the allowance. Past 100%, **links keep redirecting**, and the allowance resets on the first day of the next month. What happens to the visits in between depends on the plan:
+
+- **Free**: visits past the allowance are still recorded, up to 10,000 more a month, but hidden from your analytics. Each one is kept for 30 days. Upgrade to Pro or Ultra and they appear in your analytics with their original date, without counting toward the new plan's allowance. Visits past those 10,000 aren't recorded.
+- **Pro**: new visits aren't recorded until the allowance resets.
+
+The analytics pages show a banner while you're over the allowance, with how many visits are hidden or weren't recorded.
 
 ## Export
 

@@ -68,7 +68,7 @@ Across the whole sample, 44% of clicks were on a phone or tablet. We'd be carefu
 
 **Device sample.** Clicks recorded from 30 October to 28 November 2026 on eligible accounts, after excluding clicks with no identifiable browser or device, likely automated traffic and developers testing their own links (36,123 clicks). Device and referrer come from each click's request headers.
 
-**Exclusions.** We excluded iShortn's own and admin accounts, banned, restricted and deleted accounts, any account with a link blocked for abuse, accounts that link to online-gambling sites, and the hidden links behind bio pages. For the lifespan cohorts we also excluded accounts that came within 50 clicks of the Free plan's monthly click cap in any month, because clicks above the cap aren't recorded and that would cut off a link's tail.
+**Exclusions.** We excluded iShortn's own and admin accounts, banned, restricted and deleted accounts, any account with a link blocked for abuse, accounts that link to online-gambling sites, and the hidden links behind bio pages. For the lifespan cohorts we also excluded accounts that came within 50 clicks of the Free plan's monthly click cap in any month, because clicks above the cap weren't recorded during the study period and that would cut off a link's tail.
 
 **Limits.** Links with fewer than 50 clicks behave differently and aren't in the lifespan cohorts. The sample leans toward small accounts, and a big-brand campaign may behave differently.
 

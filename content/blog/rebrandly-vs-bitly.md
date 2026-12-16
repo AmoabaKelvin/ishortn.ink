@@ -139,7 +139,7 @@ iShortn is a link shortener with custom domains, dynamic QR codes, bio pages and
 | Click history | 7 days | 1 year of detailed data |
 | Ad page before links open | No | No |
 
-Clicks over the monthly tracked number still redirect; they just aren't recorded until the month resets. Pro also includes geo and device targeting, password protection, scheduled links and API access. Team workspaces come with Ultra at $15 a month.
+Clicks over the monthly tracked number still redirect. On Free, up to 10,000 more a month are still recorded but hidden for 30 days, and they appear in your analytics when you upgrade; on Pro, they aren't recorded until the month resets. Pro also includes geo and device targeting, password protection, scheduled links and API access. Team workspaces come with Ultra at $15 a month.
 
 Where it falls short: iShortn Free has no custom domain, which Rebrandly Free does, and the free plan's 7-day click history is shorter than Rebrandly's 30 days. iShortn has no SSO or mobile deep linking, so if you need those, look at Bitly Enterprise or Rebrandly Enterprise. Side-by-side details are on [iShortn vs Rebrandly](/compare/rebrandly) and [iShortn vs Bitly](/compare/bitly), and [Rebrandly alternatives](/blog/rebrandly-alternatives) covers more options.
 

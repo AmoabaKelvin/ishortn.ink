@@ -76,7 +76,7 @@ In iShortn:
 4. Style it: colours, pixel and corner shapes, and your logo in the middle if you like. Keep dark on light and good contrast. A pale code on a dark wooden table card is the most common reason menu codes fail to scan. If you only need a static code with your logo, the free [QR code generator with logo](/qr-code-generator/logo) makes one without an account, but its link can't be changed when the menu moves.
 5. Download it. Use **Download PDF for print** to get the code at the exact size for your table card (3 cm or larger), or **Download SVG** to drop it into your own design. The PNG is fine for screens and social posts.
 
-On the free plan you get 5 dynamic QR codes. They never expire and show no ads, and you can edit the destination whenever you like. Each code also uses one of your 30 free links that month. Free scan analytics show the last 7 days and count up to 1,000 tracked clicks a month; codes keep working past that, but new scans aren't recorded until the month resets. [Pro](/pricing) is $8/month if you need more codes or a year of scan history.
+On the free plan you get 5 dynamic QR codes. They never expire and show no ads, and you can edit the destination whenever you like. Each code also uses one of your 30 free links that month. Free scan analytics show the last 7 days and count up to 1,000 tracked clicks a month; codes keep working past that, and up to 10,000 more scans a month are still recorded but hidden for 30 days, then shown if you upgrade. [Pro](/pricing) is $8/month if you need more codes or a year of scan history.
 
 ## Step 4: Print it so it scans
 

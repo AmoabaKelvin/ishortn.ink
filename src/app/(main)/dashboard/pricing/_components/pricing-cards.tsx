@@ -14,7 +14,7 @@ import { checkoutSource, readAttribution, utmTags } from "@/lib/billing/attribut
 import { PLAN_NAMES } from "@/lib/billing/entitlements";
 import { CHECKOUT_FAILED_MESSAGE, STALE_BILLING_MESSAGE } from "@/lib/billing/plan-change-copy";
 import { PLAN_FEATURES } from "@/lib/billing/plan-features";
-import { getPlanCaps } from "@/lib/billing/plans";
+import { getPlanCaps, HELD_VISIT_RETENTION_DAYS } from "@/lib/billing/plans";
 import { planPriceDisplay, planPriceShort, resolveBillingInterval } from "@/lib/billing/pricing";
 import { promoBannerText } from "@/lib/billing/promo";
 import {
@@ -356,7 +356,8 @@ export function PricingCards({
       {fromEventsCap && (
         <p className="mx-auto max-w-2xl rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-center text-[13px] text-amber-700 dark:border-amber-800 dark:bg-amber-500/10 dark:text-amber-400">
           Pro includes {PRO_EVENTS_LIMIT.toLocaleString()} tracked clicks a month; Ultra has no
-          limit. Clicks from before the upgrade are not recovered.
+          limit. Clicks held past the Free limit in the last {HELD_VISIT_RETENTION_DAYS} days appear
+          in your analytics once you upgrade.
         </p>
       )}
 

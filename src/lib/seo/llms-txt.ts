@@ -1,5 +1,5 @@
 import { FREE_QR_CODE_LIMIT } from "@/lib/billing/entitlements";
-import { PLAN_CAPS, type Plan } from "@/lib/billing/plans";
+import { HELD_VISIT_RETENTION_DAYS, PLAN_CAPS, type Plan } from "@/lib/billing/plans";
 import { isPostLive } from "@/lib/blog";
 import {
   PLAN_PRICES_ANNUAL_USD,
@@ -55,7 +55,7 @@ export function buildLlmsTxt({
 - Ultra, $${prices.ultra} a month or $${annualPrices.ultra} a year: unlimited links, tracked clicks and custom domains, team workspaces, link cloaking, UTM templates, unlimited bio pages and campaigns, priority support.`,
     `## Facts
 
-- Links keep redirecting when a plan's monthly limit is reached; only new links or new event recording pause until the next month.
+- Links keep redirecting when a plan's monthly limit is reached; only new links pause until the next month. Past the Free click limit, up to ${fmt(free.heldEventsLimit)} more clicks a month are still recorded but hidden, kept for ${HELD_VISIT_RETENTION_DAYS} days, and shown in analytics after an upgrade to Pro or Ultra. Past the Pro click limit, new clicks aren't recorded until the next month.
 - Analytics show clicks, countries, cities, devices and referrers, with known bots and crawlers filtered out.
 - Bitly links on a custom domain can be imported from Bitly's CSV export and keep their addresses.
 - Every link is scanned for phishing and malware.

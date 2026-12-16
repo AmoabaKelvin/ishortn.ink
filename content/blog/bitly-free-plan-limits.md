@@ -96,7 +96,7 @@ This is where Bitly Free is weakest. On iShortn Free you get 5 dynamic QR codes.
 
 The trade-off is volume. Bitly lets you make 2 new QR codes every month, so after three months you'd have made 6 there. iShortn Free stops at 5 in total, and more needs Pro.
 
-Free analytics on iShortn shows the last 7 days and covers 1,000 tracked clicks a month, counting clicks, QR scans and bio page views. Above that, your links and codes keep working, but extra visits aren't counted until the next month.
+Free analytics on iShortn shows the last 7 days and covers 1,000 tracked clicks a month, counting clicks, QR scans and bio page views. Above that, your links and codes keep working, and up to 10,000 more visits a month are still recorded but hidden. They're kept for 30 days and show up in your analytics if you upgrade.
 
 ### If you need your own domain
 

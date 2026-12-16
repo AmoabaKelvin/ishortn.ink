@@ -46,7 +46,7 @@ Sources: [Short.io pricing](https://short.io/pricing) and [help center](https://
 
 iShortn gives you the same 30 new links a month as TinyURL Free, and adds what TinyURL keeps for paid plans:
 
-- Click and scan analytics on every link, covering countries, devices and referrers. Free shows the last 7 days and counts up to 1,000 tracked clicks a month, adding up clicks, QR scans and bio page views. Above that, links keep redirecting, but extra visits aren't counted until the next month.
+- Click and scan analytics on every link, covering countries, devices and referrers. Free shows the last 7 days and counts up to 1,000 tracked clicks a month, adding up clicks, QR scans and bio page views. Above that, links keep redirecting, and up to 10,000 more visits a month are still recorded but hidden for 30 days, then shown if you upgrade.
 - You can change a link's destination at any time, delete links, and set a custom alias.
 - 5 dynamic QR codes. You can change where they point after printing, they don't expire, and scans are counted. Make one with the [free QR code generator](/qr-code-generator).
 - One link-in-bio page.

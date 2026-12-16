@@ -66,7 +66,7 @@ Cheap plans often keep clicks for a short window. Bitly Core and Cutt.ly Starter
 
 Going over a tracking limit doesn't break your links on these three plans. What changes is the data you get:
 
-- **iShortn** stops recording new clicks until your allowance resets on the 1st of the month, and emails you at 80%, 90% and 100%.
+- **iShortn** keeps recording clicks on Free past the 1,000 allowance, up to 10,000 more a month, but hides them. They're kept for 30 days and show up in your analytics if you upgrade. It emails you at 80%, 90% and 100%.
 - **Short.io** says its free plan keeps collecting data after 50,000 clicks but limits what you can see until you upgrade.
 - **Rebrandly** gives detailed data on a set number of clicks a month (100 on Free) and counts the rest without the detail.
 

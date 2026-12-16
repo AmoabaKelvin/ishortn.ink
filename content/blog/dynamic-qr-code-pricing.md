@@ -36,7 +36,7 @@ Sources: [Hovercode pricing](https://hovercode.com/pricing/), [QR TIGER pricing]
 
 ### iShortn
 
-**Free:** 5 QR codes, and link codes are dynamic. You can change the destination as often as you like, there are no ads in front of your page, and the codes don't expire. Scan analytics show the last 7 days, with country, city, device and referrer, for up to 1,000 tracked clicks and scans a month. Codes keep redirecting past that number; new scans just aren't recorded until the month resets. Each code also uses one of your 30 free links for the month.
+**Free:** 5 QR codes, and link codes are dynamic. You can change the destination as often as you like, there are no ads in front of your page, and the codes don't expire. Scan analytics show the last 7 days, with country, city, device and referrer, for up to 1,000 tracked clicks and scans a month. Codes keep redirecting past that number, and up to 10,000 more scans a month are still recorded but hidden for 30 days, then shown if you upgrade. Each code also uses one of your 30 free links for the month.
 
 **Pro, $8 a month or $80 a year:** unlimited QR codes, 1,000 new links a month, 10,000 tracked clicks, a year of detailed scan history, 3 custom domains so codes can use `go.yourshop.com`, contact card (vCard) codes, and a daily check that emails you if a code's destination page stops working. CSV import can create up to 100 codes at once.
 

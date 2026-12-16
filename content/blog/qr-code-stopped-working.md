@@ -110,7 +110,7 @@ A static code pointing at your own homepage is permanent for as long as you own 
 This is what we built iShortn's QR codes to do. On the [free plan](/pricing):
 
 - You get **5 dynamic QR codes**. You can change where each one points at any time, they don't expire, and there are no ads in front of your page.
-- They keep redirecting when you don't upgrade. If you go over the free plan's 1,000 tracked clicks a month, scans still redirect; we just stop recording new ones until the month resets.
+- They keep redirecting when you don't upgrade. If you go over the free plan's 1,000 tracked clicks a month, scans still redirect. Up to 10,000 more a month are still recorded but hidden for 30 days, and they show up in your analytics if you upgrade.
 - Every code has **scan analytics**: total and unique scans, country and city, device and browser. Free shows the last 7 days of data, Pro keeps 1 year of detailed scan history, and Ultra keeps all of it. See our guide to [tracking link clicks](/blog/how-to-track-link-clicks) for adding UTM tags so scans also show up in Google Analytics.
 - You can **pause** a code (deactivate it) and switch it back on later, and you can optionally set a code to switch itself off after a date or a number of scans. That only happens if you set it.
 

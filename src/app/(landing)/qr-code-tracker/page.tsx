@@ -14,7 +14,7 @@ import { Link } from "next-view-transitions";
 
 import { JsonLd } from "@/components/seo/json-ld";
 import { FREE_QR_CODE_LIMIT } from "@/lib/billing/entitlements";
-import { PLAN_CAPS } from "@/lib/billing/plans";
+import { HELD_VISIT_RETENTION_DAYS, PLAN_CAPS } from "@/lib/billing/plans";
 import { formatUsd } from "@/lib/billing/pricing";
 import { PLAN_PRICES_USD } from "@/lib/constants/plan-pricing";
 import { livePostLinks } from "@/lib/seo/related-links";
@@ -326,8 +326,10 @@ export default function QrCodeTrackerPage() {
             </table>
           </div>
           <p className={cn(bodyClass, "mt-6")}>
-            Past your monthly allowance, codes keep working. New scans just aren&apos;t recorded
-            until the allowance resets on the 1st.
+            Past your monthly allowance, codes keep working. On Free, up to{" "}
+            {count(free.heldEventsLimit)} more scans a month are still recorded but hidden for{" "}
+            {HELD_VISIT_RETENTION_DAYS} days, and they show up in your analytics when you upgrade.
+            On Pro, new scans aren&apos;t recorded until the allowance resets on the 1st.
           </p>
           <div className="mt-6">
             <ButtonLink variant="soft" href="/pricing">

@@ -20,7 +20,7 @@ describe("weeklySummaryUpgradeCopy", () => {
       "Free records 1,000 clicks a month. Pro records 10,000.",
     );
     expect(weeklySummaryUpgradeCopy("paused", 0).body).toBe(
-      "Free stops recording after 1,000 clicks a month. Pro records 10,000 and resumes tracking as soon as you upgrade.",
+      "Free shows 1,000 clicks a month. Up to 10,000 more are saved for 30 days and appear in your analytics when you upgrade. Pro shows 10,000 a month.",
     );
   });
 });
