@@ -9,6 +9,8 @@ export type BillingInterval = "monthly" | "annual";
 
 type PlanCaps = {
   eventsLimit?: number; // undefined => unlimited
+  // Visits over eventsLimit stored (not shown) until an upgrade releases them; undefined => none
+  heldEventsLimit?: number;
   linksLimit?: number;
   folderLimit?: number;
   analyticsRangeLimitDays?: number;
@@ -99,6 +101,7 @@ type PlanCapsByPlan = { [P in Plan]: PlanCaps };
 export const PLAN_CAPS: PlanCapsByPlan = {
   free: {
     eventsLimit: 1000,
+    heldEventsLimit: 10000,
     linksLimit: 30,
     folderLimit: 0,
     analyticsRangeLimitDays: 7,
@@ -129,6 +132,9 @@ export const PLAN_CAPS: PlanCapsByPlan = {
     // unlimited
   },
 };
+
+/** Days a Free visit held past the monthly event quota is kept (see held-visits.ts). */
+export const HELD_VISIT_RETENTION_DAYS = 30;
 
 /**
  * Lifetime number of CSV-imported links on the workspace's own active custom

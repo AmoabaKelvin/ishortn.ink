@@ -1,6 +1,6 @@
 import { Text } from "@react-email/components";
 
-import { PLAN_CAPS, type Plan } from "@/lib/billing/plans";
+import { HELD_VISIT_RETENTION_DAYS, PLAN_CAPS, type Plan } from "@/lib/billing/plans";
 import { planPriceDisplay, planPriceShort } from "@/lib/billing/pricing";
 import { promoOfferLine, type Promo } from "@/lib/billing/promo";
 import { UPGRADE_PROMPT_INTERVAL, type UpgradePlan } from "@/lib/billing/upgrade";
@@ -39,19 +39,38 @@ export function checkoutPriceCopy(plan: UpgradePlan, promo: Promo | null | undef
   };
 }
 
+/**
+ * "2,000 more clicks past 10,000 weren't recorded.": the clicks over the Free hold ceiling, which
+ * are dropped rather than held.
+ */
+export function droppedPastHeldSentence(dropped: number): string {
+  const heldLimit = (PLAN_CAPS.free.heldEventsLimit ?? 0).toLocaleString("en-US");
+  return dropped === 1
+    ? `1 more click past ${heldLimit} wasn't recorded.`
+    : `${dropped.toLocaleString("en-US")} more clicks past ${heldLimit} weren't recorded.`;
+}
+
+/** Plans whose clicks over the cap are held for an upgrade instead of dropped. */
+const holdsClicks = (plan: Plan) => PLAN_CAPS[plan].heldEventsLimit !== undefined;
+
 export function eventUsageSubject({
   threshold,
   resetDate,
-}: Pick<EventUsageAlertEmailProps, "threshold" | "resetDate">): string {
-  return threshold >= 100
-    ? `Click tracking is paused until ${resetDate}`
-    : `You've used ${threshold}% of this month's tracked clicks`;
+  limit,
+  plan,
+}: Pick<EventUsageAlertEmailProps, "threshold" | "resetDate" | "limit" | "plan">): string {
+  if (threshold < 100) return `You've used ${threshold}% of this month's tracked clicks`;
+  return holdsClicks(plan)
+    ? `You've reached ${limit.toLocaleString()} visible clicks this month`
+    : `Click tracking is paused until ${resetDate}`;
 }
 
 function preview(props: EventUsageAlertEmailProps): string {
-  const { threshold, limit, currentCount, resetDate, onPaceToReachLimit } = props;
+  const { threshold, limit, currentCount, plan, resetDate, onPaceToReachLimit } = props;
   if (threshold >= 100) {
-    return `Your links still work. Clicks from now until ${resetDate} won't show in your analytics.`;
+    return holdsClicks(plan)
+      ? `Your links still work. New clicks are saved for ${HELD_VISIT_RETENTION_DAYS} days and appear when you upgrade.`
+      : `Your links still work. Clicks from now until ${resetDate} won't show in your analytics.`;
   }
   const usage = `${currentCount.toLocaleString()} of ${limit.toLocaleString()}.`;
   return onPaceToReachLimit
@@ -62,6 +81,7 @@ function preview(props: EventUsageAlertEmailProps): string {
 export const EventUsageAlertEmail = (props: EventUsageAlertEmailProps) => {
   const { threshold, limit, currentCount, plan, resetDate, upgrade, promo } = props;
   const capReached = threshold >= 100;
+  const heldLimit = PLAN_CAPS[plan].heldEventsLimit;
   const upgradeName = PLAN_NAMES[upgrade.plan];
   const upgradeLimit = PLAN_CAPS[upgrade.plan].eventsLimit;
   const price = upgrade.checkout ? checkoutPriceCopy(upgrade.plan, promo) : null;
@@ -84,7 +104,14 @@ export const EventUsageAlertEmail = (props: EventUsageAlertEmailProps) => {
       headline={eventUsageSubject(props)}
       notificationSettingsUrl={props.notificationSettingsUrl}
     >
-      {capReached ? (
+      {capReached && heldLimit !== undefined ? (
+        <Text style={text}>
+          Your links have used all {limit.toLocaleString()} visible clicks in the {PLAN_NAMES[plan]}{" "}
+          plan this month and keep redirecting as normal. New clicks are still saved, up to{" "}
+          {heldLimit.toLocaleString()} more this month, and kept for {HELD_VISIT_RETENTION_DAYS}{" "}
+          days. Upgrade within that time and they appear in your analytics.
+        </Text>
+      ) : capReached ? (
         <Text style={text}>
           Your links have used all {limit.toLocaleString()} tracked clicks in the {PLAN_NAMES[plan]}{" "}
           plan this month. They keep redirecting as normal, but new clicks won&apos;t show in your
@@ -99,9 +126,11 @@ export const EventUsageAlertEmail = (props: EventUsageAlertEmailProps) => {
       )}
 
       <Text style={text}>
-        {capReached
-          ? `${pricedOffer}, and upgrading resumes tracking straight away.`
-          : `${pricedOffer}.`}
+        {capReached && heldLimit !== undefined
+          ? `${pricedOffer}. Upgrading shows the saved clicks and resumes tracking straight away.`
+          : capReached
+            ? `${pricedOffer}, and upgrading resumes tracking straight away.`
+            : `${pricedOffer}.`}
         {promo && ` ${promoOfferLine(promo, upgradeName)}`}
       </Text>
 

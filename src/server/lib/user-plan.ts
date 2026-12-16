@@ -92,6 +92,7 @@ export async function normalizeMonthlyEventCount(
         .select({
           monthlyEventCount: user.monthlyEventCount,
           droppedEventCount: user.droppedEventCount,
+          heldEventCount: user.heldEventCount,
           lastEventCountReset: user.lastEventCountReset,
           createdAt: user.createdAt,
         })
@@ -105,12 +106,14 @@ export async function normalizeMonthlyEventCount(
 
       const recordedEventCount = current.monthlyEventCount ?? 0;
       const droppedEventCount = current.droppedEventCount ?? 0;
-      if (recordedEventCount > 0 || droppedEventCount > 0) {
+      const heldEventCount = current.heldEventCount;
+      if (recordedEventCount > 0 || droppedEventCount > 0 || heldEventCount > 0) {
         await tx.insert(monthlyUsageSnapshot).values({
           userId: ctx.userRecord.id,
           month: usageMonth(currentReset),
           recordedEventCount,
           droppedEventCount,
+          heldEventCount,
         });
       }
 
@@ -121,6 +124,7 @@ export async function normalizeMonthlyEventCount(
           lastEventCountReset: new Date(),
           eventUsageAlertLevel: 0,
           droppedEventCount: 0,
+          heldEventCount: 0,
           eventTrackingPausedAt: null,
         })
         .where(eq(user.id, ctx.userRecord.id));

@@ -64,9 +64,9 @@ describe("event usage alert email", () => {
       utm_content: "pro_100",
     });
     expect(url.searchParams.has("plan")).toBe(false);
-    expect(html).toContain("new clicks won&#x27;t show in your analytics until");
+    expect(html).toContain("New clicks are still saved");
     expect(html).toContain(
-      `${PLAN_CAPS.pro.eventsLimit?.toLocaleString()} tracked clicks a month, and upgrading resumes tracking straight away.`,
+      `${PLAN_CAPS.pro.eventsLimit?.toLocaleString()} tracked clicks a month. Upgrading shows the saved clicks and resumes tracking straight away.`,
     );
   });
 
@@ -120,7 +120,7 @@ describe("event usage alert checkout", () => {
     const capped = await renderAlert("free", 100, null, true);
     expect(capped.html).toContain("Keep tracking every click: Pro, $8/month");
     expect(capped.html).toContain(
-      "Pro includes 10,000 tracked clicks a month at $8/month, and upgrading resumes tracking straight away.",
+      "Pro includes 10,000 tracked clicks a month at $8/month. Upgrading shows the saved clicks and resumes tracking straight away.",
     );
 
     const near = await renderAlert("free", 90, null, true);
@@ -131,7 +131,7 @@ describe("event usage alert checkout", () => {
   test("in a promo the quoted price is the discounted one, with the offer line", async () => {
     const { html } = await renderAlert("free", 100, ACTIVE_PROMO, true);
     expect(html).toContain("Keep tracking every click: Pro, $6.40/month");
-    expect(html).toContain("at $6.40/month for 12 months, and upgrading resumes tracking");
+    expect(html).toContain("at $6.40/month for 12 months. Upgrading shows the saved clicks");
     expect(html).toContain("Launch week: Pro is 20% off your first year");
   });
 
@@ -169,22 +169,57 @@ describe("eventUsagePromo", () => {
 
 describe("event usage alert copy", () => {
   test("the subject states the consequence", () => {
-    expect(eventUsageSubject({ threshold: 100, resetDate: "December 1" })).toBe(
+    const free = { resetDate: "December 1", limit: 1_000, plan: "free" as const };
+    const pro = { resetDate: "December 1", limit: 10_000, plan: "pro" as const };
+    expect(eventUsageSubject({ ...free, threshold: 100 })).toBe(
+      "You've reached 1,000 visible clicks this month",
+    );
+    expect(eventUsageSubject({ ...pro, threshold: 100 })).toBe(
       "Click tracking is paused until December 1",
     );
-    expect(eventUsageSubject({ threshold: 80, resetDate: "December 1" })).toBe(
+    expect(eventUsageSubject({ ...free, threshold: 80 })).toBe(
       "You've used 80% of this month's tracked clicks",
+    );
+    expect(eventUsageSubject({ ...pro, threshold: 90 })).toBe(
+      "You've used 90% of this month's tracked clicks",
     );
   });
 
-  test("the 100% email leads with links still working", async () => {
+  test("the Free 100% email says new clicks are saved for 30 days and shown on upgrade", async () => {
     const html = await render(
       createElement(EventUsageAlertEmail, EventUsageAlertEmail.PreviewProps),
+    );
+    expect(html).toContain(
+      "Your links still work. New clicks are saved for 30 days and appear when you upgrade.",
+    );
+    expect(html).toMatch(/<h1[^>]*>You&#x27;ve reached 1,000 visible clicks this month<\/h1>/);
+    expect(html).toContain("up to<!-- --> <!-- -->10,000<!-- --> more this month");
+    expect(html).toContain("Upgrade within that time and they appear in your analytics.");
+    expect(html).toContain("Upgrading shows the saved clicks and resumes tracking straight away.");
+    expect(html).not.toContain("won&#x27;t show");
+  });
+
+  test("the Pro 100% email leads with links still working and clicks not shown", async () => {
+    const html = await render(
+      createElement(EventUsageAlertEmail, {
+        ...EventUsageAlertEmail.PreviewProps,
+        plan: "pro",
+        limit: 10_000,
+        currentCount: 10_000,
+        upgrade: {
+          plan: "ultra",
+          label: "Upgrade to Ultra",
+          url: "https://ishortn.ink/x",
+          checkout: false,
+        },
+      }),
     );
     expect(html).toContain(
       "Your links still work. Clicks from now until December 1 won&#x27;t show in your analytics.",
     );
     expect(html).toMatch(/<h1[^>]*>Click tracking is paused until December 1<\/h1>/);
+    expect(html).toContain("upgrading resumes tracking straight away.");
+    expect(html).not.toContain("saved");
   });
 
   test("the 80% preview mentions the pace only when the projection supports it", async () => {

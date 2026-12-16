@@ -64,6 +64,7 @@ describe.skipIf(!testDatabaseUrl)("click limits (MySQL)", () => {
       const ids = links.map((l) => l.id);
       await db.delete(schema.linkVisit).where(inArray(schema.linkVisit.linkId, ids));
       await db.delete(schema.uniqueLinkVisit).where(inArray(schema.uniqueLinkVisit.linkId, ids));
+      await db.delete(schema.heldVisit).where(inArray(schema.heldVisit.linkId, ids));
     }
     await db.delete(schema.qrcode).where(eq(schema.qrcode.userId, USER_ID));
     await db.delete(schema.link).where(eq(schema.link.userId, USER_ID));
@@ -125,7 +126,7 @@ describe.skipIf(!testDatabaseUrl)("click limits (MySQL)", () => {
     return db.query.link.findFirst({ where: eq(schema.link.id, id) });
   }
 
-  test("clicks dropped by the event cap still close a link at its click limit", async () => {
+  test("clicks held over the event cap still close a link at its click limit", async () => {
     const id = await createLink("limit-dropped", 3);
 
     for (let i = 0; i < 3; i++) {
@@ -138,7 +139,9 @@ describe.skipIf(!testDatabaseUrl)("click limits (MySQL)", () => {
       .where(eq(schema.linkVisit.linkId, id));
     expect(recorded).toHaveLength(0);
     const owner = await db.query.user.findFirst({ where: eq(schema.user.id, USER_ID) });
-    expect(owner?.droppedEventCount).toBe(3);
+    // A Free account's clicks over the cap are held for an upgrade, not recorded.
+    expect(owner?.heldEventCount).toBe(3);
+    expect(owner?.droppedEventCount).toBe(0);
     expect((await storedLink(id))?.clickLimitCount).toBe(3);
 
     expect(await visit("limit-dropped")).toBe(`${BASE_URL}/expired/${id}`);

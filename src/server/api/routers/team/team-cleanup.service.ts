@@ -5,6 +5,7 @@ import {
   campaign,
   customDomain,
   folder,
+  heldVisit,
   link,
   linkTag,
   linkVisit,
@@ -109,6 +110,8 @@ export async function cleanupDeletedTeams(): Promise<CleanupResult> {
           )})`,
         );
         result.uniqueLinkVisitsDeleted += uniqueVisitResult[0].affectedRows;
+
+        await tx.delete(heldVisit).where(inArray(heldVisit.linkId, linkIds));
 
         // Delete link-tag associations
         const linkTagResult = await tx.delete(linkTag).where(

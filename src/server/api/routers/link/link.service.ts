@@ -63,6 +63,7 @@ import {
   campaign,
   folder,
   geoRule,
+  heldVisit,
   link,
   linkMilestone,
   linkTag,
@@ -74,6 +75,7 @@ import {
   user,
 } from "@/server/db/schema";
 import { automatedVisitCount } from "@/server/lib/automated-visits";
+import { countHeldVisitsByLink, heldClicksFor, NO_HELD_CLICKS } from "@/server/lib/held-visits";
 import {
   isAddressChange,
   previousAddressCacheKeys,
@@ -363,6 +365,14 @@ export const getLinks = async (ctx: WorkspaceTRPCContext, input: ListLinksInput)
     ctx.workspace.plan,
     links.map((l) => l.id),
   );
+  // Visits held past the Free monthly quota, shown on the card until an upgrade releases them.
+  const heldByLink =
+    ctx.workspace.plan === "free"
+      ? countHeldVisitsByLink(
+          links.map((l) => l.id),
+          ctx.db,
+        )
+      : new Map<number, number>();
 
   // Batch fetch creator info for team workspaces (avoid N+1)
   let creatorMap: Map<string, { id: string; name: string | null; imageUrl: string | null }> =
@@ -415,7 +425,11 @@ export const getLinks = async (ctx: WorkspaceTRPCContext, input: ListLinksInput)
     }),
   );
 
-  const [targetingTypes, destinationDown] = await Promise.all([targetingByLink, downByLink]);
+  const [targetingTypes, destinationDown, heldClicks] = await Promise.all([
+    targetingByLink,
+    downByLink,
+    heldByLink,
+  ]);
 
   const totalLinks = totalLinksResult?.[0]?.count ?? 0;
   // Tells a brand-new workspace (first-link prompt) apart from a filter that
@@ -433,6 +447,7 @@ export const getLinks = async (ctx: WorkspaceTRPCContext, input: ListLinksInput)
       ...linkItem,
       targetingTypes: targetingTypes.get(linkItem.id) ?? [],
       destinationDown: destinationDown.get(linkItem.id) ?? null,
+      heldClicks: heldClicks.get(linkItem.id) ?? 0,
     })),
     totalLinks,
     totalClicks,
@@ -1219,6 +1234,7 @@ export const removeLink = async (
     ),
     db.transaction(async (tx) => {
       if (qrCodes.length > 0) await tx.delete(qrcode).where(qrWhere);
+      await tx.delete(heldVisit).where(eq(heldVisit.linkId, linkToDelete.id));
       await reserveLinkAliases(tx, where, "deleted");
       await tx.delete(link).where(where);
     }),
@@ -1283,6 +1299,7 @@ export const bulkDeleteLinks = async (ctx: WorkspaceTRPCContext, linkIds: number
 
     // 2. Delete unique link visits
     await tx.delete(uniqueLinkVisit).where(inArray(uniqueLinkVisit.linkId, validLinkIds));
+    await tx.delete(heldVisit).where(inArray(heldVisit.linkId, validLinkIds));
 
     // 3. Delete link-tag associations
     await tx.delete(linkTag).where(inArray(linkTag.linkId, validLinkIds));
@@ -1670,6 +1687,7 @@ export const getLinkVisits = async (ctx: WorkspaceTRPCContext, input: LinkVisits
     prevSummaries,
     hidden,
     downByLink,
+    held,
   ] = await Promise.all([
     getLinkVisitsInWindow(ctx.db, foundLink.id, startDate, now),
     ctx.db
@@ -1736,6 +1754,7 @@ export const getLinkVisits = async (ctx: WorkspaceTRPCContext, input: LinkVisits
       ? NO_HIDDEN_CLICKS
       : hiddenClicksBefore(ctx.db, [foundLink.id], freeAnalyticsWindowStart(now)),
     getDestinationDownByLinkId(ctx.db, plan, [foundLink.id]),
+    userHasPaidPlan ? NO_HELD_CLICKS : heldClicksFor({ linkId: foundLink.id }, ctx.db),
   ]);
 
   const archived = summarizeArchived(summaries);
@@ -1770,6 +1789,7 @@ export const getLinkVisits = async (ctx: WorkspaceTRPCContext, input: LinkVisits
       automatedClicks,
       hiddenClicks: hidden.count,
       hiddenClickSpan: hidden.span,
+      heldClicks: held,
       destinationDown,
       domain,
       range,
@@ -1812,6 +1832,7 @@ export const getLinkVisits = async (ctx: WorkspaceTRPCContext, input: LinkVisits
     automatedClicks,
     hiddenClicks: hidden.count,
     hiddenClickSpan: hidden.span,
+    heldClicks: held,
     destinationDown,
     domain,
     range,
@@ -1842,6 +1863,7 @@ export const getAllUserAnalytics = async (ctx: WorkspaceTRPCContext, input: AllA
     automatedClicks: 0,
     hiddenClicks: 0,
     hiddenClickSpan: NO_HIDDEN_CLICKS.span,
+    heldClicks: NO_HELD_CLICKS,
     range,
     custom,
     window,
@@ -1860,7 +1882,7 @@ export const getAllUserAnalytics = async (ctx: WorkspaceTRPCContext, input: AllA
 
   // Fetch all visits for all links, plus the per-day counts archived from
   // visits past the retention window (summed in SQL, so one row per day).
-  const [totalVisits, uniqueVisits, summaries, [counts], hidden] = await Promise.all([
+  const [totalVisits, uniqueVisits, summaries, [counts], hidden, held] = await Promise.all([
     ctx.db.query.linkVisit.findMany({
       where: (visit, { inArray, and, gte, lte }) =>
         and(
@@ -1905,12 +1927,22 @@ export const getAllUserAnalytics = async (ctx: WorkspaceTRPCContext, input: AllA
     userHasPaidPlan
       ? NO_HIDDEN_CLICKS
       : hiddenClicksBefore(ctx.db, linkIds, freeAnalyticsWindowStart(now)),
+    // Account-wide, like the plan quota that held them.
+    userHasPaidPlan || ctx.workspace.type !== "personal"
+      ? NO_HELD_CLICKS
+      : heldClicksFor({ ownerId: ctx.workspace.userId }, ctx.db),
   ]);
 
   const archived = summarizeArchived(summaries);
 
   if (totalVisits.length === 0) {
-    return { ...empty, archived, hiddenClicks: hidden.count, hiddenClickSpan: hidden.span };
+    return {
+      ...empty,
+      archived,
+      hiddenClicks: hidden.count,
+      hiddenClickSpan: hidden.span,
+      heldClicks: held,
+    };
   }
 
   // Aggregate clicks by link
@@ -1966,6 +1998,7 @@ export const getAllUserAnalytics = async (ctx: WorkspaceTRPCContext, input: AllA
     automatedClicks: counts?.automated ?? 0,
     hiddenClicks: hidden.count,
     hiddenClickSpan: hidden.span,
+    heldClicks: held,
     range,
     custom,
     window,
@@ -2025,6 +2058,7 @@ export const resetLinkStatistics = async (ctx: WorkspaceTRPCContext, input: GetL
   // Clearing the counter restarts the click limit from what is left of the recorded total.
   await Promise.all([
     ctx.db.delete(linkVisit).where(eq(linkVisit.linkId, fetchedLink.id)),
+    ctx.db.delete(heldVisit).where(eq(heldVisit.linkId, fetchedLink.id)),
     ctx.db.update(link).set({ clickLimitCount: null }).where(eq(link.id, fetchedLink.id)),
   ]);
 

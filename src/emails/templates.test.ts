@@ -320,8 +320,48 @@ describe("welcome", () => {
 });
 
 describe("events paused reminder", () => {
-  test("states the lost clicks, the free resume date and the Pro price, and opens the checkout", async () => {
+  test("states the held clicks, how long they're kept and the Pro price", async () => {
     const props = EventsPausedReminderEmail.PreviewProps;
+    const html = await render(createElement(EventsPausedReminderEmail, props));
+
+    expect(eventsPausedReminderSubject(props)).toBe(
+      "2,694 clicks are waiting in your account since December 2",
+    );
+    expect(html).toMatch(
+      /<h1[^>]*>2,694 clicks are waiting in your account since December 2<\/h1>/,
+    );
+    expect(html).toContain("Upgrade within 30 days to see the saved clicks.");
+    expect(html).toContain("<!-- -->2,694 clicks<!-- --> reached your links");
+    expect(html).toContain("saved in your account for <!-- -->30<!-- --> days");
+    expect(html).not.toContain("recorded");
+    expect(html).toContain(
+      "Pro records up to <!-- -->10,000<!-- --> clicks a month at <!-- -->$8/month",
+    );
+    expect(html).toContain('href="https://ishortn.ink/e-events-reminder"');
+  });
+
+  test("clicks past the hold ceiling are the only ones said not to be recorded", async () => {
+    const props = { ...EventsPausedReminderEmail.PreviewProps, held: 10_000, dropped: 1_234 };
+    const { text } = await renderEmail(
+      createElement(EventsPausedReminderEmail, props),
+      "ama@example.com",
+    );
+    expect(eventsPausedReminderSubject(props)).toBe(
+      "10,000 clicks are waiting in your account since December 2",
+    );
+    expect(text.replace(/\s+/g, " ")).toContain("1,234 more clicks past 10,000 weren't recorded.");
+    expect(eventsPausedReminderSubject({ held: 1, dropped: 0, pausedOn: "December 2" })).toBe(
+      "1 click is waiting in your account since December 2",
+    );
+    const one = await renderEmail(
+      createElement(EventsPausedReminderEmail, { ...props, dropped: 1 }),
+      "ama@example.com",
+    );
+    expect(one.text.replace(/\s+/g, " ")).toContain("1 more click past 10,000 wasn't recorded.");
+  });
+
+  test("with only dropped clicks (paused before clicks were held) it says they weren't recorded", async () => {
+    const props = { ...EventsPausedReminderEmail.PreviewProps, held: 0, dropped: 2_694 };
     const html = await render(createElement(EventsPausedReminderEmail, props));
 
     expect(eventsPausedReminderSubject(props)).toBe(
@@ -340,12 +380,15 @@ describe("events paused reminder", () => {
   });
 
   test("large counts use en-US separators", () => {
-    expect(eventsPausedReminderSubject({ dropped: 30_212, pausedOn: "December 1" })).toBe(
+    expect(eventsPausedReminderSubject({ held: 0, dropped: 30_212, pausedOn: "December 1" })).toBe(
       "30,212 clicks weren't recorded since December 1",
     );
-    expect(eventsPausedReminderSubject({ dropped: 1_234_567, pausedOn: "December 1" })).toBe(
-      "1,234,567 clicks weren't recorded since December 1",
+    expect(eventsPausedReminderSubject({ held: 30_212, dropped: 0, pausedOn: "December 1" })).toBe(
+      "30,212 clicks are waiting in your account since December 1",
     );
+    expect(
+      eventsPausedReminderSubject({ held: 0, dropped: 1_234_567, pausedOn: "December 1" }),
+    ).toBe("1,234,567 clicks weren't recorded since December 1");
   });
 
   test("in a promo it quotes the discounted price and the offer", async () => {
@@ -361,8 +404,45 @@ describe("events paused reminder", () => {
 });
 
 describe("promo paused notice", () => {
-  test("a Free account under Pro's allowance is offered Pro with the promo", async () => {
+  test("held clicks lead the subject and headline, saved for 30 days", async () => {
     const props = { ...PromoPausedNoticeEmail.PreviewProps, promo: launchWeek };
+    const html = await render(createElement(PromoPausedNoticeEmail, props));
+
+    expect(promoPausedNoticeSubject(props)).toBe(
+      "1,284 clicks are waiting in your account since November 20",
+    );
+    expect(html).toMatch(
+      /<h1[^>]*>1,284 clicks are waiting in your account since November 20<\/h1>/,
+    );
+    expect(html).toContain("Upgrade within 30 days to see the saved clicks.");
+    expect(html).toContain(
+      "Free plan&#x27;s <!-- -->1,000<!-- --> visible clicks for this month on <!-- -->November 20",
+    );
+    expect(html).toContain("saved in your account for <!-- -->30<!-- --> days");
+    expect(html).not.toContain("recorded");
+    expect(html).toContain("Pro includes 10,000 tracked clicks a month");
+    expect(html).toContain('href="https://ishortn.ink/e-paused-pro"');
+  });
+
+  test("held plus dropped clicks name both, held only in the subject", async () => {
+    const props = { ...PromoPausedNoticeEmail.PreviewProps, held: 1, dropped: 2 };
+    const { text } = await renderEmail(
+      createElement(PromoPausedNoticeEmail, props),
+      "ama@example.com",
+    );
+    expect(promoPausedNoticeSubject(props)).toBe(
+      "1 click is waiting in your account since November 20",
+    );
+    expect(text.replace(/\s+/g, " ")).toContain("2 more clicks past 10,000 weren't recorded.");
+  });
+
+  test("a Free account under Pro's allowance is offered Pro with the promo", async () => {
+    const props = {
+      ...PromoPausedNoticeEmail.PreviewProps,
+      held: 0,
+      dropped: 1_284,
+      promo: launchWeek,
+    };
     const html = await render(createElement(PromoPausedNoticeEmail, props));
 
     expect(promoPausedNoticeSubject(props)).toBe(
@@ -384,7 +464,7 @@ describe("promo paused notice", () => {
   });
 
   test("one untracked click is singular", () => {
-    expect(promoPausedNoticeSubject({ dropped: 1, pausedOn: "November 20" })).toBe(
+    expect(promoPausedNoticeSubject({ held: 0, dropped: 1, pausedOn: "November 20" })).toBe(
       "1 click hasn't been tracked since November 20",
     );
   });
@@ -393,6 +473,7 @@ describe("promo paused notice", () => {
     const html = await render(
       createElement(PromoPausedNoticeEmail, {
         ...PromoPausedNoticeEmail.PreviewProps,
+        held: 0,
         dropped: 12_000,
         upgrade: {
           plan: "ultra",
@@ -542,6 +623,27 @@ describe("weekly summary", () => {
     expect(page).toContain("open your analytics");
     expect(page).toContain('href="https://ishortn.ink/e-weekly-analytics"');
     expect(page.indexOf("e-weekly-paused")).toBeLessThan(page.indexOf("e-weekly-analytics"));
+  });
+
+  test("a Free account with held clicks hears they're waiting, not that they were lost", async () => {
+    const page = await html({ reason: "paused", count: 342, held: 342 });
+
+    expect(page).toContain("342 clicks this month are waiting in your account.");
+    expect(page).toContain(
+      "Free shows 1,000 clicks a month and your links passed that. The rest are saved for 30 days and appear in your analytics when you upgrade. Pro includes 10,000.",
+    );
+    expect(page).not.toContain("tracked.");
+    expect(page).not.toContain("recorded");
+    expect(page).toContain('href="https://ishortn.ink/e-weekly-paused"');
+  });
+
+  test("clicks past the hold ceiling are named as not recorded", async () => {
+    const page = await html({ reason: "paused", count: 10_250, held: 10_000 });
+
+    expect(page).toContain("10,000 clicks this month are waiting in your account.");
+    expect(page).toContain(
+      "250 more clicks past 10,000 weren&#x27;t recorded. Pro includes 10,000.",
+    );
   });
 
   test("a Free account at 60%+ of the cap gets its usage with a link to Pro", async () => {
@@ -733,12 +835,15 @@ describe("weekly summary", () => {
       "1 click older than 7 days is hidden on the Free plan.",
     );
     expect(pausedCopy(1).lead).toBe("1 click this month wasn't tracked.");
+    expect(pausedCopy(1, 1).lead).toBe("1 click this month is waiting in your account.");
   });
 
   test("has no exclamation marks or em dashes in any state", async () => {
     for (const upgrade of [
       null,
       { reason: "paused", count: 342 },
+      { reason: "paused", count: 342, held: 342 },
+      { reason: "paused", count: 10_342, held: 10_000 },
       { reason: "cap", count: 640 },
       { reason: "history", count: 2_418 },
     ] as const) {

@@ -9,6 +9,7 @@ import {
   pricingHighlightHref,
   TRACKING_PAUSED_DISMISS_MS,
   trackingPausedBannerState,
+  trackingPausedSource,
 } from "./tracking-paused";
 
 describe("eventsUpgradeTarget", () => {
@@ -72,6 +73,7 @@ describe("formatResetDay", () => {
 // route: the links list, analytics overview, QR code detail, bio pages and campaigns.
 describe("trackingPausedBannerState", () => {
   const pause = {
+    held: 0,
     dropped: 312,
     pausedAt: new Date(Date.UTC(2026, 10, 18)),
     resetsAt: new Date(Date.UTC(2026, 11, 1)),
@@ -136,5 +138,24 @@ describe("trackingPausedBannerState", () => {
   test("hidden when the subscription could not be loaded or the plan is Ultra", () => {
     expect(trackingPausedBannerState(null)).toBeNull();
     expect(trackingPausedBannerState(subscription({ plan: "ultra" }))).toBeNull();
+  });
+});
+
+describe("trackingPausedSource", () => {
+  const pause = {
+    pausedAt: new Date("2026-11-12T09:00:00Z"),
+    resetsAt: new Date("2026-12-01T00:00:00Z"),
+  };
+
+  test("uses the held-clicks source only for Free accounts with held clicks", () => {
+    expect(trackingPausedSource({ ...pause, held: 5, dropped: 0 }, { plan: "pro" })).toBe(
+      "events_held_banner",
+    );
+    expect(trackingPausedSource({ ...pause, held: 0, dropped: 5 }, { plan: "pro" })).toBe(
+      "events_paused_banner",
+    );
+    expect(trackingPausedSource({ ...pause, held: 0, dropped: 5 }, { plan: "ultra" })).toBe(
+      "events_paused_banner",
+    );
   });
 });

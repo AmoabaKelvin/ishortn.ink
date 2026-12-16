@@ -8,12 +8,12 @@ import { ComparePlansLink, UpgradeCta } from "@/components/upgrade-cta";
 import { POSTHOG_EVENTS, trackEvent } from "@/lib/analytics/events";
 import { useTrackUpgradeShown } from "@/lib/analytics/upgrade-prompt";
 import { PLAN_NAMES } from "@/lib/billing/entitlements";
-import { getPlanCaps } from "@/lib/billing/plans";
+import { getPlanCaps, HELD_VISIT_RETENTION_DAYS } from "@/lib/billing/plans";
 import { planPriceShort } from "@/lib/billing/pricing";
 import { promoOfferLine } from "@/lib/billing/promo";
 import { UPGRADE_PROMPT_INTERVAL } from "@/lib/billing/upgrade";
 
-import { formatResetDay, isDismissalActive } from "./tracking-paused";
+import { formatResetDay, isDismissalActive, trackingPausedSource } from "./tracking-paused";
 import { useLimitPromptOffer } from "./upgrade-offer";
 
 import type { trackingPausedBannerState } from "./tracking-paused";
@@ -21,7 +21,6 @@ import type { trackingPausedBannerState } from "./tracking-paused";
 const DISMISS_KEY = "ishortn:tracking-paused-dismissed-at";
 const DISMISS_EVENT = "ishortn:tracking-paused:dismiss";
 const SEEN_KEY = "ishortn:tracking-paused-seen";
-const CTA_SOURCE = "events_paused_banner";
 
 function subscribeDismissed(onChange: () => void) {
   window.addEventListener(DISMISS_EVENT, onChange);
@@ -63,7 +62,8 @@ export function TrackingPausedBanner({ pause, target, promo }: TrackingPausedBan
   // Tracked here rather than by the CTA: this stays mounted across navigations, so leaving for
   // the pricing page and coming back doesn't count another impression.
   const { priceShown } = useLimitPromptOffer(target.plan);
-  useTrackUpgradeShown(CTA_SOURCE, visible, {
+  const source = trackingPausedSource(pause, target);
+  useTrackUpgradeShown(source, visible, {
     price_shown: priceShown,
     ...(promo && { promo: promo.code }),
   });
@@ -76,14 +76,18 @@ export function TrackingPausedBanner({ pause, target, promo }: TrackingPausedBan
     } catch {
       return;
     }
-    trackEvent(POSTHOG_EVENTS.PLAN_LIMIT_REACHED, { source: "events_paused" });
-  }, [visible]);
+    trackEvent(POSTHOG_EVENTS.PLAN_LIMIT_REACHED, {
+      source: source === "events_held_banner" ? "events_held" : "events_paused",
+    });
+  }, [visible, source]);
 
   if (!visible) return null;
   return <TrackingPausedNotice pause={pause} target={target} promo={promo} onDismiss={dismiss} />;
 }
 
 const PRO_EVENTS_LIMIT = getPlanCaps("pro").eventsLimit ?? 0;
+const FREE_EVENTS_LIMIT = getPlanCaps("free").eventsLimit ?? 0;
+const FREE_HELD_LIMIT = getPlanCaps("free").heldEventsLimit ?? 0;
 
 /** The banner itself, split from its visibility so it renders the same in tests. */
 export function TrackingPausedNotice({
@@ -97,9 +101,10 @@ export function TrackingPausedNotice({
   const price = planPriceShort(target.plan, UPGRADE_PROMPT_INTERVAL, promo);
   const planName = PLAN_NAMES[target.plan];
   const trackingProperties = { price_shown: offer.priceShown };
+  const source = trackingPausedSource(pause, target);
   const ctaProps = {
     requiredPlan: target.plan,
-    source: CTA_SOURCE,
+    source,
     promo,
     trackingProperties,
   };
@@ -108,24 +113,43 @@ export function TrackingPausedNotice({
     <div className="mt-6 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] text-amber-700 ease-[cubic-bezier(0.23,1,0.32,1)] motion-safe:duration-200 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1 dark:border-amber-800 dark:bg-amber-500/10 dark:text-amber-400">
       <IconAlertTriangle size={16} stroke={1.5} className="mt-0.5 shrink-0" />
       <div className="flex min-w-0 flex-1 flex-col items-stretch gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-        <p className="min-w-0">
-          Tracking paused on {formatResetDay(pause.pausedAt)}:{" "}
-          <span className="font-medium tabular-nums">{pause.dropped.toLocaleString()}</span>{" "}
-          {pause.dropped === 1 ? "click" : "clicks"} on your links{" "}
-          {pause.dropped === 1 ? "wasn't" : "weren't"} recorded, and new clicks won&apos;t be until{" "}
-          {formatResetDay(pause.resetsAt)}.{" "}
-          {target.plan === "pro" ? (
-            <>
-              Pro records up to{" "}
-              <span className="tabular-nums">{PRO_EVENTS_LIMIT.toLocaleString()}</span> clicks a
-              month
-            </>
-          ) : (
-            "Ultra records every click"
-          )}{" "}
-          and resumes tracking as soon as you upgrade.
-          {promo && <> {promoOfferLine(promo, planName)}</>}
-        </p>
+        {source === "events_held_banner" ? (
+          <p className="min-w-0">
+            You&apos;ve reached this month&apos;s{" "}
+            <span className="tabular-nums">{FREE_EVENTS_LIMIT.toLocaleString()}</span> visible
+            clicks. Since {formatResetDay(pause.pausedAt)} your links got{" "}
+            <span className="font-medium tabular-nums">{pause.held.toLocaleString()}</span> more.
+            They&apos;re saved for {HELD_VISIT_RETENTION_DAYS} days: upgrade to Pro to see them.
+            {pause.dropped > 0 && (
+              <>
+                {" "}
+                <span className="tabular-nums">{pause.dropped.toLocaleString()}</span> more past{" "}
+                <span className="tabular-nums">{FREE_HELD_LIMIT.toLocaleString()}</span>{" "}
+                {pause.dropped === 1 ? "wasn't" : "weren't"} saved.
+              </>
+            )}
+            {promo && <> {promoOfferLine(promo, planName)}</>}
+          </p>
+        ) : (
+          <p className="min-w-0">
+            Tracking paused on {formatResetDay(pause.pausedAt)}:{" "}
+            <span className="font-medium tabular-nums">{pause.dropped.toLocaleString()}</span>{" "}
+            {pause.dropped === 1 ? "click" : "clicks"} on your links{" "}
+            {pause.dropped === 1 ? "wasn't" : "weren't"} recorded, and new clicks won&apos;t be
+            until {formatResetDay(pause.resetsAt)}.{" "}
+            {target.plan === "pro" ? (
+              <>
+                Pro records up to{" "}
+                <span className="tabular-nums">{PRO_EVENTS_LIMIT.toLocaleString()}</span> clicks a
+                month
+              </>
+            ) : (
+              "Ultra records every click"
+            )}{" "}
+            and resumes tracking as soon as you upgrade.
+            {promo && <> {promoOfferLine(promo, planName)}</>}
+          </p>
+        )}
         <div className="flex shrink-0 flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:gap-3">
           <UpgradeCta
             {...ctaProps}

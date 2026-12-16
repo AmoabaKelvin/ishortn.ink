@@ -25,11 +25,22 @@ export type EventUsage = {
   count: number;
   limit: number | null;
   resetsAt?: Date;
-  paused?: { dropped: number } | null;
+  /** Clicks past `limit` this plan stores (hidden until an upgrade); null when it stores none. */
+  heldLimit?: number | null;
+  paused?: { held?: number; dropped: number } | null;
 };
 
+const clicksLabel = (count: number) =>
+  `${count.toLocaleString()} ${count === 1 ? "click" : "clicks"}`;
+
 function EventMeter({ eventUsage }: { eventUsage: EventUsage }) {
-  const { count, limit, resetsAt, paused } = eventUsage;
+  const { count, limit, resetsAt, heldLimit, paused } = eventUsage;
+  const held = paused?.held ?? 0;
+  const dropped = paused?.dropped ?? 0;
+  const lost = [
+    held > 0 && `${clicksLabel(held)} hidden`,
+    dropped > 0 && `${clicksLabel(dropped)} not recorded`,
+  ].filter(Boolean);
   if (limit == null) return null;
   const percentage = Math.min((count / (limit || 1)) * 100, 100);
   const atLimit = count >= limit;
@@ -54,13 +65,14 @@ function EventMeter({ eventUsage }: { eventUsage: EventUsage }) {
       </div>
       {atLimit && (
         <p className="mt-1.5 text-[11px] text-red-600 dark:text-red-400">
-          Analytics paused until next reset.
+          {heldLimit != null
+            ? `New clicks are hidden until you upgrade or ${resetsAt ? formatResetDay(resetsAt) : "the next reset"}.`
+            : "Analytics paused until next reset."}
         </p>
       )}
-      {atLimit && paused && paused.dropped > 0 && (
-        <p className="mt-0.5 text-[11px] text-neutral-400 dark:text-muted-foreground">
-          <span className="tabular-nums">{paused.dropped.toLocaleString()}</span>{" "}
-          {paused.dropped === 1 ? "click" : "clicks"} not recorded
+      {atLimit && lost.length > 0 && (
+        <p className="mt-0.5 text-[11px] tabular-nums text-neutral-400 dark:text-muted-foreground">
+          {lost.join(" · ")}
         </p>
       )}
       {nearLimit && (

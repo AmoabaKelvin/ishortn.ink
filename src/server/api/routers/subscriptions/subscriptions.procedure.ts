@@ -16,6 +16,7 @@ import { freeAnalyticsWindowStart } from "@/lib/core/analytics";
 import { companyEmailDomain } from "@/lib/email/company-domain";
 import { customDomain, folder, link, user } from "@/server/db/schema";
 import { getEventTrackingPause, nextEventCountReset } from "@/server/lib/event-usage";
+import { heldClicksFor, NO_HELD_CLICKS } from "@/server/lib/held-visits";
 import {
   getUserPlanContext,
   normalizeMonthlyEventCount,
@@ -101,13 +102,14 @@ export const subscriptionsRouter = createTRPCRouter({
     let folderCount = 0;
     let qrCodeCount = 0;
     let domainCount = 0;
+    let heldTotal = 0;
     // Only capped paid plans meter domains (Free can't add one, Ultra has no cap).
     const meterDomains = !isTeamWorkspace && caps.domainLimit !== undefined && caps.domainLimit > 0;
 
     if (!isTeamWorkspace && planCtx) {
       // Personal workspace: get user's personal usage
       // Filter out team folders from personal counts
-      const [linkCount, eventCount, folderCountResult, qrCodeCountResult, domainCountResult] =
+      const [linkCount, eventCount, folderCountResult, qrCodeCountResult, domainCountResult, held] =
         await Promise.all([
           normalizeMonthlyLinkCount(planCtx, ctx.db),
           normalizeMonthlyEventCount(planCtx, ctx.db),
@@ -128,9 +130,14 @@ export const subscriptionsRouter = createTRPCRouter({
                   ),
                 )
             : null,
+          // Only plans that hold visits over the quota can have any.
+          caps.heldEventsLimit === undefined
+            ? NO_HELD_CLICKS
+            : heldClicksFor({ ownerId: userId }, ctx.db),
         ]);
 
       monthlyLinkCount = linkCount;
+      heldTotal = held.count;
       monthlyEventCount = eventCount;
       folderCount = Number(folderCountResult?.[0]?.count ?? 0);
       qrCodeCount = qrCodeCountResult;
@@ -174,12 +181,16 @@ export const subscriptionsRouter = createTRPCRouter({
           count: monthlyEventCount,
           limit: eventLimit,
           resetsAt: nextEventCountReset(new Date()),
+          heldLimit: isTeamWorkspace ? null : (caps.heldEventsLimit ?? null),
           paused: getEventTrackingPause({
             count: monthlyEventCount,
             limit: eventLimit,
+            held: planCtx?.userRecord.heldEventCount ?? 0,
             dropped: planCtx?.userRecord.droppedEventCount ?? 0,
             pausedAt: planCtx?.userRecord.eventTrackingPausedAt ?? null,
           }),
+          // Visits held over the quota still stored (30 days), shown once the account upgrades.
+          heldTotal,
         },
         folders: {
           count: folderCount,

@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 import { PromoOfferSuffix, useLimitPromptOffer } from "../../_components/upgrade-offer";
 import UpgradeText from "../../qrcodes/_components/upgrade-text";
-import { limitedAnalyticsCopy } from "./limited-analytics-copy";
+import { heldClicksCopy, limitedAnalyticsCopy } from "./limited-analytics-copy";
 
 type LimitedAnalyticsNoticeProps = {
   /** Clicks older than the Free analytics window. */
@@ -49,6 +49,35 @@ export function LimitedAnalyticsNotice({
           {tail}
         </>
       )}
+      <PromoOfferSuffix />
+    </p>
+  );
+}
+
+type HeldClicksNoticeProps = {
+  /** Visits held past the Free monthly quota, and when the first of them happened. */
+  heldClicks: { count: number; since: Date | null };
+  scope: Parameters<typeof heldClicksCopy>[2];
+  source: string;
+  className?: string;
+};
+
+/**
+ * The Free-plan line about clicks past the monthly quota: stored but hidden until the account
+ * upgrades. Renders nothing when none are held.
+ */
+export function HeldClicksNotice({ heldClicks, scope, source, className }: HeldClicksNoticeProps) {
+  if (heldClicks.count <= 0 || !heldClicks.since) return null;
+  const { lead, tail } = heldClicksCopy(heldClicks.count, heldClicks.since, scope);
+  return (
+    <p className={cn("text-[13px] text-neutral-400 dark:text-muted-foreground", className)}>
+      {lead}{" "}
+      <UpgradeText
+        text="Upgrade to Pro"
+        source={source}
+        trackingProperties={{ held_clicks: heldClicks.count }}
+      />{" "}
+      {tail}
       <PromoOfferSuffix />
     </p>
   );

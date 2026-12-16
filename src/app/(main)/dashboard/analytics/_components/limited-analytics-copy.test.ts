@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
-import { formatDaySpan, limitedAnalyticsCopy, lockedRangeCopy } from "./limited-analytics-copy";
+import {
+  formatDaySpan,
+  heldClicksCopy,
+  limitedAnalyticsCopy,
+  lockedRangeCopy,
+} from "./limited-analytics-copy";
 
 const sentence = (hiddenClicks: number, span?: { from: string; to: string }) => {
   const { lead, tail } = limitedAnalyticsCopy(hiddenClicks, span);
@@ -78,5 +83,24 @@ describe("lockedRangeCopy", () => {
     expect(lockedRangeCopy(0, "$80/year")).toBe(withoutCount);
     expect(lockedRangeCopy(null, "$80/year")).toBe(withoutCount);
     expect(lockedRangeCopy(undefined, "$80/year")).toBe(withoutCount);
+  });
+});
+
+describe("heldClicksCopy", () => {
+  const now = new Date("2026-12-16T12:00:00Z");
+  const since = new Date("2026-12-03T23:30:00Z");
+
+  test("names the held clicks per scope, with the UTC day of the first", () => {
+    expect(heldClicksCopy(2410, since, "link", now)).toEqual({
+      lead: "2,410 more clicks on this link since 3 Dec are hidden on Free.",
+      tail: "to see them.",
+    });
+    expect(heldClicksCopy(2410, since, "account", now).lead).toBe(
+      "2,410 more clicks on your links since 3 Dec are hidden on Free.",
+    );
+    expect(heldClicksCopy(1, since, "bio", now)).toEqual({
+      lead: "1 more view of this page since 3 Dec is hidden on Free.",
+      tail: "to see it.",
+    });
   });
 });

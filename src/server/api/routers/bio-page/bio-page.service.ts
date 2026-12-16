@@ -37,11 +37,13 @@ import {
   bioPage,
   bioPageView,
   bioPageViewDailySummary,
+  heldVisit,
   link,
   linkVisit,
   uniqueBioPageView,
   user,
 } from "@/server/db/schema";
+import { heldClicksFor, NO_HELD_CLICKS } from "@/server/lib/held-visits";
 import { recordSafetyFollowUp } from "@/server/lib/phishing/follow-up";
 import { checkCampaignPatternsAfterResponse } from "@/server/lib/phishing/rescan";
 import { recordPlanLimitHit } from "@/server/lib/plan-limit-hits";
@@ -629,6 +631,7 @@ export async function deleteBioPage(ctx: WorkspaceTRPCContext, id: number) {
     }
     await tx.delete(bioBlock).where(eq(bioBlock.bioPageId, page.id));
     await tx.delete(bioPageView).where(eq(bioPageView.bioPageId, page.id));
+    await tx.delete(heldVisit).where(eq(heldVisit.bioPageId, page.id));
     await tx.delete(uniqueBioPageView).where(eq(uniqueBioPageView.bioPageId, page.id));
     await tx.delete(bioPageViewDailySummary).where(eq(bioPageViewDailySummary.bioPageId, page.id));
     await tx.delete(bioPage).where(eq(bioPage.id, page.id));
@@ -1201,7 +1204,7 @@ export async function getBioPageAnalytics(
   // rel="noreferrer", so link clicks never carry the visitor's source.
   const viewFilter = and(eq(bioPageView.bioPageId, page.id), gte(bioPageView.createdAt, start));
   const viewDay = sql<string>`DATE_FORMAT(${bioPageView.createdAt}, '%Y-%m-%d')`;
-  const [viewsAgg, uniqueAgg, viewsByDay, referrerRows] = await Promise.all([
+  const [viewsAgg, uniqueAgg, viewsByDay, referrerRows, heldViews] = await Promise.all([
     ctx.db.select({ count: count() }).from(bioPageView).where(viewFilter),
     ctx.db
       .select({ count: count() })
@@ -1228,6 +1231,8 @@ export async function getBioPageAnalytics(
         ),
       )
       .groupBy(bioPageView.referer),
+    // Views held past the Free monthly quota, shown once the account upgrades.
+    ctx.workspace.plan === "free" ? heldClicksFor({ bioPageId: page.id }, ctx.db) : NO_HELD_CLICKS,
   ]);
 
   // Per-block clicks: one grouped query over all backing links for this page.
@@ -1297,6 +1302,7 @@ export async function getBioPageAnalytics(
     viewsSeries,
     rangeDays,
     isProPlan: ctx.workspace.plan !== "free",
+    heldViews,
   };
 }
 

@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, gte, inArray, isNull, lt, lte, max, or } from "drizzle-orm";
+import { and, asc, eq, gt, gte, inArray, isNull, lt, lte, max, or, sql } from "drizzle-orm";
 
 import { effectivePlan } from "@/lib/billing/entitlements";
 import { getSubscriptionMode } from "@/lib/billing/plans";
@@ -22,7 +22,7 @@ const log = logger.child({ component: "events-paused-reminder" });
 const HOUR_MS = 60 * 60 * 1000;
 /** How long after tracking pauses the reminder goes out, so the dropped count means something. */
 export const PAUSED_REMINDER_DELAY_MS = 72 * HOUR_MS;
-/** Dropped clicks before an account is reminded. */
+/** Held plus dropped clicks before an account is reminded. */
 export const PAUSED_REMINDER_MIN_DROPPED = 100;
 /** No reminder within this long of a weekly summary, so no one gets two in a day. */
 export const PAUSED_REMINDER_SUMMARY_GAP_MS = 24 * HOUR_MS;
@@ -45,6 +45,7 @@ export type PausedReminderCandidate = {
   productEmailsEnabled: boolean;
   /** The address has an active hard bounce or complaint. */
   emailSuppressed: boolean;
+  heldEventCount: number;
   droppedEventCount: number | null;
   eventTrackingPausedAt: Date | null;
   pausedReminderSentAt: Date | null;
@@ -55,7 +56,7 @@ export type PausedReminderCandidate = {
 
 /**
  * Whether an account is due this month's paused-tracking reminder: a Free account whose upgrade
- * is a new checkout, paused this month at least 72 hours ago with 100+ clicks dropped, that can be
+ * is a new checkout, paused this month at least 72 hours ago with 100+ clicks held or dropped, that can be
  * emailed, hasn't had the reminder this month or a weekly summary in the last day, and hasn't
  * just had the promo notice (`promo`, the running one) saying the same thing.
  */
@@ -81,7 +82,7 @@ export function isPausedReminderDue(
   return (
     candidate.plan === "free" &&
     candidate.subscriptionMode === "checkout" &&
-    (candidate.droppedEventCount ?? 0) >= PAUSED_REMINDER_MIN_DROPPED &&
+    candidate.heldEventCount + (candidate.droppedEventCount ?? 0) >= PAUSED_REMINDER_MIN_DROPPED &&
     !candidate.banned &&
     !candidate.restrictedAt &&
     !candidate.deletedAt &&
@@ -124,6 +125,7 @@ export async function sendEventsPausedReminders({
         restrictedAt: user.restrictedAt,
         deletedAt: user.deletedAt,
         productEmailsEnabled: user.productEmailsEnabled,
+        heldEventCount: user.heldEventCount,
         droppedEventCount: user.droppedEventCount,
         eventTrackingPausedAt: user.eventTrackingPausedAt,
         pausedReminderSentAt: user.pausedReminderSentAt,
@@ -141,7 +143,10 @@ export async function sendEventsPausedReminders({
           gt(user.id, cursor),
           gte(user.eventTrackingPausedAt, month),
           lte(user.eventTrackingPausedAt, new Date(now.getTime() - PAUSED_REMINDER_DELAY_MS)),
-          gte(user.droppedEventCount, PAUSED_REMINDER_MIN_DROPPED),
+          gte(
+            sql`${user.heldEventCount} + coalesce(${user.droppedEventCount}, 0)`,
+            PAUSED_REMINDER_MIN_DROPPED,
+          ),
           notSentThisMonth,
         ),
       )
@@ -195,6 +200,7 @@ export async function sendEventsPausedReminders({
       const accepted = await send({
         userId: row.id,
         email: row.email,
+        held: row.heldEventCount,
         dropped: row.droppedEventCount ?? 0,
         pausedAt: row.eventTrackingPausedAt,
         resetsAt,

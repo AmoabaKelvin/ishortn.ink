@@ -36,6 +36,7 @@ import { logger } from "@/lib/logger";
 import { runBackgroundTask } from "@/lib/utils/background";
 import { db } from "@/server/db";
 import { subscription, team, user } from "@/server/db/schema";
+import { releaseAllHeldVisits, releaseHeldVisits } from "@/server/lib/held-visits";
 import { sendDuplicateSubscriptionAlert } from "@/server/lib/notifications/discord";
 import { renderEmail } from "@/server/lib/notifications/render-email";
 import { getResend } from "@/server/lib/notifications/resend-client";
@@ -334,6 +335,11 @@ export async function syncEntitlementsAfterBillingEvent(
   now = new Date(),
 ): Promise<void> {
   await applyBillingEventEntitlements(db, userId, previous, now);
+  try {
+    await releaseHeldVisits(userId);
+  } catch (error) {
+    log.error({ err: error, userId }, "releasing held visits after billing event failed");
+  }
   await sendDueGraceEmails({ userIds: [userId], now });
 }
 
@@ -756,6 +762,7 @@ export type ReconcileResult = {
   overPlanStarted: number;
   teamGracesStarted: number;
   teamGracesCleared: number;
+  heldVisitsReleased: number;
   emailsSent: number;
 };
 
@@ -780,6 +787,7 @@ export async function reconcileEntitlements(
     overPlanStarted: 0,
     teamGracesStarted: 0,
     teamGracesCleared: 0,
+    heldVisitsReleased: 0,
     emailsSent: 0,
   };
 
@@ -954,6 +962,10 @@ export async function reconcileEntitlements(
   }
   result.teamGracesCleared = teamsToClear.length;
   result.teamGracesStarted = teamsToStart.length;
+
+  // 5. Visits held on Free over the event quota for owners now on a paid plan (plan grants,
+  //    transfers, team links, missed webhooks).
+  result.heldVisitsReleased = await releaseAllHeldVisits();
 
   result.emailsSent = await sendDueGraceEmails({ now });
   return result;

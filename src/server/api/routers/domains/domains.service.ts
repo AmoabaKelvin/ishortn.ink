@@ -11,6 +11,7 @@ import { logger } from "@/lib/logger";
 import {
   bioPage,
   customDomain,
+  heldVisit,
   link,
   linkVisit,
   linkVisitDailySummary,
@@ -353,6 +354,7 @@ export async function deleteDomainAndAssociatedLinks(
       // delete all link visits
       if (linkIds.length > 0) {
         await tx.delete(linkVisit).where(inArray(linkVisit.linkId, linkIds));
+        await tx.delete(heldVisit).where(inArray(heldVisit.linkId, linkIds));
       }
 
       // delete all links

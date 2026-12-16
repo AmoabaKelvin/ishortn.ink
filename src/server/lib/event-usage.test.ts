@@ -23,13 +23,13 @@ describe("allocateEventQuota", () => {
   test("grants the whole batch when it fits", () => {
     expect(
       allocateEventQuota({ currentCount: 10, limit: 1000, requested: 5, previousAlertLevel: 0 }),
-    ).toEqual({ allowed: 5, dropped: 0, newCount: 15, alertLevel: null });
+    ).toEqual({ allowed: 5, held: 0, dropped: 0, newCount: 15, alertLevel: null });
   });
 
   test("grants only what remains when the batch crosses the cap", () => {
     expect(
       allocateEventQuota({ currentCount: 997, limit: 1000, requested: 10, previousAlertLevel: 90 }),
-    ).toEqual({ allowed: 3, dropped: 7, newCount: 1000, alertLevel: 100 });
+    ).toEqual({ allowed: 3, held: 0, dropped: 7, newCount: 1000, alertLevel: 100 });
   });
 
   test("grants nothing at or past the cap", () => {
@@ -37,33 +37,83 @@ describe("allocateEventQuota", () => {
       allocateEventQuota({
         currentCount: 1000,
         limit: 1000,
+        held: 0,
         requested: 1,
         previousAlertLevel: 100,
       }),
-    ).toEqual({ allowed: 0, dropped: 1, newCount: 1000, alertLevel: null });
+    ).toEqual({ allowed: 0, held: 0, dropped: 1, newCount: 1000, alertLevel: null });
     expect(
       allocateEventQuota({
         currentCount: 1200,
         limit: 1000,
+        held: 0,
         requested: 1,
         previousAlertLevel: 100,
       }),
-    ).toEqual({ allowed: 0, dropped: 1, newCount: 1200, alertLevel: null });
+    ).toEqual({ allowed: 0, held: 0, dropped: 1, newCount: 1200, alertLevel: null });
   });
 
   test("still raises the 100% alert when a capped owner has not been told", () => {
     expect(
       allocateEventQuota({ currentCount: 1000, limit: 1000, requested: 4, previousAlertLevel: 90 }),
-    ).toEqual({ allowed: 0, dropped: 4, newCount: 1000, alertLevel: 100 });
+    ).toEqual({ allowed: 0, held: 0, dropped: 4, newCount: 1000, alertLevel: 100 });
+  });
+
+  test("holds what passes the cap, up to the held allowance", () => {
+    expect(
+      allocateEventQuota({
+        currentCount: 997,
+        limit: 1000,
+        requested: 10,
+        previousAlertLevel: 90,
+        heldCount: 0,
+        heldLimit: 10000,
+      }),
+    ).toEqual({ allowed: 3, held: 7, dropped: 0, newCount: 1000, alertLevel: 100 });
+  });
+
+  test("drops the rest once the held allowance is used up", () => {
+    expect(
+      allocateEventQuota({
+        currentCount: 1000,
+        limit: 1000,
+        requested: 10,
+        previousAlertLevel: 100,
+        heldCount: 9996,
+        heldLimit: 10000,
+      }),
+    ).toEqual({ allowed: 0, held: 4, dropped: 6, newCount: 1000, alertLevel: null });
+    expect(
+      allocateEventQuota({
+        currentCount: 1000,
+        limit: 1000,
+        requested: 2,
+        previousAlertLevel: 100,
+        heldCount: 10000,
+        heldLimit: 10000,
+      }),
+    ).toEqual({ allowed: 0, held: 0, dropped: 2, newCount: 1000, alertLevel: null });
+  });
+
+  test("holds nothing without a held allowance", () => {
+    expect(
+      allocateEventQuota({
+        currentCount: 9998,
+        limit: 10000,
+        requested: 5,
+        previousAlertLevel: 90,
+        heldCount: 0,
+      }),
+    ).toEqual({ allowed: 2, held: 0, dropped: 3, newCount: 10000, alertLevel: 100 });
   });
 
   test("fires the first crossed threshold once", () => {
     expect(
       allocateEventQuota({ currentCount: 790, limit: 1000, requested: 20, previousAlertLevel: 0 }),
-    ).toEqual({ allowed: 20, dropped: 0, newCount: 810, alertLevel: 80 });
+    ).toEqual({ allowed: 20, held: 0, dropped: 0, newCount: 810, alertLevel: 80 });
     expect(
       allocateEventQuota({ currentCount: 810, limit: 1000, requested: 1, previousAlertLevel: 80 }),
-    ).toEqual({ allowed: 1, dropped: 0, newCount: 811, alertLevel: null });
+    ).toEqual({ allowed: 1, held: 0, dropped: 0, newCount: 811, alertLevel: null });
   });
 });
 
@@ -73,8 +123,14 @@ describe("getEventTrackingPause", () => {
 
   test("reports dropped events and the next month start once over the cap", () => {
     expect(
-      getEventTrackingPause({ count: 1000, limit: 1000, dropped: 312, pausedAt, now }),
-    ).toEqual({ dropped: 312, pausedAt, resetsAt: new Date(2026, 11, 1) });
+      getEventTrackingPause({ count: 1000, limit: 1000, held: 0, dropped: 312, pausedAt, now }),
+    ).toEqual({ held: 0, dropped: 312, pausedAt, resetsAt: new Date(2026, 11, 1) });
+  });
+
+  test("reports held events once over the cap", () => {
+    expect(
+      getEventTrackingPause({ count: 1000, limit: 1000, held: 40, dropped: 0, pausedAt, now }),
+    ).toEqual({ held: 40, dropped: 0, pausedAt, resetsAt: new Date(2026, 11, 1) });
   });
 
   test("rolls the reset date over the year boundary", () => {
@@ -82,6 +138,7 @@ describe("getEventTrackingPause", () => {
       getEventTrackingPause({
         count: 1000,
         limit: 1000,
+        held: 0,
         dropped: 1,
         pausedAt,
         now: new Date(2026, 11, 31, 23, 0),
@@ -90,27 +147,27 @@ describe("getEventTrackingPause", () => {
   });
 
   test("is not paused when nothing was dropped or there is no pause date", () => {
-    expect(getEventTrackingPause({ count: 1000, limit: 1000, dropped: 0, pausedAt, now })).toBe(
-      null,
-    );
     expect(
-      getEventTrackingPause({ count: 1000, limit: 1000, dropped: 5, pausedAt: null, now }),
+      getEventTrackingPause({ count: 1000, limit: 1000, held: 0, dropped: 0, pausedAt, now }),
+    ).toBe(null);
+    expect(
+      getEventTrackingPause({ count: 1000, limit: 1000, held: 0, dropped: 5, pausedAt: null, now }),
     ).toBe(null);
   });
 
   test("is not paused after a reset or an upgrade lifts the count under the cap", () => {
-    expect(getEventTrackingPause({ count: 0, limit: 1000, dropped: 312, pausedAt, now })).toBe(
-      null,
-    );
-    expect(getEventTrackingPause({ count: 1000, limit: 10000, dropped: 312, pausedAt, now })).toBe(
-      null,
-    );
+    expect(
+      getEventTrackingPause({ count: 0, limit: 1000, held: 0, dropped: 312, pausedAt, now }),
+    ).toBe(null);
+    expect(
+      getEventTrackingPause({ count: 1000, limit: 10000, held: 0, dropped: 312, pausedAt, now }),
+    ).toBe(null);
   });
 
   test("is never paused without a limit", () => {
-    expect(getEventTrackingPause({ count: 50000, limit: null, dropped: 3, pausedAt, now })).toBe(
-      null,
-    );
+    expect(
+      getEventTrackingPause({ count: 50000, limit: null, held: 0, dropped: 3, pausedAt, now }),
+    ).toBe(null);
   });
 });
 
@@ -128,6 +185,7 @@ describe.skipIf(!testDatabaseUrl)("monthly event reset (MySQL)", () => {
   async function seedUser(usage: {
     monthlyEventCount: number;
     droppedEventCount: number;
+    heldEventCount?: number;
     lastEventCountReset: Date;
   }) {
     await db
@@ -138,7 +196,10 @@ describe.skipIf(!testDatabaseUrl)("monthly event reset (MySQL)", () => {
       id: USER_ID,
       ...usage,
       eventUsageAlertLevel: usage.monthlyEventCount >= FREE_EVENTS_LIMIT ? 100 : 0,
-      eventTrackingPausedAt: usage.droppedEventCount > 0 ? usage.lastEventCountReset : null,
+      eventTrackingPausedAt:
+        usage.droppedEventCount + (usage.heldEventCount ?? 0) > 0
+          ? usage.lastEventCountReset
+          : null,
       productEmailsEnabled: false,
     });
   }
@@ -184,6 +245,66 @@ describe.skipIf(!testDatabaseUrl)("monthly event reset (MySQL)", () => {
       eventUsageAlertLevel: 0,
       eventTrackingPausedAt: null,
     });
+  });
+
+  test("snapshots last month's held visits and resets the held count", async () => {
+    await seedUser({
+      monthlyEventCount: FREE_EVENTS_LIMIT,
+      droppedEventCount: 0,
+      heldEventCount: 420,
+      lastEventCountReset: lastMonth,
+    });
+
+    expect(await recordVisits(2)).toMatchObject({ allowed: 2, held: 0 });
+
+    expect(await snapshots()).toMatchObject([
+      { recordedEventCount: FREE_EVENTS_LIMIT, droppedEventCount: 0, heldEventCount: 420 },
+    ]);
+    expect(await storedUser()).toMatchObject({
+      monthlyEventCount: 2,
+      heldEventCount: 0,
+      eventTrackingPausedAt: null,
+    });
+  });
+
+  test("writes a snapshot when only held visits were counted", async () => {
+    await seedUser({
+      monthlyEventCount: 0,
+      droppedEventCount: 0,
+      heldEventCount: 5,
+      lastEventCountReset: lastMonth,
+    });
+
+    await recordVisits(1);
+
+    expect(await snapshots()).toMatchObject([
+      { recordedEventCount: 0, droppedEventCount: 0, heldEventCount: 5 },
+    ]);
+  });
+
+  test("holds a Free owner's visits past the cap and drops them past the held allowance", async () => {
+    const heldLimit = getPlanCaps("free").heldEventsLimit ?? 0;
+    await seedUser({
+      monthlyEventCount: FREE_EVENTS_LIMIT - 1,
+      droppedEventCount: 0,
+      heldEventCount: 0,
+      lastEventCountReset: now,
+    });
+
+    expect(await recordVisits(4)).toMatchObject({ allowed: 1, held: 3 });
+    expect(await storedUser()).toMatchObject({
+      monthlyEventCount: FREE_EVENTS_LIMIT,
+      heldEventCount: 3,
+      droppedEventCount: 0,
+    });
+    expect((await storedUser())?.eventTrackingPausedAt).not.toBeNull();
+
+    await db
+      .update(schema.user)
+      .set({ heldEventCount: heldLimit - 1 })
+      .where(eq(schema.user.id, USER_ID));
+    expect(await recordVisits(3)).toMatchObject({ allowed: 0, held: 1 });
+    expect(await storedUser()).toMatchObject({ heldEventCount: heldLimit, droppedEventCount: 2 });
   });
 
   test("concurrent first batches of a new month write one snapshot and keep every visit", async () => {

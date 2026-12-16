@@ -10,7 +10,7 @@ import {
   getPlanAllowedDefaultDomain,
   restrictedLinkValues,
 } from "@/server/api/routers/link/utils";
-import { link, linkVisit, uniqueLinkVisit, user } from "@/server/db/schema";
+import { heldVisit, link, linkVisit, uniqueLinkVisit, user } from "@/server/db/schema";
 import { resetLinkHealth } from "@/server/lib/link-health/status";
 import { assertUrlSafe } from "@/server/lib/phishing";
 import { recordSafetyFollowUp, workspaceSafetyAccount } from "@/server/lib/phishing/follow-up";
@@ -223,6 +223,7 @@ export async function deleteHiddenTrackingLink(
   await Promise.all([
     tx.delete(uniqueLinkVisit).where(eq(uniqueLinkVisit.linkId, linkId)),
     tx.delete(linkVisit).where(eq(linkVisit.linkId, linkId)),
+    tx.delete(heldVisit).where(eq(heldVisit.linkId, linkId)),
   ]);
   await reserveLinkAliases(tx, eq(link.id, linkId), "deleted");
   await tx.delete(link).where(eq(link.id, linkId));

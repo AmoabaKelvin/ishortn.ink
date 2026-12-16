@@ -15,7 +15,10 @@ import {
   LockedRangeNotice,
   RangeSelector,
 } from "@/app/(main)/dashboard/analytics/[alias]/_components/range-selector";
-import { LimitedAnalyticsNotice } from "@/app/(main)/dashboard/analytics/_components/limited-analytics-notice";
+import {
+  HeldClicksNotice,
+  LimitedAnalyticsNotice,
+} from "@/app/(main)/dashboard/analytics/_components/limited-analytics-notice";
 import { WeeklySummaryUpgradeCard } from "@/app/(main)/dashboard/analytics/overview/_components/weekly-summary-upgrade-card";
 import { EmptyStateFree } from "@/app/(main)/dashboard/folders/_components/empty-state-free";
 import UpgradeText from "@/app/(main)/dashboard/qrcodes/_components/upgrade-text";
@@ -115,6 +118,7 @@ describe("limit-moment prompts", () => {
   const pause = {
     pausedAt: new Date("2026-11-12T09:00:00Z"),
     resetsAt: new Date("2026-12-01T00:00:00Z"),
+    held: 0,
     dropped: 4210,
   };
 
@@ -135,6 +139,75 @@ describe("limit-moment prompts", () => {
       checkout("events_paused_banner"),
       compare("events_paused_banner"),
     ]);
+  });
+
+  test("the banner says held clicks are saved, and names any past the held allowance", () => {
+    const banner = (held: number, dropped: number) =>
+      free(
+        <TrackingPausedNotice
+          pause={{ ...pause, held, dropped }}
+          target={{ plan: "pro", label: "Upgrade to Pro" }}
+          promo={null}
+          onDismiss={() => {}}
+        />,
+      );
+    const heldOnly = banner(2410, 0);
+    expect(text(heldOnly)).toContain(
+      "You've reached this month's 1,000 visible clicks. Since Nov 12 your links got 2,410 more. They're saved for 30 days: upgrade to Pro to see them.",
+    );
+    expect(text(heldOnly)).not.toContain("saved.");
+    expect(hrefs(heldOnly)).toEqual([
+      checkout("events_held_banner"),
+      compare("events_held_banner"),
+    ]);
+
+    expect(text(banner(10000, 312))).toContain(
+      "your links got 10,000 more. They're saved for 30 days: upgrade to Pro to see them. 312 more past 10,000 weren't saved.",
+    );
+  });
+
+  test("the held-clicks notice names the count and first day, and renders nothing without any", () => {
+    const notice = (count: number) =>
+      render(
+        <HeldClicksNotice
+          heldClicks={{ count, since: count ? new Date("2026-12-03T10:00:00Z") : null }}
+          scope="link"
+          source="held_clicks_link"
+        />,
+      );
+    expect(text(notice(1234))).toContain(
+      "1,234 more clicks on this link since 3 Dec are hidden on Free. Upgrade to Pro to see them.",
+    );
+    expect(hrefs(notice(1234))).toEqual([compare("held_clicks_link")]);
+    expect(text(notice(1))).toContain("1 more click on this link since 3 Dec is hidden on Free.");
+    expect(notice(0)).toBe("");
+  });
+
+  test("the sidebar says new clicks are hidden on Free and counts held and lost ones", () => {
+    const sidebar = (paused: { held: number; dropped: number }) =>
+      free(
+        <SidebarStats
+          monthlyLinkCount={3}
+          userHasPaidPlan={false}
+          linkLimit={30}
+          eventUsage={{
+            count: 1000,
+            limit: 1000,
+            heldLimit: 10000,
+            resetsAt: new Date("2027-01-01T00:00:00Z"),
+            paused,
+          }}
+          plan="free"
+          shown
+        />,
+      );
+    const heldOnly = text(sidebar({ held: 2410, dropped: 0 }));
+    expect(heldOnly).toContain("New clicks are hidden until you upgrade or Jan 1.");
+    expect(heldOnly).toContain("2,410 clicks hidden");
+    expect(heldOnly).not.toContain("not recorded");
+    expect(text(sidebar({ held: 10000, dropped: 1 }))).toContain(
+      "10,000 clicks hidden · 1 click not recorded",
+    );
   });
 
   test("hidden-clicks prompts check out from 50 hidden clicks", () => {

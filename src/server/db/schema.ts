@@ -175,6 +175,9 @@ export const user = mysqlTable(
     eventUsageAlertLevel: int("eventUsageAlertLevel").default(0),
     // Events dropped this month for being over the cap; reset with monthlyEventCount.
     droppedEventCount: int("droppedEventCount").default(0),
+    // Events held this month (stored in HeldVisit, shown after an upgrade); reset with
+    // monthlyEventCount.
+    heldEventCount: int("heldEventCount").notNull().default(0),
     eventTrackingPausedAt: timestamp("eventTrackingPausedAt"),
     lastViewedChangelogSlug: varchar("lastViewedChangelogSlug", { length: 100 }),
     // Milestone, usage-alert, domain-reminder, broken-destination, first-link nudge, upgrade nudge,
@@ -496,6 +499,45 @@ export const uniqueLinkVisit = mysqlTable(
     linkCreatedAtIdx: index("linkId_createdAt_idx").on(table.linkId, table.createdAt),
   }),
 );
+
+// Free-plan visits over the monthly event quota (up to PLAN_CAPS.free.heldEventsLimit): stored by
+// click ingest but not shown, and moved into LinkVisit / BioPageView by releaseHeldVisits
+// (src/server/lib/held-visits.ts) once the owner is on a paid plan. Pruned after 30 days.
+export const heldVisit = mysqlTable(
+  "HeldVisit",
+  {
+    id: serial("id").primaryKey(),
+    kind: mysqlEnum("kind", ["link", "bio"]).notNull(),
+    linkId: int("linkId"),
+    bioPageId: int("bioPageId"),
+    // Event owner at ingest time; the release follows the link or bio page's current owner.
+    ownerId: varchar("ownerId", { length: 32 }).notNull(),
+    visitId: char("visitId", { length: 36 }).notNull(),
+    ipHash: char("ipHash", { length: 64 }).notNull(),
+    device: varchar("device", { length: 255 }),
+    browser: varchar("browser", { length: 255 }),
+    os: varchar("os", { length: 255 }),
+    model: varchar("model", { length: 255 }).default(""),
+    referer: varchar("referer", { length: 255 }),
+    country: varchar("country", { length: 255 }),
+    city: varchar("city", { length: 255 }),
+    continent: varchar("continent", { length: 255 }).default("N/A"),
+    matchedGeoRuleId: int("matchedGeoRuleId"),
+    automated: boolean("automated"),
+    verifiedAt: timestamp("verifiedAt"),
+    // The visit's occurredAt.
+    createdAt: timestamp("createdAt").notNull(),
+  },
+  (table) => ({
+    visitIdIdx: unique("heldVisit_visitId_idx").on(table.visitId),
+    ownerCreatedAtIdx: index("heldVisit_ownerId_createdAt_idx").on(table.ownerId, table.createdAt),
+    linkIdIdx: index("heldVisit_linkId_idx").on(table.linkId),
+    bioPageIdIdx: index("heldVisit_bioPageId_idx").on(table.bioPageId),
+    createdAtIdx: index("heldVisit_createdAt_idx").on(table.createdAt),
+  }),
+);
+
+export type HeldVisit = typeof heldVisit.$inferSelect;
 
 // Daily rollup of link visit analytics.
 // Created by the analytics cleanup job before deleting raw LinkVisit/UniqueLinkVisit
@@ -1793,7 +1835,7 @@ export type PlanLimitHit = typeof planLimitHit.$inferSelect;
 
 // One row per user and month with event usage, written by the lazy monthly reset
 // (normalizeMonthlyEventCount in src/server/lib/user-plan.ts) just before it zeroes the counters,
-// so recorded and dropped (over-cap) visits survive the reset.
+// so recorded, held and dropped (over-cap) visits survive the reset.
 export const monthlyUsageSnapshot = mysqlTable(
   "MonthlyUsageSnapshot",
   {
@@ -1803,6 +1845,7 @@ export const monthlyUsageSnapshot = mysqlTable(
     month: char("month", { length: 7 }).notNull(),
     recordedEventCount: int("recordedEventCount").notNull().default(0),
     droppedEventCount: int("droppedEventCount").notNull().default(0),
+    heldEventCount: int("heldEventCount").notNull().default(0),
     createdAt: timestamp("createdAt").defaultNow().notNull(),
   },
   (table) => ({

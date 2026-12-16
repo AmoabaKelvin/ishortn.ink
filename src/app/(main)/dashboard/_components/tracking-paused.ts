@@ -27,6 +27,14 @@ export function eventsUpgradeTarget(plan: Plan): { plan: "pro" | "ultra"; label:
   return null;
 }
 
+/**
+ * Upgrade source for the paused-tracking banner: Free accounts whose clicks past the quota are
+ * being held get the held-clicks wording and source.
+ */
+export function trackingPausedSource(pause: EventTrackingPause, target: { plan: "pro" | "ultra" }) {
+  return target.plan === "pro" && pause.held > 0 ? "events_held_banner" : "events_paused_banner";
+}
+
 /** Whether a banner dismissal stored as an epoch-ms string is still within its 24 hours. */
 export function isDismissalActive(stored: string | null, now: number) {
   const dismissedAt = Number(stored);

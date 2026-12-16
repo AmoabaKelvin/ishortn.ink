@@ -114,7 +114,7 @@ export async function sendEventUsageEmail({
     recipientId: userId,
     to: email,
     essential: false,
-    subject: eventUsageSubject({ threshold, resetDate }),
+    subject: eventUsageSubject({ threshold, resetDate, limit, plan }),
     react: EventUsageAlertEmail({
       threshold,
       limit,

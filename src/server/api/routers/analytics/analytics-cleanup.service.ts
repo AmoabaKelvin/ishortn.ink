@@ -1,11 +1,13 @@
 import { and, count, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 
+import { HELD_VISIT_RETENTION_DAYS } from "@/lib/billing/plans";
 import { isSelfHosted } from "@/lib/billing/self-hosted";
 import { db } from "@/server/db";
 import {
   bioPage,
   bioPageView,
   bioPageViewDailySummary,
+  heldVisit,
   link,
   linkVisit,
   linkVisitDailySummary,
@@ -27,6 +29,7 @@ interface AnalyticsCleanupResult {
   proLinksProcessed: number;
   bioPageViewsDeleted: number;
   uniqueBioPageViewsDeleted: number;
+  heldVisitsDeleted: number;
 }
 
 // Batch size for paginated queries and deletes
@@ -63,6 +66,7 @@ export async function cleanupAnalyticsData(): Promise<AnalyticsCleanupResult> {
     proLinksProcessed: 0,
     bioPageViewsDeleted: 0,
     uniqueBioPageViewsDeleted: 0,
+    heldVisitsDeleted: 0,
   };
   // The SQL below reads plans from Subscription rows, which the self-hosted override bypasses.
   if (isSelfHosted()) return result;
@@ -139,7 +143,27 @@ export async function cleanupAnalyticsData(): Promise<AnalyticsCleanupResult> {
 
   // Note: Ultra users (personal and team) have unlimited retention — no cleanup
 
+  const heldCutoffDate = new Date();
+  heldCutoffDate.setDate(heldCutoffDate.getDate() - HELD_VISIT_RETENTION_DAYS);
+  result.heldVisitsDeleted = await pruneHeldVisits(heldCutoffDate);
+
   return result;
+}
+
+/**
+ * Deletes held visits (Free visits over the event quota, see held-visits.ts) older than
+ * HELD_VISIT_RETENTION_DAYS. They were never shown, so they aren't rolled into the daily summaries.
+ */
+export async function pruneHeldVisits(cutoffDate: Date): Promise<number> {
+  let deleted = 0;
+  for (;;) {
+    const [result] = await db
+      .delete(heldVisit)
+      .where(lt(heldVisit.createdAt, cutoffDate))
+      .limit(DELETE_BATCH_SIZE);
+    deleted += result.affectedRows;
+    if (result.affectedRows < DELETE_BATCH_SIZE) return deleted;
+  }
 }
 
 /**

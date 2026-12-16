@@ -9,6 +9,7 @@ import { encodeStaticQrPayload } from "@/lib/qr-generator/payload";
 import { absoluteUrl } from "@/lib/utils/absolute-url";
 import { runBackgroundTask } from "@/lib/utils/background";
 import {
+  heldVisit,
   link,
   linkVisit,
   linkVisitDailySummary,
@@ -516,6 +517,7 @@ export const deleteQrCode = userFacing(
         await Promise.all([
           tx.delete(uniqueLinkVisit).where(eq(uniqueLinkVisit.linkId, qrCode.linkId)),
           tx.delete(linkVisit).where(eq(linkVisit.linkId, qrCode.linkId)),
+          tx.delete(heldVisit).where(eq(heldVisit.linkId, qrCode.linkId)),
         ]);
         await reserveLinkAliases(tx, eq(link.id, qrCode.linkId), "deleted");
         await tx.delete(link).where(eq(link.id, qrCode.linkId));
@@ -619,6 +621,7 @@ export const resetQrCodeStatistics = userFacing(
     await Promise.all([
       ctx.db.delete(linkVisit).where(eq(linkVisit.linkId, qrCode.linkId)),
       ctx.db.delete(uniqueLinkVisit).where(eq(uniqueLinkVisit.linkId, qrCode.linkId)),
+      ctx.db.delete(heldVisit).where(eq(heldVisit.linkId, qrCode.linkId)),
       ctx.db.update(link).set({ clickLimitCount: null }).where(eq(link.id, qrCode.linkId)),
     ]);
 
