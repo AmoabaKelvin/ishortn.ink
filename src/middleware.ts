@@ -12,6 +12,7 @@ import {
   extractShortenIntent,
   isShortenIntentLanding,
 } from "@/lib/auth/shorten-intent";
+import { signedInAuthRedirect } from "@/lib/auth/signed-in-redirect";
 import {
   extractPlatformSubdomain,
   getAppBaseDomain,
@@ -51,6 +52,10 @@ const clerk = clerkMiddleware(async (auth, req) => {
     }
     return response;
   }
+
+  // clerkMiddleware has already verified the session, so reading it here costs nothing extra.
+  const signedInRedirect = signedInAuthRedirect(req);
+  if (signedInRedirect && (await auth()).userId) return signedInRedirect;
 
   if (isProtectedRoute(req)) {
     await auth.protect();
