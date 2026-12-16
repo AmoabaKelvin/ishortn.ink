@@ -9,6 +9,7 @@ import {
   IconSparklesFilled,
   IconWorldFilled,
 } from "@tabler/icons-react";
+import { Link } from "next-view-transitions";
 
 import { JsonLd } from "@/components/seo/json-ld";
 import { FREE_QR_CODE_LIMIT } from "@/lib/billing/entitlements";
@@ -43,6 +44,9 @@ import type { Metadata } from "next";
 // Indonesian page for online sellers and Shopee / TikTok Shop affiliates. Like the pt-BR WhatsApp
 // page, the outermost element declares the language (next.config.js adds Content-Language) and the
 // shared header and footer stay in English.
+
+const inlineLinkClass =
+  "font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-900";
 
 // Billing is in USD; the rupiah figure is a guide only. Rate checked 16 December 2026.
 const IDR_PER_USD = 16_600;
@@ -243,6 +247,16 @@ export default function PemendekLinkPage() {
                 halaman produk, dan alamat Shopee atau TikTok Shop yang asli terlihat di browser.
                 Tujuan link tidak disamarkan, jadi sejalan dengan aturan afiliasi marketplace yang
                 melarang penyamaran link.
+              </p>
+              <p className={cn(bodyClass, "mt-3")}>
+                Panduan langkah demi langkah:{" "}
+                <Link
+                  href="/blog/cara-bikin-shortlink-domain-sendiri-affiliate-shopee"
+                  className={inlineLinkClass}
+                >
+                  Cara bikin shortlink dengan domain sendiri untuk affiliate Shopee
+                </Link>
+                .
               </p>
             </div>
             <div className={cn(cardClass, "p-6 sm:p-8")}>
