@@ -36,6 +36,9 @@ interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
 }
 
+// og:locale for the post languages in use; a tag missing here omits og:locale.
+const OG_LOCALES = new Map([["id", "id_ID"]]);
+
 export async function generateStaticParams() {
   const posts = await getAllPosts();
   return posts.map((post) => ({ slug: post.slug }));
@@ -49,11 +52,18 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
     return { title: "Post Not Found" };
   }
 
+  const postPath = `/blog/${slug}`;
+  const ogLocale = post.lang ? OG_LOCALES.get(post.lang) : undefined;
+
   return {
     title: post.seoTitle ?? post.title,
     description: post.description,
     keywords: post.tags,
     authors: [{ name: post.author }],
+    // Non-English posts declare their language, as /pemendek-link does.
+    ...(post.lang && {
+      alternates: { canonical: postPath, languages: { [post.lang]: postPath } },
+    }),
     openGraph: {
       title: post.title,
       description: post.description,
@@ -62,6 +72,7 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
       authors: [post.author],
       tags: post.tags,
       url: `https://ishortn.ink/blog/${slug}`,
+      ...(ogLocale && { locale: ogLocale }),
       // A cover image replaces the post's generated card (opengraph-image.tsx).
       ...(post.image && { images: [post.image] }),
     },
@@ -124,8 +135,12 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       <Section className="py-16 sm:py-24">
         <div className="flex flex-col items-center text-center">
           <Eyebrow icon={<IconArticleFilled aria-hidden="true" />}>{primaryTag ?? "Blog"}</Eyebrow>
-          <h1 className={cn(h1Class, "mt-5 max-w-[24ch]")}>{post.title}</h1>
-          <p className={cn(leadClass, "mt-5 max-w-[52ch]")}>{post.description}</p>
+          <h1 lang={post.lang} className={cn(h1Class, "mt-5 max-w-[24ch]")}>
+            {post.title}
+          </h1>
+          <p lang={post.lang} className={cn(leadClass, "mt-5 max-w-[52ch]")}>
+            {post.description}
+          </p>
           <p className="mt-6 text-base text-neutral-600 sm:text-sm">
             {post.author}
             <span aria-hidden="true"> · </span>
@@ -140,7 +155,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             {post.readingTime} min read
           </p>
           {post.tags.length > 0 && (
-            <ul className="mt-5 flex flex-wrap justify-center gap-2">
+            <ul lang={post.lang} className="mt-5 flex flex-wrap justify-center gap-2">
               {post.tags.map((tag) => (
                 <li
                   key={tag}
@@ -156,6 +171,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
       <Section className="py-16 sm:py-20">
         <article
+          lang={post.lang}
           className="site-prose mx-auto"
           dangerouslySetInnerHTML={{ __html: post.htmlContent }}
         />

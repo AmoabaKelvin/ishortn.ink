@@ -45,6 +45,10 @@ describe("WhatsApp link generator Content-Language", () => {
         source: "/pemendek-link",
         headers: [{ key: "Content-Language", value: "id" }],
       },
+      {
+        source: "/blog/cara-bikin-shortlink-domain-sendiri-affiliate-shopee",
+        headers: [{ key: "Content-Language", value: "id" }],
+      },
     ]);
   });
 });

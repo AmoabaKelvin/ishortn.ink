@@ -187,6 +187,19 @@ describe("sitemap", () => {
     expect(entry?.alternates?.languages).toEqual({ id: "https://ishortn.ink/pemendek-link" });
   });
 
+  it("gives non-English blog posts a language alternate and English posts none", async () => {
+    const list = await entries();
+    const url = "https://ishortn.ink/blog/cara-bikin-shortlink-domain-sendiri-affiliate-shopee";
+    expect(list.find((e) => e.url === url)?.alternates?.languages).toEqual({ id: url });
+    expect(resolveSitemap(list)).toContain(
+      `<xhtml:link rel="alternate" hreflang="id" href="${url}" />`,
+    );
+
+    const english = list.find((e) => e.url === "https://ishortn.ink/blog/bitly-custom-domain");
+    expect(english).toBeDefined();
+    expect(english?.alternates).toBeUndefined();
+  });
+
   it("lists the solutions hub and dates each solution page by its last copy update", async () => {
     const list = await entries();
     expect(list.map((entry) => entry.url)).toContain("https://ishortn.ink/solutions");
