@@ -83,7 +83,7 @@ A QR code that looks good but does not scan reliably is worthless. Follow these 
 
 ### Size Matters
 
-A QR code should be at least 2 cm x 2 cm for close-range scanning. For signage viewed from a distance, the code should be at least one-tenth the scanning distance: 10 cm wide for a 1-meter scan distance.
+A QR code should be at least 2 cm x 2 cm for close-range scanning. For signage viewed from a distance, the code should be at least one-tenth the scanning distance: 10 cm wide for a 1-meter scan distance. Our [QR code size guide](/blog/qr-code-size-for-print) has a full chart by distance, and explains why codes that hold long URLs need to be printed bigger.
 
 ### Maintain High Contrast
 
