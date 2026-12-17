@@ -75,6 +75,8 @@ export const POSTHOG_EVENTS = {
   PLAN_LIMIT_REACHED: "plan_limit_reached",
   UPGRADE_PROMPT_SHOWN: "upgrade_prompt_shown",
   UPGRADE_PROMPT_CLICKED: "upgrade_prompt_clicked",
+  // Free analytics upgrade card hidden for 7 days; `source`, `card_state`
+  UPGRADE_CARD_DISMISSED: "upgrade_card_dismissed",
   PAYMENT_UPDATE_CLICKED: "payment_update_clicked",
 
   // Pricing pages. `pricing_viewed`: `surface` (app or public), `source`, `highlight` and the

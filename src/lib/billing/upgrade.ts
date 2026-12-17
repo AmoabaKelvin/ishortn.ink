@@ -108,6 +108,44 @@ export const HIDDEN_CLICKS_CHECKOUT_MIN = 50;
 export const hiddenClicksPromptsCheckout = (source: string, hiddenClicks: number) =>
   HIDDEN_CLICKS_SOURCES.has(source) && hiddenClicks >= HIDDEN_CLICKS_CHECKOUT_MIN;
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export type CapForecast = {
+  /** UTC midnight of the day the month's tracked clicks are projected to reach the cap. */
+  stopDay: Date;
+  /** Projected clicks past the cap this month, rounded down to 50 (at least 50). */
+  unrecorded: number;
+};
+
+/**
+ * When this month's tracked clicks reach the cap at the pace so far, for accounts at least half
+ * way there. Null when the pace stays under the cap, or the cap is reached today, already, or
+ * only next month. The first days count as 3 so one busy morning doesn't forecast the cap.
+ */
+export function capForecast({
+  count,
+  limit,
+  now,
+}: {
+  count: number;
+  limit: number | null;
+  now: Date;
+}): CapForecast | null {
+  if (!limit || count < limit / 2 || count >= limit) return null;
+  const year = now.getUTCFullYear();
+  const month = now.getUTCMonth();
+  const monthStart = Date.UTC(year, month, 1);
+  const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const elapsedDays = Math.max(3, (now.getTime() - monthStart) / DAY_MS);
+  const rate = count / elapsedDays;
+  const projected = rate * daysInMonth;
+  if (projected < limit) return null;
+  const stopDay = new Date(monthStart + Math.ceil(limit / rate) * DAY_MS);
+  const today = Date.UTC(year, month, now.getUTCDate());
+  if (stopDay.getTime() <= today || stopDay.getUTCMonth() !== month) return null;
+  return { stopDay, unrecorded: Math.max(50, Math.floor((projected - limit) / 50) * 50) };
+}
+
 /**
  * The sidebar's "Use links.<domain>" prompt waits for an account that is actively creating links:
  * at least this many in the last SIDEBAR_DOMAIN_RECENT_DAYS days.
@@ -120,9 +158,11 @@ export const SIDEBAR_DOMAIN_RECENT_DAYS = 30;
 // (sidebar_free, sidebar_free_at_limit, promo_banner), show no line.
 const UPGRADE_REASONS = new Map(
   Object.entries({
+    analytics_cap_forecast: VISITS_CAP_REASON,
     analytics_chart: HIDDEN_CLICKS_REASON,
     analytics_export: "Exporting clicks to CSV is on {plan}",
     analytics_overview: HIDDEN_CLICKS_REASON,
+    analytics_overview_cap_forecast: VISITS_CAP_REASON,
     analytics_range: "Your full analytics history is on {plan}",
     api_access: "API access is on {plan}",
     bio_branding: "Removing iShortn branding is on {plan}",

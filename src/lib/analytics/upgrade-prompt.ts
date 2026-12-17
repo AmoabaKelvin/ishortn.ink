@@ -19,7 +19,9 @@ import type { UpgradePlan, UpgradePromptCta } from "@/lib/billing/upgrade";
  * the plan and interval whose price the prompt quoted ("pro_annual"), and `cta` whether the
  * prompt's main button opens the checkout or the plan comparison (the click's own target on
  * clicks). `surface` names a second placement of the same prompt (the sidebar CTA's
- * `mobile_header` copy); unset on the prompt's own placement.
+ * `mobile_header` copy); unset on the prompt's own placement. `variant: "card"` marks the Free
+ * analytics upgrade card, with its `card_state`, this month's `tracked_clicks` and, on the cap
+ * forecast, the `projected_unrecorded` clicks past the cap and the `stop_day` (YYYY-MM-DD).
  */
 export type UpgradePromptProperties = {
   surface?: string;
@@ -28,6 +30,11 @@ export type UpgradePromptProperties = {
   held_clicks?: number;
   price_shown?: string;
   cta?: UpgradePromptCta;
+  variant?: "card";
+  card_state?: "cap_forecast" | "hidden_clicks";
+  tracked_clicks?: number;
+  projected_unrecorded?: number;
+  stop_day?: string;
 };
 
 /** What upgrade-prompt events say about the account, from data the dashboard layout already loads. */

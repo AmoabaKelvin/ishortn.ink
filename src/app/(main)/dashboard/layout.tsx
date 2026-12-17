@@ -193,6 +193,7 @@ export default async function DashboardLayout({ children }: Props) {
       promo={upgradeOffer}
       directCheckout={directCheckout}
       account={promptAccount}
+      trackingPaused={!!trackingPaused}
     >
       <div className={cn("min-h-screen bg-neutral-50 dark:bg-accent/50", funnelSans.className)}>
         <SidebarWrapper isAdmin={isAdmin} userName={userName} />

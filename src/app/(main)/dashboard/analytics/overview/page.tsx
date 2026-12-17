@@ -28,7 +28,11 @@ export const dynamic = "force-dynamic";
 import { RangeSelectorWrapper } from "../[alias]/_components/range-selector-wrapper";
 import { AnalyticsTracker } from "../_components/analytics-tracker";
 import { ExportClicksButton } from "../_components/export-clicks-button";
-import { HeldClicksNotice, LimitedAnalyticsNotice } from "../_components/limited-analytics-notice";
+import {
+  FreeAnalyticsNotice,
+  FreeAnalyticsUpgradeCard,
+} from "../_components/free-analytics-upgrade-card";
+import { HeldClicksNotice } from "../_components/limited-analytics-notice";
 import { RangePendingContent, RangeTransitionProvider } from "../_components/range-transition";
 import { AnalyticsFilter } from "./_components/analytics-filter";
 import { DestinationUrlsCard } from "./_components/destination-urls-card";
@@ -119,11 +123,10 @@ export default async function AnalyticsOverviewPage(props: AnalyticsOverviewPage
             Analytics Overview
           </h1>
           {!isProPlan && !emailUpgrade && (
-            <LimitedAnalyticsNotice
+            <FreeAnalyticsNotice
               hiddenClicks={hiddenClicks}
               hiddenClickSpan={hiddenClickSpan}
-              source="analytics_overview"
-              className="mt-1"
+              scope="overview"
             />
           )}
           {!isProPlan && (
@@ -148,6 +151,13 @@ export default async function AnalyticsOverviewPage(props: AnalyticsOverviewPage
 
       {emailUpgrade && (
         <WeeklySummaryUpgradeCard reason={emailUpgrade} hiddenClicks={hiddenClicks} />
+      )}
+      {!isProPlan && !emailUpgrade && (
+        <FreeAnalyticsUpgradeCard
+          hiddenClicks={hiddenClicks}
+          hiddenClickSpan={hiddenClickSpan}
+          scope="overview"
+        />
       )}
 
       <RangePendingContent>
