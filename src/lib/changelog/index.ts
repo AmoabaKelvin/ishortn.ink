@@ -3,10 +3,12 @@ import { remark } from "remark";
 import gfm from "remark-gfm";
 import html from "remark-html";
 
+import { unlinkHiddenPosts } from "../blog";
 import { loadMarkdownSources } from "../markdown-sources";
 import { changelogFrontmatterSchema } from "./types";
 
 import type { ChangelogEntry, ChangelogFrontmatter, ChangelogManifest } from "./types";
+import type { Root } from "mdast";
 
 const changelogSources = loadMarkdownSources("content/changelogs", () =>
   import.meta.glob("/content/changelogs/*.md", { eager: true, query: "?raw" }),
@@ -41,7 +43,12 @@ export async function getChangelogEntries(): Promise<ChangelogEntry[]> {
 
   const entries = await Promise.all(
     live.map(async ({ slug, content, frontmatter }) => {
-      const processedContent = await remark().use(gfm).use(html).process(content);
+      // Entries can announce a blog post scheduled for a later day; link it only once it's live.
+      const processedContent = await remark()
+        .use(gfm)
+        .use(() => (tree: Root) => unlinkHiddenPosts(tree))
+        .use(html)
+        .process(content);
       const htmlContent = processedContent.toString();
 
       return {

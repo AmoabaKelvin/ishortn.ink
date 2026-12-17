@@ -62,3 +62,27 @@ describe("scheduled changelog entries", () => {
     expect((await getChangelogManifest()).latestVersion).toBe("2.32.0");
   }, 30_000);
 });
+
+describe("changelog links to scheduled blog posts", () => {
+  // The 2026-12-17 entry links to a post dated 2026-12-19 in content/blog.
+  const ENTRY_SLUG = "2026-12-17-query-parameters-forwarded";
+  const POST_HREF = 'href="/blog/link-clicks-vs-landing-page-views"';
+
+  async function entryHtml(): Promise<string | undefined> {
+    const entries = await getChangelogEntries();
+    return entries.find((entry) => entry.slug === ENTRY_SLUG)?.htmlContent;
+  }
+
+  it("render as text until the post is live", async () => {
+    setSystemTime(new Date("2026-12-18T12:00:00Z"));
+    const html = await entryHtml();
+    expect(html).toContain("link clicks vs landing page views");
+    expect(html).not.toContain(POST_HREF);
+    expect(html).toContain('href="/docs/short-links"');
+  }, 30_000);
+
+  it("link once the post is live", async () => {
+    setSystemTime(new Date("2026-12-19T00:00:00Z"));
+    expect(await entryHtml()).toContain(POST_HREF);
+  }, 30_000);
+});
