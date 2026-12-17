@@ -3,6 +3,7 @@ title: "URL Shortener for Marketers and Affiliate Links: What You Need and What 
 seoTitle: "URL Shortener for Marketers and Affiliate Links"
 description: "What a marketer needs from a link shortener: your own domain, UTM tags, per-channel click stats and editable links. Bitly alternatives compared, plus the rules for shortening affiliate links."
 date: "2026-12-11"
+updated: "2026-12-20"
 author: "Kelvin Amoaba"
 tags: ["url shortener", "marketing", "affiliate links", "bitly alternative", "utm"]
 published: true
@@ -100,6 +101,10 @@ Links to spam, phishing or malware break iShortn's [terms](/terms), and we block
 ### What's the best Bitly alternative for marketers?
 
 It depends on the budget and team size. For small businesses and freelancers, iShortn Pro ($8 a month) gives you 3 custom domains, a year of detailed click history and campaign UTM defaults. Short.io is the best free option if you need a custom domain right away. For large teams that need SSO, stay with Bitly's Teams plan or compare enterprise options.
+
+### Can I use a short link in my ads?
+
+In Facebook and Instagram ads, yes, as long as it goes straight to the page the ad describes. iShortn passes the click IDs ad platforms add, such as `fbclid` and `ttclid`, through to your page on every plan, so your pixel can still attribute the visit. In Google Ads, put your landing page in the final URL instead, because Google's policy names URL shorteners as a cause of disapproval. Our guide to [using a URL shortener in Facebook, Google and TikTok ads](/blog/url-shortener-for-ads) covers each platform's rules.
 
 ### Can I use a URL shortener for affiliate links?
 

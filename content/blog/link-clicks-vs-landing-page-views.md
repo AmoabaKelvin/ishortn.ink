@@ -159,7 +159,7 @@ Outbound clicks only count clicks that take people off Facebook and Instagram. A
 
 ### Can I use a short link as the destination of a Meta ad?
 
-Yes, if it goes straight to the page the ad promises. Use a domain you own. The `fbclid` click ID Meta adds, and any other parameters on the short URL, are forwarded to your page, so the pixel can still match visits to ad clicks.
+Yes, if it goes straight to the page the ad promises. Use a domain you own. The `fbclid` click ID Meta adds, and any other parameters on the short URL, are forwarded to your page, so the pixel can still match visits to ad clicks. Google Ads is stricter: see [URL shorteners in Facebook, Google and TikTok ads](/blog/url-shortener-for-ads).
 
 ## Count the visits yourself
 
