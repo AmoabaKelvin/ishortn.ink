@@ -5,6 +5,7 @@ import { ACTIVE_PROMO } from "./promo";
 import {
   buildCheckoutUrl,
   buildUpgradeUrl,
+  capForecast,
   checkoutReturnSearch,
   getUpgradeReason,
   hiddenClicksPromptsCheckout,
@@ -115,6 +116,15 @@ describe("getUpgradeReason", () => {
     );
     expect(getUpgradeReason("sidebar_events_paused", "ultra")).toBe(
       "Recording every click again is on Ultra",
+    );
+  });
+
+  test("cap forecast cards name the tracked-click cap", () => {
+    expect(getUpgradeReason("analytics_cap_forecast", "pro")).toBe(
+      "Recording every click after 1,000 a month is on Pro",
+    );
+    expect(getUpgradeReason("analytics_overview_cap_forecast", "pro")).toBe(
+      "Recording every click after 1,000 a month is on Pro",
     );
   });
 
@@ -295,5 +305,54 @@ describe("weekly summary upgrade links", () => {
     expect(getUpgradeReason("weekly_summary_paused", "pro")).toBe(
       "Recording every click again is on Pro",
     );
+  });
+});
+
+describe("capForecast", () => {
+  const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
+
+  test("mid month: projects the stop day and the clicks past the cap", () => {
+    // 10 days elapsed, 60 a day, 1,860 projected.
+    const forecast = capForecast({ count: 600, limit: 1000, now: day("2026-12-11") });
+    expect(forecast?.stopDay.toISOString()).toBe("2026-12-18T00:00:00.000Z");
+    expect(forecast?.unrecorded).toBe(850);
+  });
+
+  test("early month: counts at least 3 elapsed days", () => {
+    // 300 a day over 3 days (not 900 in one), so the cap falls on day 4.
+    const forecast = capForecast({ count: 900, limit: 1000, now: day("2026-12-02") });
+    expect(forecast?.stopDay.toISOString()).toBe("2026-12-05T00:00:00.000Z");
+    expect(forecast?.unrecorded).toBe(8300);
+  });
+
+  test("no forecast below half the cap or on a pace that stays under it", () => {
+    expect(capForecast({ count: 300, limit: 1000, now: day("2026-12-11") })).toBeNull();
+    // 500 in 20 days projects 775.
+    expect(capForecast({ count: 500, limit: 1000, now: day("2026-12-21") })).toBeNull();
+  });
+
+  test("no forecast when the stop day falls after the month", () => {
+    // 990 in 29.5 days of November projects 1,006.8, reaching the cap on 1 Dec.
+    expect(
+      capForecast({ count: 990, limit: 1000, now: new Date("2026-11-30T12:00:00Z") }),
+    ).toBeNull();
+  });
+
+  test("no forecast when the cap is reached today or already", () => {
+    expect(capForecast({ count: 1000, limit: 1000, now: day("2026-12-11") })).toBeNull();
+    expect(
+      capForecast({ count: 1000, limit: 1000, now: new Date("2026-12-11T12:00:00Z") }),
+    ).toBeNull();
+  });
+
+  test("rounds the clicks past the cap down to 50, at least 50", () => {
+    // 693 in 20 days of November projects 1,039.5, reaching the cap on 30 Nov.
+    const forecast = capForecast({ count: 693, limit: 1000, now: day("2026-11-21") });
+    expect(forecast?.stopDay.toISOString()).toBe("2026-11-30T00:00:00.000Z");
+    expect(forecast?.unrecorded).toBe(50);
+  });
+
+  test("no forecast without a cap", () => {
+    expect(capForecast({ count: 5000, limit: null, now: day("2026-12-11") })).toBeNull();
   });
 });

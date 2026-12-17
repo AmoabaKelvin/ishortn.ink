@@ -24,7 +24,11 @@ import { DestinationDownNotice } from "../../_components/links/link-card/destina
 import { ScheduledReportsButton } from "../../_components/scheduled-reports/scheduled-reports-button";
 import { AnalyticsTracker } from "../_components/analytics-tracker";
 import { ExportClicksButton } from "../_components/export-clicks-button";
-import { HeldClicksNotice, LimitedAnalyticsNotice } from "../_components/limited-analytics-notice";
+import {
+  FreeAnalyticsNotice,
+  FreeAnalyticsUpgradeCard,
+} from "../_components/free-analytics-upgrade-card";
+import { HeldClicksNotice } from "../_components/limited-analytics-notice";
 import { RangePendingContent, RangeTransitionProvider } from "../_components/range-transition";
 import { ShareStatsButton } from "../_components/share-stats-button";
 import { BarChart } from "./_components/bar-chart";
@@ -137,11 +141,10 @@ export default async function LinkAnalyticsPage(props: LinksAnalyticsPageProps) 
           </h1>
           {destinationDown && <DestinationDownNotice down={destinationDown} className="mt-1" />}
           {!isProPlan && (
-            <LimitedAnalyticsNotice
+            <FreeAnalyticsNotice
               hiddenClicks={hiddenClicks}
               hiddenClickSpan={hiddenClickSpan}
-              source="link_analytics"
-              className="mt-1"
+              scope="link"
             />
           )}
           {!isProPlan && (
@@ -165,6 +168,14 @@ export default async function LinkAnalyticsPage(props: LinksAnalyticsPageProps) 
           <ScheduledReportsButton targetType="link" targetId={linkId} />
         </div>
       </div>
+
+      {!isProPlan && (
+        <FreeAnalyticsUpgradeCard
+          hiddenClicks={hiddenClicks}
+          hiddenClickSpan={hiddenClickSpan}
+          scope="link"
+        />
+      )}
 
       <RangePendingContent>
         {/* quick info cards: Human clicks leads, full width on phones */}
