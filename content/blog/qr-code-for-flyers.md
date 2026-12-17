@@ -1,8 +1,9 @@
 ---
 title: "How to Put a QR Code on a Flyer: Size, Placement and Tracking"
-seoTitle: "QR Code for Flyers: Size, Placement and Tracking"
-description: "How to add a QR code to a flyer: what to link to, how big to print it, where to put it, how to add it in Canva or Word, and how to see which flyers actually get scanned."
+seoTitle: "QR Codes on Flyers: What Size and Where to Put It"
+description: "QR codes work on flyers if they're big enough: 2.5 cm on a handout, 10 cm on a noticeboard. How to add one in Canva or Word, and how to count scans."
 date: "2026-12-02"
+updated: "2026-12-17"
 author: "Kelvin Amoaba"
 tags: ["qr code", "flyer", "small business", "events", "guide"]
 published: true
