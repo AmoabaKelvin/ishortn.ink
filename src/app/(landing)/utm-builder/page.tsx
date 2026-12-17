@@ -108,7 +108,7 @@ const parameters: { name: string; meaning: string; examples: string }[] = [
 const shortLinkFeatures: { title: string; body: string; icon: ReactNode }[] = [
   {
     title: "Keeps your tags",
-    body: "iShortn sends visitors to the exact URL you saved, UTM tags included.",
+    body: "iShortn sends visitors to the exact URL you saved, UTM tags included. Parameters added to the short link, such as the fbclid Meta adds to ad clicks, are passed on too.",
     icon: <IconLinkFilled aria-hidden="true" />,
   },
   {
@@ -147,7 +147,7 @@ const utmFaqs = [
   },
   {
     q: "Do UTM tags still work if I shorten the link?",
-    a: "Yes. Shorten the full tagged URL and the short link redirects to it with every tag in place, so GA4 records the campaign as usual. In iShortn this works on every plan, including Free, and you also get click counts for the short link.",
+    a: "Yes. Shorten the full tagged URL and the short link redirects to it with every tag in place, so GA4 records the campaign as usual. Parameters added to the short link itself, such as the click IDs Meta and TikTok add to ad clicks, are forwarded to your page as well. If the same tag is on both, your destination's value is kept. This works on every iShortn plan, including Free, and you also get click counts for the short link.",
   },
   {
     q: "Can I tag many links at once?",
@@ -282,7 +282,11 @@ export default function UtmBuilderPage() {
       <Faq faqs={utmFaqs} />
 
       <RelatedReading
-        links={livePostLinks(["how-to-track-link-clicks", "utm-naming-convention"])}
+        links={livePostLinks([
+          "how-to-track-link-clicks",
+          "utm-naming-convention",
+          "url-shortener-for-ads",
+        ])}
       />
 
       <CTA />

@@ -93,9 +93,12 @@ describe("TikTok link shortener page", () => {
       "FAQPage",
       "WebApplication",
     ]);
-    expect(jsonLd[1]?.mainEntity).toHaveLength(7);
-    expect(jsonLd[1]?.mainEntity?.[4]?.acceptedAnswer.text).toContain(
+    expect(jsonLd[1]?.mainEntity).toHaveLength(8);
+    expect(jsonLd[1]?.mainEntity?.[5]?.acceptedAnswer.text).toContain(
       "one bio page with 3 link blocks",
+    );
+    expect(jsonLd[1]?.mainEntity?.map((entry) => entry.name)).toContain(
+      "Can I use a short link in TikTok ads?",
     );
     expect(jsonLd[2]?.name).toBe("iShortn TikTok Link Shortener");
     expect(jsonLd[2]?.applicationCategory).toBe("BusinessApplication");

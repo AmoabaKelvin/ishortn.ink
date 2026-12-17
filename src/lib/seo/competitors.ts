@@ -79,6 +79,11 @@ export const competitors = {
         answer:
           "No, on any plan. Bitly Free shows a page with an ad before each link opens, and Bitly's paid plans remove it.",
       },
+      {
+        question: "Do Bitly links pass Facebook and Google click IDs to my page?",
+        answer:
+          "Partly. Bitly's help center lists parameter passing as an Enterprise feature that costs extra. When we added test parameters to two public bit.ly links in December 2026, fbclid, gclid and ttclid reached the destination, but msclkid, UTM tags and other parameters added to the short link were dropped. iShortn forwards every parameter on a short link to its destination on all plans, including Free.",
+      },
     ],
     relatedGuides: [
       { href: "/teams/setup", label: "Want us to move your Bitly links for you? Team setup" },
