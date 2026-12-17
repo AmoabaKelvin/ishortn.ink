@@ -194,6 +194,10 @@ const trackerFaqs = [
     a: "Only from the moment you share an iShortn link instead. A tracker counts clicks that pass through it, so clicks on the original address can't be counted afterwards.",
   },
   {
+    q: "Can I use a tracked link in Facebook or TikTok ads?",
+    a: "Yes, if it goes straight to the page the ad describes. iShortn passes the click ID the ad platform adds (fbclid on Meta, ttclid on TikTok) and any other parameters on the link through to your page, so the platform's pixel can still attribute the visit. For Google Ads, put your landing page in the final URL, because Google's destination policy doesn't allow URL shorteners there.",
+  },
+  {
     q: "Does it work for QR codes?",
     a: `Yes. Make the short link into a dynamic QR code with the QR code tracker and each scan counts as a tracked click. The Free plan includes ${FREE_QR_CODE_LIMIT} dynamic QR codes.`,
     body: (
@@ -397,6 +401,7 @@ export default function LinkTrackerPage() {
           "how-to-track-link-clicks",
           "how-to-track-qr-code-scans",
           "utm-naming-convention",
+          "url-shortener-for-ads",
         ])}
       />
 

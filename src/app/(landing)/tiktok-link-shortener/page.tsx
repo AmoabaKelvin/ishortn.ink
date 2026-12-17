@@ -160,6 +160,10 @@ const tiktokFaqs = [
     a: "Yes. The website field takes any web address, including a short link. It's a good fit, because TikTok gives you one link and a short link lets you change where it goes without editing your profile.",
   },
   {
+    q: "Can I use a short link in TikTok ads?",
+    a: "TikTok's ad policies don't mention URL shorteners. If you use one as an ad's landing page, keep it to one redirect to your HTTPS page and test it before the ad goes live. iShortn passes ttclid, the click ID TikTok adds to ad clicks, and any other parameters on the link through to your page, so the TikTok Pixel can still attribute the visit.",
+  },
+  {
     q: "Why use iShortn if TikTok already makes short links?",
     a: "TikTok's short links point to TikTok videos and don't show you click counts. An iShortn link can point anywhere, counts every click by country, device and app, and can be changed later.",
   },
