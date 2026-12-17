@@ -61,6 +61,12 @@ A link can stop working after a date, after a number of clicks, or whichever com
 
 **Pro and Ultra.** Set a go-live time and the link shows a "not live yet" page until then. Use it to share a link ahead of a launch, or to print it before a campaign starts.
 
+## Query parameters
+
+**All plans.** Any query parameters on the short link are passed on to the destination. A visit to `ishortn.ink/spring-sale?fbclid=abc123` lands on your destination with `fbclid=abc123` added, so ad click IDs (`fbclid`, `gclid`, `ttclid`, `msclkid`) and tracking tags reach your landing page and your ad platform's pixel can attribute the conversion. This applies to targeting-rule destinations too. Password-protected links don't pass parameters on.
+
+If the destination already has a parameter with the same name, the destination's value is kept, and so are the link's own UTM values. Any `#fragment` on the destination stays at the end.
+
 ## UTM parameters
 
 **Pro and Ultra.** Add `utm_source`, `utm_medium`, `utm_campaign`, `utm_term` and `utm_content` to a link and iShortn appends them to the destination on every visit, so analytics tools such as Google Analytics attribute the traffic. Each value can be up to 255 characters. On Ultra, save sets you use often as UTM templates.

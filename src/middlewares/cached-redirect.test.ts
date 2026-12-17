@@ -228,6 +228,26 @@ describe("redirectFromCache", () => {
     );
   });
 
+  test("the short URL's query is forwarded, the destination's values winning", async () => {
+    cache(
+      cachedLink({
+        url: "https://example.com/landing?ref=bio#pricing",
+        utmParams: { utm_source: "newsletter" },
+      }),
+    );
+
+    const redirect = await redirectAndSettle(
+      new Request("https://isht.app/launch?fbclid=TEST&ref=ad&utm_source=fb&gclid=G", {
+        headers: { "user-agent": BROWSER_UA },
+      }),
+    );
+
+    expect(redirect?.response.headers.get("location")).toBe(
+      "https://example.com/landing?ref=bio&utm_source=newsletter&fbclid=TEST&gclid=G#pricing",
+    );
+    expect(sent).toHaveLength(1);
+  });
+
   test("bots are redirected without a click", async () => {
     cache(cachedLink());
 

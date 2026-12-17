@@ -3,6 +3,7 @@ title: "Link Clicks vs Landing Page Views in Meta Ads: Why the Numbers Don't Mat
 seoTitle: "Link Clicks vs Landing Page Views in Meta Ads"
 description: "Link clicks count taps on your ad. Landing page views count the times your page loaded. Why Meta's two numbers differ, what the ratio tells you, and how to get a third count you own."
 date: "2026-12-19"
+updated: "2026-12-19"
 author: "Kelvin Amoaba"
 tags: ["meta ads", "facebook ads", "link analytics", "click tracking", "guide"]
 published: true
@@ -115,16 +116,16 @@ The referrer column helps too. Taps from the Facebook and Instagram apps show up
 4. **Point the link straight at the page the ad describes.** Meta reviews the ad's landing page, and its [spam policy](https://transparency.meta.com/policies/community-standards/spam/) bans cloaking and "deceptive redirect behavior." A plain redirect on your own domain to your own page is neither. Don't add a password or link cloaking to an ad link.
 5. **Compare like with like.** Use the same dates and time zone in both tools, as Meta recommends in its guide to [reporting differences](https://www.facebook.com/business/help/511923449323749).
 
-### Know what doesn't pass through
+### Click IDs pass through
 
 When someone taps an ad, Meta adds a click ID called `fbclid` to the URL, plus any parameters from the ad's URL parameters field. Meta's developer docs say the pixel reads `fbclid` from the page URL and stores it in the `_fbc` cookie to [match visits to ad clicks](https://developers.facebook.com/documentation/ads-commerce/conversions-api/parameters/fbp-and-fbc).
 
-An iShortn link sends visitors to the destination saved on the link, with that link's own UTM tags. Parameters added to the short URL at click time, including `fbclid`, don't carry through to your page.
+An iShortn link forwards the query parameters on the short URL to your page, so `fbclid` and anything from the URL parameters field arrive with the visit and the pixel can read them. If the destination already has a parameter with the same name, such as a `utm_source` you put in it, the destination's value is kept.
 
 What that means for you depends on how you run ads:
 
-- **You boost posts or run Traffic ads without a pixel.** Nothing is lost, because there was no pixel to read the click ID. The short link is your only count of visits that you own.
-- **You optimise for purchases or leads through the pixel.** Keep your site's own URL as the ad's website URL, so the pixel gets the click ID. Use tracked short links for organic posts, Stories, your bio and DMs, and compare those against your ads in web analytics.
+- **You boost posts or run Traffic ads without a pixel.** The short link is your only count of visits that you own, and the parameters still reach your web analytics.
+- **You optimise for purchases or leads through the pixel.** The short link can be the ad's website URL, because the pixel still gets the click ID. Leave the UTM tags you want Meta to set out of the destination, since the destination's own values win on a clash.
 
 ## When the numbers disagree in other ways
 
@@ -158,7 +159,7 @@ Outbound clicks only count clicks that take people off Facebook and Instagram. A
 
 ### Can I use a short link as the destination of a Meta ad?
 
-Yes, if it goes straight to the page the ad promises. Use a domain you own, and keep in mind that the `fbclid` click ID Meta adds won't pass through an iShortn link to your page.
+Yes, if it goes straight to the page the ad promises. Use a domain you own. The `fbclid` click ID Meta adds, and any other parameters on the short URL, are forwarded to your page, so the pixel can still match visits to ad clicks.
 
 ## Count the visits yourself
 

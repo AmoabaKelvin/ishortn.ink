@@ -10,7 +10,12 @@ import { buildCacheKey, getFromCache, getGeoRulesFromCache } from "@/lib/core/ca
 import { getClientIp, getRequestGeo } from "@/lib/platform";
 import { NO_INDEX_HEADER } from "@/lib/seo/indexing";
 import { recordClick } from "@/middlewares/enqueue-click";
-import { appendUtmParams, isLinkScheduled, isPastDisableDate } from "@/middlewares/link-policy";
+import {
+  appendUtmParams,
+  forwardQueryParams,
+  isLinkScheduled,
+  isPastDisableDate,
+} from "@/middlewares/link-policy";
 
 import type { Link } from "@/lib/core/cache";
 import type { CachedRedirectTarget } from "@/lib/routing/short-link-request";
@@ -81,11 +86,14 @@ export async function redirectFromCache(
   const rules = await getGeoRulesFromCache(link.id);
   if (rules === null || rules.length > 0) return null;
 
-  const destination = appendUtmParams(link.url, link.utmParams);
+  const destination = forwardQueryParams(
+    appendUtmParams(link.url, link.utmParams),
+    new URL(request.url).search,
+  );
   if (!isHttpUrl(destination)) return null;
 
   // Built before the click is queued: a destination that isn't a valid header
-  // value (raw non-ASCII, which only UTM rewriting would percent-encode) makes
+  // value (raw non-ASCII, which only UTM or query rewriting would percent-encode) makes
   // this throw, and Next must then answer without a click already queued here.
   let response: Response;
   try {
