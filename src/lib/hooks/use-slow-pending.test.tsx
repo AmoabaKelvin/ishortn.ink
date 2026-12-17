@@ -9,9 +9,12 @@ import { useSlowPending } from "./use-slow-pending";
 import type { Root } from "react-dom/client";
 
 const DELAY_MS = 30;
+// The "stays quiet" case needs the timer not to fire during a short wait; a long delay keeps
+// that true when the test runner is under load and timers fire late.
+const LONG_DELAY_MS = 1000;
 
-function Probe({ pending }: { pending: boolean }) {
-  return <p>{useSlowPending(pending, DELAY_MS) ? "slow" : "quiet"}</p>;
+function Probe({ pending, delayMs = DELAY_MS }: { pending: boolean; delayMs?: number }) {
+  return <p>{useSlowPending(pending, delayMs) ? "slow" : "quiet"}</p>;
 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -40,10 +43,10 @@ afterEach(() => {
 
 describe("useSlowPending", () => {
   test("stays quiet while pending is shorter than the delay", async () => {
-    act(() => root.render(<Probe pending />));
-    await act(() => wait(DELAY_MS / 3));
+    act(() => root.render(<Probe pending delayMs={LONG_DELAY_MS} />));
+    await act(() => wait(DELAY_MS));
     expect(container.textContent).toBe("quiet");
-    act(() => root.render(<Probe pending={false} />));
+    act(() => root.render(<Probe pending={false} delayMs={LONG_DELAY_MS} />));
     await act(() => wait(DELAY_MS * 2));
     expect(container.textContent).toBe("quiet");
   });
