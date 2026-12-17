@@ -1,8 +1,9 @@
 ---
 title: "The Cheapest URL Shorteners With Click Tracking in 2026 (Real Prices)"
-seoTitle: "Cheapest URL Shorteners With Click Tracking (2026)"
-description: "Short.io Hobby ($5/mo), iShortn Pro ($8/mo) and TinyURL Pro ($9/mo yearly) are the cheapest paid link shorteners with click stats. Free options, limits and hidden costs compared."
+seoTitle: "URL Shortener Pricing 2026: Cheapest With Tracking"
+description: "What link shortening costs in 2026: free plans, then $5 to $30 a month. Seven shorteners with click tracking compared on links, history and domains."
 date: "2026-12-07"
+updated: "2026-12-17"
 author: "Kelvin Amoaba"
 tags: ["url shortener", "click tracking", "pricing", "comparison"]
 published: true

@@ -1,8 +1,9 @@
 ---
 title: "Short.io Alternatives in 2026: What Short.io Costs and When to Switch"
-seoTitle: "Short.io Alternatives and Pricing in 2026"
-description: "Short.io Free gives you 5 custom domains and 1,000 links in total; paid plans run $5 to $148 a month. Compare Short.io alternatives on price, monthly links and analytics."
+seoTitle: "Short.io Alternatives: 6 Compared, With Prices"
+description: "Short.io Free caps you at 1,000 links in total, not per month. Paid plans cost $5 to $148 a month. Six alternatives compared on links, price and stats."
 date: "2026-12-09"
+updated: "2026-12-17"
 author: "Kelvin Amoaba"
 tags: ["short.io alternative", "url shortener", "comparison", "pricing"]
 published: true
