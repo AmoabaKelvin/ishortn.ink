@@ -102,6 +102,10 @@ export const competitors = {
         href: "/blog/url-shortener-vs-link-management-platform",
         label: "URL shortener vs link management platform",
       },
+      {
+        href: "/blog/url-shortener-for-ads",
+        label: "Using a URL shortener in Facebook, Google and TikTok ads",
+      },
       { href: "/compare/tinyurl", label: "iShortn vs TinyURL" },
       { href: "/compare/short-io", label: "iShortn vs Short.io" },
       { href: "/compare/dub", label: "iShortn vs Dub" },
