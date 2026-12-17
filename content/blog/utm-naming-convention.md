@@ -3,6 +3,7 @@ title: "UTM Naming Convention: A Simple Template for Small Teams"
 seoTitle: "UTM Naming Convention Template for Small Teams"
 description: "A UTM naming convention your whole team can follow: rules, allowed values for source and medium, campaign name formats, a copyable spreadsheet template and real examples."
 date: "2026-12-04"
+updated: "2026-12-18"
 author: "Kelvin Amoaba"
 tags: ["utm parameters", "utm naming convention", "google analytics", "campaign tracking", "guide"]
 published: true
@@ -197,6 +198,8 @@ After your first tagged links go out:
 **What's the difference between utm_source and utm_medium?** Source is the specific site or sender (`instagram`, `newsletter`). Medium is the type of channel (`social`, `email`).
 
 **Do I need a tool to manage UTM codes?** No. A shared spreadsheet with an allowed-values list is enough for a small team. A builder with lowercase cleanup, like our free [UTM builder](/utm-builder), saves typing and catches mistakes.
+
+**Can I shorten a link that has UTM tags?** Yes. Shorten the full tagged URL and the short link redirects with every tag in place. If an ad platform adds parameters to the short link, such as Meta's `fbclid` or the tags from its URL parameters field, iShortn passes those on too. When the same tag is in both places, the value in your destination wins, so leave out any tag you want the ad platform to fill in.
 
 **Should I use hyphens or underscores?** Either. Pick one and use it everywhere.
 
