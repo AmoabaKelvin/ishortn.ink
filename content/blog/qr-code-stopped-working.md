@@ -2,6 +2,7 @@
 title: "QR Code Stopped Working or Expired? How to Fix It"
 description: "Why printed QR codes suddenly show an 'expired' page or stop scanning, how to tell which problem you have, and how to make QR codes that don't expire."
 date: "2026-11-20"
+updated: "2026-12-17"
 author: "Kelvin Amoaba"
 tags: ["qr code", "dynamic qr code", "troubleshooting", "guide"]
 published: true
@@ -41,6 +42,18 @@ It's a business model, not a scam, but it's easy to miss when you sign up to mak
 1. **Fastest:** log in to the account that made the code and reactivate the plan. Because the short link inside the code hasn't changed, your printed codes start working again without reprinting. Both providers above say so.
 2. **If you don't want to pay:** you'll need a new code and new prints. A new code with the same content won't revive the old one, because the old short link still belongs to the old provider.
 3. **If you can't reach the account** (an agency or ex-employee made it): contact the provider's support with the QR code's ID or short link. Next time, make sure the account belongs to the business.
+
+### If your trial code is already printed
+
+A case people report often: someone makes a dynamic QR code on a free trial, prints it on flyers, signs or packaging, and about a week later scans land on a sign-up or payment page instead of their site.
+
+**Confirm it.** Scan the code, or open the URL it contains in a browser. If you reach the provider's wall instead of being redirected to your page, the trial is the cause.
+
+**Know what can and can't be done.** The printed code points at the provider's domain, so only that provider can make it work again, either because you pay or because they agree to release the code. Nobody can redirect a domain they don't own, so no other tool can rescue those prints.
+
+**Reprint with a link you control.** Use a dynamic QR code from a provider whose free codes don't expire (iShortn's free plan includes 5), or a short link on your own domain. Then you can change the destination later without reprinting again.
+
+**Before you print next time,** check the provider's terms for expiry dates, scan limits and trials that turn into paid plans.
 
 ## Cause 2: The destination page moved or was deleted
 
@@ -133,13 +146,20 @@ If you're stuck with a code from a provider you're leaving, here's the order tha
 
 ## Frequently asked questions
 
-**Do QR codes expire?**
+### Do QR codes expire?
+
 The pattern itself never expires. Static codes work for as long as the destination exists. Dynamic codes work for as long as the provider keeps redirecting them, which depends on its plan rules.
 
-**Can I change where a QR code goes after printing?**
+### Can I change where a QR code goes after printing?
+
 Only if it's dynamic. Edit the destination in the provider's dashboard and every printed copy follows. With a static code you'd need a redirect on the destination website instead.
 
-**Is there a free QR code generator that doesn't expire?**
+### My trial QR code is already printed. Can I make it work without paying?
+
+Usually not. The code points at the provider's short link, so only the provider can switch it back on. It's still worth asking their support whether they will reactivate or release the code. If they say no, the only free fix is a new code that points at a link you control, and new prints.
+
+### Is there a free QR code generator that doesn't expire?
+
 Yes, several. Check the provider's own pricing page for whether its free dynamic codes stay active without a paid plan. iShortn's free plan includes 5 dynamic codes that don't expire and have no ads; we've listed exactly what's included above. For prices across seven QR generators, see [how much a dynamic QR code costs](/blog/dynamic-qr-code-pricing).
 
 ## The short version
