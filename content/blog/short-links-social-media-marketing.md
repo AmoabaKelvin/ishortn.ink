@@ -3,7 +3,7 @@ title: "How to Use Short Links in Social Media Marketing"
 seoTitle: "Best URL Shortener for Instagram and TikTok 2026"
 description: "Pick a link shortener that shows clicks and lets you change a link after you post it. Free plans compared for Instagram, TikTok and influencer bios."
 date: "2026-03-02"
-updated: "2026-12-02"
+updated: "2026-12-18"
 author: "Kelvin Amoaba"
 tags: ["social media", "marketing", "short links", "guide", "instagram", "tiktok"]
 published: true
@@ -83,11 +83,13 @@ TikTok gives your profile one website link, and not every account can add one: T
 
 In video descriptions, short links are also easier for viewers to read on screen and type manually if they choose not to navigate through the bio.
 
+If you run TikTok ads, TikTok adds a click ID called `ttclid` to the URL when someone taps the ad. A short link that forwards parameters, as iShortn links do on every plan, passes it on to your page so the TikTok Pixel can attribute the visit. See [how query parameters are forwarded](/docs/short-links#query-parameters).
+
 ### Facebook
 
 While Facebook does not impose character limits that make short links strictly necessary, they still offer advantages. Short links in Facebook posts look cleaner in the feed and provide you with independent click analytics that do not rely on Facebook's own reporting. This is especially useful for verifying engagement numbers and comparing them with your own data.
 
-For Facebook ads, pairing short links with UTM parameters gives you a clean attribution path from ad click to conversion, independent of the Meta pixel.
+For Facebook ads, put your UTM tags in the destination and use the short link as the ad's website URL. iShortn passes the `fbclid` click ID that Meta adds, and any other parameters on the short URL, through to your page, so the Meta Pixel can still match the visit to the ad and your analytics still gets the UTM tags. Meta's link click count won't match your short link's clicks, and our guide to [link clicks vs landing page views](/blog/link-clicks-vs-landing-page-views) explains why.
 
 ### Short links for influencers and brand deals
 

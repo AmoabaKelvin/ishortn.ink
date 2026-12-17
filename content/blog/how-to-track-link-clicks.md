@@ -3,7 +3,7 @@ title: "How to Track Link Clicks: The Complete Guide to Link Analytics"
 seoTitle: "How to Track Link Clicks: Link Analytics Guide"
 description: "Learn how to track link clicks, measure campaign performance, and understand your audience with link analytics. Step-by-step guide with practical examples."
 date: "2026-03-05"
-updated: "2026-11-29"
+updated: "2026-12-18"
 author: "Kelvin Amoaba"
 tags: ["link analytics", "click tracking", "marketing", "guide"]
 published: true
@@ -68,6 +68,8 @@ To tag a link without typing the parameters by hand, use our [free UTM builder](
 URL shorteners solve the UTM ugliness problem while adding their own layer of tracking. When you create a short link, the shortener records data about every click before redirecting the visitor to the destination. This means you get click tracking without needing analytics installed on the destination page, which is particularly useful when linking to third-party sites you do not control.
 
 A short link like `ishortn.ink/spring26` is clean enough for any channel and automatically tracks clicks, locations, devices, referrers, and timestamps behind the scenes.
+
+Ad platforms add their own click ID to the URL when someone clicks an ad: `fbclid` for Meta, `gclid` for Google, `ttclid` for TikTok and `msclkid` for Microsoft. If a short link sits between the ad and your page, it has to pass that ID through, or the platform's conversion tracking loses the click. iShortn forwards every parameter on the short URL to the destination on all plans. The [short links docs](/docs/short-links#query-parameters) explain what happens when the same parameter is on both.
 
 ### Dedicated Link Analytics Platforms
 

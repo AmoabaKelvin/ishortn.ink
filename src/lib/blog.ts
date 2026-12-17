@@ -127,7 +127,7 @@ function isLinkToHiddenPost(url: string, now: Date): boolean {
   return slug !== undefined && !isPostLive(slug, now);
 }
 
-function unlinkHiddenPosts(node: Parent, now: Date): void {
+export function unlinkHiddenPosts(node: Parent, now: Date = new Date()): void {
   node.children = node.children.flatMap((child) => {
     // Link children are phrasing content, which is valid wherever the link itself was.
     if (child.type === "link" && isLinkToHiddenPost(child.url, now)) return child.children;

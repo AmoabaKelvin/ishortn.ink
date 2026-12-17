@@ -76,6 +76,8 @@ describe("link tracker page", () => {
   it("publishes breadcrumb, FAQ and web application JSON-LD", () => {
     const types = jsonLd.map((data) => data["@type"]);
     expect(types).toEqual(["BreadcrumbList", "FAQPage", "WebApplication"]);
+    const questions = jsonLd[1]?.mainEntity?.map((entry) => entry.name);
+    expect(questions).toContain("Can I use a tracked link in Facebook or TikTok ads?");
     expect(jsonLd[2]?.applicationCategory).toBe("BusinessApplication");
   });
 });
