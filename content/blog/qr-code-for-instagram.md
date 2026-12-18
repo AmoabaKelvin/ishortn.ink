@@ -98,7 +98,7 @@ Instagram lets you add up to 5 links to your profile, per its [website help page
 
 For more on what goes on the page, see [how to add multiple links to your Instagram bio](/blog/how-to-add-multiple-links-to-instagram-bio).
 
-Facebook has built-in QR codes for Groups, which admins can get from a computer under **⋯** > **Share** > **Share via QR Code**, per Facebook's [Groups help page](https://www.facebook.com/help/469034998201923). We couldn't find a current Facebook help page for a Page QR code, so for a Page, copy its address and use a generator, or put it on the bio page with your Instagram.
+Facebook has built-in QR codes for Groups, which admins can get from a computer under **⋯** > **Share** > **Share via QR Code**, per Facebook's [Groups help page](https://www.facebook.com/help/469034998201923). We couldn't find a current Facebook help page for a Page QR code, so for a Page, copy its address and use a generator, as our guide to [Facebook Page QR codes](/blog/qr-code-for-facebook-page) explains, or put it on the bio page with your Instagram.
 
 ## Where Instagram QR codes work well
 

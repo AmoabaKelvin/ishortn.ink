@@ -223,6 +223,7 @@ export const solutions = {
       { href: "/blog/qr-code-for-google-reviews", label: "Make a QR code for Google reviews" },
       { href: "/google-review-qr-code", label: "Free Google review QR code and counter sign" },
       { href: "/blog/qr-code-for-tips", label: "Make a QR code for tips" },
+      { href: "/blog/qr-code-for-facebook-page", label: "Make a QR code for your Facebook Page" },
       { href: "/blog/qr-code-stopped-working", label: "Why QR codes stop working" },
       { href: "/docs/qr-codes", label: "QR codes in the docs" },
     ],
@@ -371,6 +372,7 @@ export const solutions = {
       { href: "/blog/qr-code-for-flyers", label: "Put a QR code on a flyer" },
       { href: "/blog/qr-code-on-postcards", label: "Put a QR code on a postcard or mailer" },
       { href: "/blog/calendly-qr-code", label: "A QR code for your Calendly booking link" },
+      { href: "/blog/qr-code-for-facebook-page", label: "Make a QR code for your Facebook Page" },
       {
         href: "/blog/free-qr-code-generator-guide",
         label: "QR codes for your business, a free guide",
@@ -684,6 +686,10 @@ export const solutions = {
       {
         href: "/blog/whatsapp-group-qr-code",
         label: "A WhatsApp group QR code that survives a link reset",
+      },
+      {
+        href: "/blog/qr-code-for-facebook-page",
+        label: "A QR code for your Facebook Page or group",
       },
       { href: "/blog/how-to-track-qr-code-scans", label: "How to track QR code scans" },
       { href: "/blog/qr-code-stopped-working", label: "Why QR codes stop working" },
