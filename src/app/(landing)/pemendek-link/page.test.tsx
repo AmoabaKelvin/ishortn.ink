@@ -3,6 +3,8 @@ import { describe, expect, it } from "bun:test";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { isPostLive } from "@/lib/blog";
+
 import PemendekLinkPage, { metadata } from "./page";
 
 import type { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
@@ -75,6 +77,12 @@ describe("Indonesian link shortener page", () => {
   it("links to the Shopee affiliate guide with Indonesian anchor text", () => {
     expect(main).toContain('href="/blog/cara-bikin-shortlink-domain-sendiri-affiliate-shopee"');
     expect(text).toContain("Cara bikin shortlink dengan domain sendiri untuk affiliate Shopee");
+  });
+
+  it("links to the TikTok bio guide only once that post is live", () => {
+    const live = isPostLive("cara-menambahkan-link-di-bio-tiktok");
+    expect(main.includes('href="/blog/cara-menambahkan-link-di-bio-tiktok"')).toBe(live);
+    expect(text.includes("Cara menambahkan link di bio TikTok")).toBe(live);
   });
 
   it("publishes FAQ JSON-LD matching the questions on the page", () => {
