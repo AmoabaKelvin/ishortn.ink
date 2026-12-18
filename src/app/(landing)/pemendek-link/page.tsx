@@ -14,6 +14,7 @@ import { Link } from "next-view-transitions";
 import { JsonLd } from "@/components/seo/json-ld";
 import { FREE_QR_CODE_LIMIT } from "@/lib/billing/entitlements";
 import { HELD_VISIT_RETENTION_DAYS, PLAN_CAPS } from "@/lib/billing/plans";
+import { isPostLive } from "@/lib/blog";
 import { PLAN_PRICES_USD } from "@/lib/constants/plan-pricing";
 import { createBreadcrumbSchema, createFaqSchema } from "@/lib/seo/structured-data";
 import { cn } from "@/lib/utils";
@@ -57,6 +58,9 @@ const count = (value: number | undefined) =>
   value === undefined ? "Tanpa batas" : value.toLocaleString("id-ID");
 const proPrice = `$${PLAN_PRICES_USD.pro}/bulan`;
 const proPriceIdr = `sekitar Rp${Math.round((PLAN_PRICES_USD.pro * IDR_PER_USD) / 1000)} ribu`;
+
+// The TikTok guide link appears on its post's date without a new deploy.
+export const revalidate = 3600;
 
 const description = `Buat link pendek untuk produk Shopee, TikTok Shop dan WhatsApp dengan domain toko Anda sendiri, lalu lihat jumlah klik tiap link. Ada paket gratis; Pro mulai ${proPrice}.`;
 
@@ -258,6 +262,18 @@ export default function PemendekLinkPage() {
                 </Link>
                 .
               </p>
+              {isPostLive("cara-menambahkan-link-di-bio-tiktok") && (
+                <p className={cn(bodyClass, "mt-3")}>
+                  Untuk link di profil TikTok:{" "}
+                  <Link
+                    href="/blog/cara-menambahkan-link-di-bio-tiktok"
+                    className={inlineLinkClass}
+                  >
+                    Cara menambahkan link di bio TikTok
+                  </Link>
+                  .
+                </p>
+              )}
             </div>
             <div className={cn(cardClass, "p-6 sm:p-8")}>
               <IconPlate>

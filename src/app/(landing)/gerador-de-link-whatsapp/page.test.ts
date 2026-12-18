@@ -49,6 +49,10 @@ describe("WhatsApp link generator Content-Language", () => {
         source: "/blog/cara-bikin-shortlink-domain-sendiri-affiliate-shopee",
         headers: [{ key: "Content-Language", value: "id" }],
       },
+      {
+        source: "/blog/cara-menambahkan-link-di-bio-tiktok",
+        headers: [{ key: "Content-Language", value: "id" }],
+      },
     ]);
   });
 });
