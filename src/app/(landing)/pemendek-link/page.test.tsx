@@ -3,7 +3,9 @@ import { describe, expect, it } from "bun:test";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import PemendekLinkPage, { metadata } from "./page";
+import { isPostLive } from "@/lib/blog";
+
+import PemendekLinkPage, { metadata, revalidate } from "./page";
 
 import type { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
 
@@ -75,6 +77,20 @@ describe("Indonesian link shortener page", () => {
   it("links to the Shopee affiliate guide with Indonesian anchor text", () => {
     expect(main).toContain('href="/blog/cara-bikin-shortlink-domain-sendiri-affiliate-shopee"');
     expect(text).toContain("Cara bikin shortlink dengan domain sendiri untuk affiliate Shopee");
+  });
+
+  it("links to the WhatsApp barcode guide only once the post is live", () => {
+    // The page reads the real clock, so the expectation follows the post's live state.
+    const link = 'href="/blog/cara-membuat-barcode-wa"';
+    if (isPostLive("cara-membuat-barcode-wa")) {
+      expect(main).toContain(link);
+      expect(text).toContain("Cara membuat barcode WA untuk jualan");
+    } else {
+      expect(main).not.toContain(link);
+    }
+    expect(isPostLive("cara-membuat-barcode-wa", new Date("2026-12-20T23:59:59Z"))).toBe(false);
+    expect(isPostLive("cara-membuat-barcode-wa", new Date("2026-12-21T00:00:00Z"))).toBe(true);
+    expect(revalidate).toBe(3600);
   });
 
   it("publishes FAQ JSON-LD matching the questions on the page", () => {

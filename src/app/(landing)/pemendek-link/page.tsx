@@ -14,6 +14,7 @@ import { Link } from "next-view-transitions";
 import { JsonLd } from "@/components/seo/json-ld";
 import { FREE_QR_CODE_LIMIT } from "@/lib/billing/entitlements";
 import { HELD_VISIT_RETENTION_DAYS, PLAN_CAPS } from "@/lib/billing/plans";
+import { isPostLive } from "@/lib/blog";
 import { PLAN_PRICES_USD } from "@/lib/constants/plan-pricing";
 import { createBreadcrumbSchema, createFaqSchema } from "@/lib/seo/structured-data";
 import { cn } from "@/lib/utils";
@@ -60,6 +61,9 @@ const proPriceIdr = `sekitar Rp${Math.round((PLAN_PRICES_USD.pro * IDR_PER_USD) 
 
 const description = `Buat link pendek untuk produk Shopee, TikTok Shop dan WhatsApp dengan domain toko Anda sendiri, lalu lihat jumlah klik tiap link. Ada paket gratis; Pro mulai ${proPrice}.`;
 
+// Hourly, so a related blog post scheduled for a future date shows up on that day.
+export const revalidate = 3600;
+
 export const metadata: Metadata = {
   title: "Pemendek link dengan domain toko sendiri, gratis untuk mulai",
   description,
@@ -85,6 +89,27 @@ export const metadata: Metadata = {
   },
 };
 
+// A component, not a string, so the date-gated guide link is checked at render time rather than
+// at module load.
+function QrCodeCardBody() {
+  return (
+    <>
+      Paket Gratis berisi {FREE_QR_CODE_LIMIT} QR code dinamis yang tidak kedaluwarsa. Cetak di
+      kemasan atau etalase, lalu ganti tujuannya kapan saja.
+      {isPostLive("cara-membuat-barcode-wa") && (
+        <>
+          {" "}
+          Panduan:{" "}
+          <Link href="/blog/cara-membuat-barcode-wa" className={inlineLinkClass}>
+            Cara membuat barcode WA untuk jualan
+          </Link>
+          .
+        </>
+      )}
+    </>
+  );
+}
+
 const features: IconCard[] = [
   {
     title: "Klik untuk tiap link Shopee, TikTok dan WhatsApp",
@@ -93,7 +118,7 @@ const features: IconCard[] = [
   },
   {
     title: "QR code gratis",
-    body: `Paket Gratis berisi ${FREE_QR_CODE_LIMIT} QR code dinamis yang tidak kedaluwarsa. Cetak di kemasan atau etalase, lalu ganti tujuannya kapan saja.`,
+    body: <QrCodeCardBody />,
     icon: <IconQrcode aria-hidden="true" />,
   },
   {
