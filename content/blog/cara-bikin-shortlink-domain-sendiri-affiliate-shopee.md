@@ -90,6 +90,8 @@ Setiap link punya statistik sendiri: jumlah klik per hari, negara, perangkat, br
 
 Kamu juga bisa membuat QR code untuk link mana pun, untuk dicetak di kemasan, stiker etalase atau brosur. QR code dinamis tidak kedaluwarsa, dan tujuannya bisa diganti kapan saja tanpa cetak ulang.
 
+Untuk barcode yang langsung membuka chat WhatsApp toko kamu, lihat [cara membuat barcode WA untuk jualan](/blog/cara-membuat-barcode-wa).
+
 Kalau kamu butuh satu halaman berisi banyak link untuk bio TikTok atau Instagram, buat bio page. Di paket Pro, bio page bisa tampil langsung di alamat domain kamu, misalnya `link.namatoko.com`, sementara shortlink produk ada di alamat seperti `link.namatoko.com/sepatu-lari`. Syarat dan langkah memasang link di profil TikTok ada di panduan [cara menambahkan link di bio TikTok](/blog/cara-menambahkan-link-di-bio-tiktok).
 
 ## Gratis atau Pro?

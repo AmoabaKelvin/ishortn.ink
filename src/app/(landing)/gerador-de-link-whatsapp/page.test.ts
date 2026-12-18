@@ -50,6 +50,10 @@ describe("WhatsApp link generator Content-Language", () => {
         headers: [{ key: "Content-Language", value: "id" }],
       },
       {
+        source: "/blog/cara-membuat-barcode-wa",
+        headers: [{ key: "Content-Language", value: "id" }],
+      },
+      {
         source: "/blog/cara-menambahkan-link-di-bio-tiktok",
         headers: [{ key: "Content-Language", value: "id" }],
       },
