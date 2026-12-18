@@ -283,6 +283,18 @@ export default function PemendekLinkPage() {
                 </Link>
                 .
               </p>
+              {isPostLive("cara-menambahkan-link-di-bio-tiktok") && (
+                <p className={cn(bodyClass, "mt-3")}>
+                  Untuk link di profil TikTok:{" "}
+                  <Link
+                    href="/blog/cara-menambahkan-link-di-bio-tiktok"
+                    className={inlineLinkClass}
+                  >
+                    Cara menambahkan link di bio TikTok
+                  </Link>
+                  .
+                </p>
+              )}
             </div>
             <div className={cn(cardClass, "p-6 sm:p-8")}>
               <IconPlate>

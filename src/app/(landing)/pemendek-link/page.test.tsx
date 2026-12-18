@@ -93,6 +93,12 @@ describe("Indonesian link shortener page", () => {
     expect(revalidate).toBe(3600);
   });
 
+  it("links to the TikTok bio guide only once that post is live", () => {
+    const live = isPostLive("cara-menambahkan-link-di-bio-tiktok");
+    expect(main.includes('href="/blog/cara-menambahkan-link-di-bio-tiktok"')).toBe(live);
+    expect(text.includes("Cara menambahkan link di bio TikTok")).toBe(live);
+  });
+
   it("publishes FAQ JSON-LD matching the questions on the page", () => {
     expect(jsonLd.map((data) => data["@type"])).toEqual(["BreadcrumbList", "FAQPage"]);
     const questions = jsonLd[1]?.mainEntity ?? [];
