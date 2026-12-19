@@ -406,7 +406,7 @@ export const solutions = {
       "linktree alternative with custom domain",
       "free link in bio",
     ],
-    updatedOn: "2026-11-21",
+    updatedOn: "2026-12-19",
     eyebrow: "Creators and freelancers",
     icon: IconUserFilled,
     h1: "Link in bio for creators",
@@ -533,6 +533,7 @@ export const solutions = {
       { href: "/blog/qr-code-for-etsy-shop", label: "Make a QR code for your Etsy shop" },
       { href: "/blog/calendly-qr-code", label: "Make a QR code for your Calendly link" },
       { href: "/docs/bio-pages", label: "Bio pages in the docs" },
+      { href: "/solutions/app-developers", label: "One link for the App Store and Google Play" },
     ],
     ctaTitle: "Make your bio page",
     ctaBody: `The free plan has one bio page, ${freeLinks} short links a month and ${freeQrCodes} dynamic QR codes. No credit card needed.`,
@@ -1155,6 +1156,154 @@ export const solutions = {
     ctaBody: `The free plan has ${freeQrCodes} dynamic QR codes with no ads and no expiry date. No credit card needed.`,
     ctaButton: "Create a free QR code",
   },
+  "app-developers": {
+    slug: "app-developers",
+    name: "App and game developers",
+    footerLabel: "App developers",
+    hubBlurb: "One link and QR code that sends each phone to its own app store.",
+    metaTitle: "One Link for App Store and Google Play | iShortn",
+    metaDescription: `One short link and QR code for your app or game. iPhones open the App Store, Android phones open Google Play, and everyone else sees your website. Pro is ${proMonthly} a month.`,
+    keywords: [
+      "one link for app store and google play",
+      "qr code for app store and google play",
+      "app download link",
+      "single link for ios and android app",
+      "app store link shortener",
+      "play store link shortener",
+      "qr code for app download",
+      "smart app link",
+    ],
+    updatedOn: "2026-12-19",
+    eyebrow: "App and game developers",
+    icon: IconDeviceMobileFilled,
+    h1: "One link for the App Store and Google Play",
+    subhead:
+      "Share one short link or print one QR code for your app or game. iPhones open your App Store page, Android phones open Google Play, and laptops get your website. You don't add an SDK or change your app.",
+    heroPoints: [
+      "iPhone and Android in one link",
+      "Same link in a QR code",
+      "Your own domain on Pro",
+    ],
+    heroCta: "Create your app link",
+    benefitsTitle: "Built for studios that ship on both stores",
+    benefits: [
+      {
+        title: "Each phone opens its own store",
+        body: "Paste your App Store link, your Google Play link and a page on your website. iShortn adds two rules to the short link: iOS goes to the App Store, Android goes to Google Play, and every other device gets the website. The website field doesn't accept a store link, so nobody lands in a store they can't install from.",
+        icon: IconDeviceMobileFilled,
+      },
+      {
+        title: "One code for flyers, booths and trailers",
+        body: "Make a QR code from the same link and put it on a con booth banner, a poster, a press kit or the end card of a trailer. One code works on both kinds of phone, so you don't print two badges and hope people pick the right one.",
+        icon: IconLinkFilled,
+      },
+      {
+        title: "See which store each visit went to",
+        body: `A link's analytics show how many visits each rule sent, so you can see the split between iPhone, Android and the website, along with country and referrer. Free accounts see the last ${freeDays} days, and Pro keeps a year of detailed history. These are clicks and scans, not installs. Installs are in App Store Connect and the Play Console.`,
+        icon: IconChartPieFilled,
+      },
+      {
+        title: "Your studio's name in the link",
+        body: `On Pro, run links on a domain you own, like go.yourstudio.com/game. Pro includes ${proDomains} custom domains, and iShortn issues the SSL certificate.`,
+        icon: IconWorldFilled,
+      },
+      {
+        title: "Change the stores after launch",
+        body: "Point the link at a waitlist page while the game is in review, then add the store rules on launch day. If a listing URL changes, edit the rule. Links already in posts and codes already printed follow the change.",
+        icon: IconEditFilled,
+      },
+    ],
+    howToTitle: "Set up an app download link in four steps",
+    howTo: [
+      {
+        title: "Copy your store listings",
+        body: "Use the public listing pages, not your developer console. App Store links start with apps.apple.com, and Google Play links look like play.google.com/store/apps/details?id=com.yourstudio.game.",
+      },
+      {
+        title: "Create the link",
+        body: "Create a short link or a QR code and paste a page on your website as the destination. Make that page useful, with both store badges on it, because laptops and most iPads land there.",
+      },
+      {
+        title: "Add the app download rules",
+        body: "Open Targeting Rules, choose App download link and fill in the three fields. For a QR code, open the code again after you create it. Click Add 2 rules and save. If the destination is already a store link, iShortn fills that store in for you.",
+      },
+      {
+        title: "Test on real phones",
+        body: "Open the link on an iPhone, an Android phone and a laptop before you post it or print it. Each one should land somewhere different.",
+      },
+    ],
+    plans: [
+      {
+        plan: "free",
+        title: "Free",
+        body: `${freeLinks} short links a month, ${freeQrCodes} dynamic QR codes and a bio page. Each link goes to one place, so this works for a single store or your website, but not for sending each phone to its own store.`,
+      },
+      {
+        plan: "pro",
+        title: `Pro, ${proMonthly} a month, or ${usd(PLAN_PRICES_ANNUAL_USD.pro / 12)} a month billed yearly`,
+        body: `App download links, with up to ${count(PLAN_CAPS.pro.geoRulesLimit)} targeting rules on each link. The two store rules leave one spare, for example for a country rule. Also unlimited QR codes, ${proDomains} custom domains and a year of click history.`,
+      },
+      {
+        plan: "ultra",
+        title: `Ultra, ${usd(PLAN_PRICES_USD.ultra)} a month`,
+        body: "No limit on targeting rules, links or domains, and a team workspace so the rest of the studio can manage links too. Members join free.",
+      },
+    ],
+    plansNote: `Free records ${count(free.eventsLimit)} clicks and scans a month across your account, and Pro records ${count(PLAN_CAPS.pro.eventsLimit)}. Past that, your links and codes keep working.`,
+    faqs: [
+      {
+        question: "Can one link open the App Store on iPhone and Google Play on Android?",
+        answer:
+          "Yes. The short link checks the operating system of the device that opens it. iOS goes to your App Store page, Android goes to Google Play, and everything else goes to the link's main destination, usually your website.",
+      },
+      {
+        question: "Can I make one QR code for both the App Store and Google Play?",
+        answer:
+          "Yes. A QR code in iShortn holds a short link, so it follows the same rules. Set up the app download rules on the code and it sends each phone to its own store. A static QR code can't do this, because it stores a single URL.",
+      },
+      {
+        question: "Is the app download link free?",
+        answer: `No. Targeting rules are on Pro, at ${proMonthly} a month or ${usd(PLAN_PRICES_ANNUAL_USD.pro)} a year. The free plan gives you ${freeLinks} short links a month, but each one goes to a single destination. If you only need one link for both stores and nothing else, some free single-purpose tools do that, and our guide compares them.`,
+      },
+      {
+        question: "Where do iPads go?",
+        answer:
+          "Since iPadOS 13, Safari on most iPads tells websites it's a Mac, so most iPads land on your website rather than the App Store. Put an App Store badge on that page. If your game is big on iPad, you can use your third rule on Pro to send macOS visitors to the App Store as well.",
+      },
+      {
+        question: "Does the link open my app if it's already installed?",
+        answer:
+          "No. iShortn opens the store page, where the button says Open instead of Get or Install. It doesn't do deep linking into a screen inside your app, and it doesn't replace Firebase Dynamic Links for that. For deep links, use a deep linking service.",
+      },
+      {
+        question: "Do I need to add an SDK to my app?",
+        answer:
+          "No. The routing happens on iShortn's server when someone opens the link, so nothing changes in your app or your build.",
+      },
+      {
+        question: "Can I see installs?",
+        answer:
+          "No. iShortn counts clicks and scans and shows which store each one went to. App Store Connect and the Google Play Console report installs. Compare the dates there with when you posted a link or printed a code.",
+      },
+    ],
+    related: [
+      {
+        href: "/blog/one-qr-code-for-app-store-and-google-play",
+        label: "One QR code for the App Store and Google Play, and what each tool charges",
+      },
+      {
+        href: "/docs/short-links#geo-and-device-targeting",
+        label: "Geo and device targeting in the docs",
+      },
+      { href: "/solutions/creators", label: "Link in bio for creators" },
+      { href: "/docs/custom-domains", label: "Custom domains" },
+      { href: "/docs/qr-codes", label: "QR codes in the docs" },
+      { href: "/qr-code-generator", label: "Free QR code generator" },
+    ],
+    ctaTitle: "Make your first app download link",
+    ctaBody: `Start free, then turn on the store rules with Pro at ${proMonthly} a month. No credit card needed to sign up.`,
+    ctaButton: "Create your app link",
+  },
 } satisfies Record<string, Solution>;
 
 // Display order for the hub, the footer and /features.
@@ -1166,6 +1315,7 @@ export const solutionList: Solution[] = [
   solutions.agencies,
   solutions.events,
   solutions["real-estate"],
+  solutions["app-developers"],
 ];
 
 export const getSolution = (slug: string): Solution | undefined =>

@@ -15,7 +15,7 @@ import { SolutionCards } from "../_components/solution-cards";
 import type { Metadata } from "next";
 
 const description =
-  "How shops, creators, restaurants, agencies, churches, event organisers and real estate agents use iShortn for QR codes, short links and bio pages.";
+  "How shops, creators, restaurants, agencies, churches, event organisers, real estate agents and app developers use iShortn for QR codes, short links and bio pages.";
 
 const inlineLinkClass =
   "font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-900";
