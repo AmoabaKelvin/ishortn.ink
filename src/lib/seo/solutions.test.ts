@@ -124,6 +124,7 @@ describe("solution copy", () => {
     expect(getSolution("churches-and-nonprofits")).toBe(solutions["churches-and-nonprofits"]);
     expect(getSolution("real-estate")).toBe(solutions["real-estate"]);
     expect(getSolution("small-business")).toBe(solutions["small-business"]);
+    expect(getSolution("app-developers")).toBe(solutions["app-developers"]);
     expect(getSolution("unknown")).toBeUndefined();
   });
 
@@ -141,11 +142,14 @@ describe("solution copy", () => {
       "/google-review-qr-code",
       "/google-drive-link-shortener",
       "/customers/airo",
+      ...solutionList.map((solution) => `/solutions/${solution.slug}`),
     ]);
     const farFuture = new Date("2100-01-01");
     for (const { href } of solutionList.flatMap((solution) => solution.related)) {
-      if (href.startsWith("/blog/")) expect(isPostLive(href.slice(6), farFuture)).toBe(true);
-      else expect(docs).toContain(href);
+      // An in-page anchor (/docs/short-links#geo-and-device-targeting) must still be a real page.
+      const path = href.split("#")[0] ?? href;
+      if (path.startsWith("/blog/")) expect(isPostLive(path.slice(6), farFuture)).toBe(true);
+      else expect(docs).toContain(path);
     }
   });
 });

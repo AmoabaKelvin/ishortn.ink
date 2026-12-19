@@ -100,6 +100,8 @@ If all you need is one app download code, and you don't care about your own doma
 
 Where iShortn falls short: no mobile deep linking (opening a specific screen inside an installed app), which Bitly includes on Premium and Short.io on Team. Our codes open the store page or your website.
 
+If you make apps or games, our [page for app and game developers](/solutions/app-developers) shows how studios use one link for both stores in posts, trailers and press kits as well as on print.
+
 ## Questions
 
 ### Can one QR code work for both iPhone and Android?
