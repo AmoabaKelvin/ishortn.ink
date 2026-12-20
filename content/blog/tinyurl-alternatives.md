@@ -72,7 +72,7 @@ Free links use our `ishortn.ink` short domain. Every QR code uses one of your 30
 
 **Watch for:** 100 clicks of detailed data runs out fast on anything you promote. 10 links a month is a third of TinyURL Free.
 
-**Best for:** brands that expect to grow into Rebrandly's bigger plans and want to start there.
+**Best for:** brands that expect to grow into Rebrandly's bigger plans and want to start there. If you're already on Rebrandly and want out, see our [Rebrandly alternatives](/blog/rebrandly-alternatives) guide.
 
 ## 4. Bitly: the familiar name, but not an upgrade on Free
 
