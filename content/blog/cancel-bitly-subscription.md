@@ -3,6 +3,7 @@ title: "How to Cancel Your Bitly Subscription Without Breaking Links and QR Code
 seoTitle: "How to Cancel a Bitly Subscription and Keep Links"
 description: "To cancel Bitly, open Settings, then Billing and usage, then Downgrade to free. What happens to your links and QR codes, how to delete the account, and what to export first."
 date: "2026-11-29"
+updated: "2026-12-10"
 author: "Kelvin Amoaba"
 tags: ["bitly", "cancel bitly", "migration", "custom domain", "qr code"]
 published: true
