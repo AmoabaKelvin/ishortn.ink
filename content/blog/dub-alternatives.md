@@ -1,19 +1,19 @@
 ---
-title: "Dub.co Alternatives in 2026: Free and Cheaper Options"
-seoTitle: "5 Dub.co Alternatives in 2026, Free and Cheaper"
-description: "Dub Free caps you at 25 new links a month and Pro starts at $30. Five alternatives compared on free plans, custom domains and price, and how to switch."
+title: "Dub.co Alternatives in 2026: Cheaper, Free and Open-Source Options"
+seoTitle: "Dub.co Alternatives 2026: Free and Open Source"
+description: "Dub Free allows 25 new links a month and Pro costs $30. Dub.co alternatives compared on free plans, domains and price, plus open-source and affiliate picks."
 date: "2026-11-20"
-updated: "2026-11-22"
+updated: "2026-12-21"
 author: "Kelvin Amoaba"
 tags: ["dub alternative", "url shortener", "comparison", "link management"]
 published: true
 ---
 
-The main Dub.co alternatives are iShortn, Short.io, Rebrandly and Bitly, or you can self-host Dub's open-source code. Dub's free plan still exists but is small: 25 new links and 1,000 events a month, 30 days of analytics history and 3 custom domains for one user. Paid Links plans start with Pro at $30 a month ($27 a month billed yearly) for 1,000 new links, and Business is $90 a month ([Dub Links pricing](https://dub.co/pricing/links), prices checked 22 November 2026). Dub's main [pricing page](https://dub.co/pricing) now leads with its Partners plans, which start at $90 a month.
+The main Dub.co alternatives are iShortn, Short.io, Rebrandly and Bitly. If you'd rather run your own, you can self-host Dub's open-source code or use an MIT-licensed shortener such as YOURLS, Kutt or Shlink. Dub's free plan still exists but is small: 25 new links and 1,000 events a month, 30 days of analytics history and 3 custom domains for one user. Paid Links plans start with Pro at $30 a month ($27 a month billed yearly) for 1,000 new links and 50,000 events, and Business is $90 a month ([Dub Links pricing](https://dub.co/pricing/links), prices checked 20 December 2026). Dub's main [pricing page](https://dub.co/pricing) now leads with its Partners plans, which start at $90 a month.
 
 For a company running an affiliate or partner program, that may still be good value. Dub's recent [changelog](https://dub.co/changelog) is mostly partner and affiliate features, and that's clearly where the product is heading. If you're a freelancer, creator or small business who just wants branded short links, QR codes and click stats, 25 links a month runs out fast, and $30 a month is a lot to pay for the next step.
 
-This guide covers the realistic alternatives, what each costs today, and how to move your links. We make iShortn, one of the options below, so we've kept the facts to what each company's own pricing page says (checked on 21 November 2026) and been clear about where each tool, including ours, is the wrong fit.
+This guide covers the realistic alternatives, what each costs today, and how to move your links. We make iShortn, one of the options below, so we've kept the facts to what each company's own pricing page says (first checked on 21 November 2026, with Dub's and Rebrandly's rechecked on 20 December 2026) and been clear about where each tool, including ours, is the wrong fit.
 
 ## What you probably used Dub for
 
@@ -36,6 +36,7 @@ Fewer people used Dub's newer features: conversion and revenue attribution, and 
 | **Rebrandly** | 10 links/mo, 100 tracked clicks/mo, watermarked QR codes, 1 custom domain | Free (1 domain); Essentials, $11/mo billed yearly, has 2 | Brands that need compliance features at higher tiers |
 | **Bitly** | 5 links and 2 QR codes/mo, no analytics history | Growth for branded links, $29/mo | Teams that want the best-known name |
 | **Self-hosted Dub** | Free software, you pay for hosting | Yours | Developers who want Dub itself and can run it |
+| **YOURLS, Kutt, Shlink** | Free, MIT-licensed software you host yourself | Yours | Developers who want a simple shortener they fully control |
 | **Dub** (for reference) | 25 new links/mo, 1,000 events/mo, 3 custom domains | Free (3 domains); paid from Pro, $30/mo | Developers, partner programs and conversion attribution |
 
 Sources: [Short.io pricing](https://short.io/pricing), [Rebrandly pricing](https://www.rebrandly.com/pricing), [Bitly pricing](https://bitly.com/pages/pricing), [Dub Links pricing](https://dub.co/pricing/links). Prices change often, so check the live pages before you decide.
@@ -72,11 +73,11 @@ Sources: [Short.io pricing](https://short.io/pricing), [Rebrandly pricing](https
 
 ## 3. Rebrandly: branded links with an enterprise path
 
-[Rebrandly](https://www.rebrandly.com/pricing) has been doing branded links for a long time. Its free plan is now small: 10 links a month and 100 tracked clicks a month, with watermarked QR codes and 1 custom domain, which can be a domain you already own or a free `.bio` domain from Rebrandly. Clicks above the tracking limit still redirect, but you won't see them in your stats. Paid plans start with Essentials at $11 a month billed yearly, which includes 2 custom domains; monthly billing costs more, so check the pricing page before you decide.
+[Rebrandly](https://www.rebrandly.com/pricing) has been doing branded links for a long time. Its free plan is now small: 10 links a month and 100 tracked clicks a month, with watermarked QR codes and 1 custom domain, which can be a domain you already own or a free `.bio` domain from Rebrandly. Clicks above the tracking limit still redirect, but you won't see them in your stats. Paid plans start with Essentials at $11 a month billed yearly, which includes 2 custom domains; monthly billing costs more, so check the pricing page before you decide. In December 2026 the pricing page also showed a reduced Essentials price of $8 a month billed yearly.
 
 **Watch for:** the 100 tracked clicks on Free means you'll stop seeing data almost immediately on any real campaign.
 
-**Best for:** larger brands that may eventually need its compliance and enterprise features. See [Rebrandly vs iShortn](/compare/rebrandly).
+**Best for:** larger brands that may eventually need its compliance and enterprise features. See [Rebrandly vs iShortn](/compare/rebrandly), or our guide to [Rebrandly alternatives](/blog/rebrandly-alternatives).
 
 ## 4. Bitly: the familiar name
 
@@ -94,12 +95,31 @@ Dub's core is open source under the AGPLv3 license, and its [README](https://git
 
 **Best for:** technical teams that want full control of their data and are happy to run infrastructure.
 
+## 6. Open-source shorteners: YOURLS, Kutt and Shlink
+
+If you liked Dub because its code is open, there are simpler options under a more permissive license. All three of these are MIT-licensed and free to run on your own server:
+
+- **[YOURLS](https://github.com/YOURLS/YOURLS)** is a set of PHP scripts with click stats and a large plugin library. It runs on ordinary PHP and MySQL hosting.
+- **[Kutt](https://github.com/thedevs-network/kutt)** runs on Node.js with SQLite by default. It supports custom domains, passwords and expiry times on links, and has a REST API.
+- **[Shlink](https://github.com/getshlink/shlink)** is a PHP service built around its API, for teams that create links from their own apps.
+
+iShortn is open source too. The code is MIT-licensed, and the [self-hosting guide](/docs/self-hosting) covers running it on Cloudflare Workers with a MySQL database. We compare all of these, Dub included, in [open-source URL shorteners compared](/open-source-url-shortener).
+
+**Watch for:** the same trade-off as self-hosting Dub. You get full control, and you also take on hosting, upgrades, backups and uptime.
+
+## If you used Dub for partner or affiliate programs
+
+The shorteners above replace Dub's links. None of them, iShortn included, pays partners or tracks commissions. If Dub Partners runs your affiliate or referral program, compare it with software built for that job: [FirstPromoter](https://firstpromoter.com), [Rewardful](https://www.rewardful.com) and [Tolt](https://tolt.com) are affiliate tools aimed at subscription businesses, and [PartnerStack](https://partnerstack.com) is built for larger B2B partner programs.
+
+When you compare costs, add Dub's payout fee to the plan price. Dub's [pricing page](https://dub.co/pricing) lists a 5% fee on partner payouts on Business and Advanced, and 3% on Enterprise. The other tools charge by affiliate revenue, by quote or with fees of their own, so check each pricing page before you decide.
+
 ## How to choose
 
 - **"I need a custom domain and want to pay nothing."** Short.io's free plan, or Dub's free plan if 25 new links a month is enough.
 - **"I want links, QR codes and analytics for under $10 a month."** iShortn Pro at $8 with 3 domains, or Short.io Hobby at $5 if you only need links.
 - **"I need QR codes I can edit after printing."** Check each free plan's QR rules closely. iShortn Free includes 5 dynamic codes that don't expire, and Bitly Free can't change QR destinations. We explain the difference between static and dynamic codes in our [QR code generator guide](/blog/free-qr-code-generator-guide).
-- **"I need conversion tracking or an affiliate program."** Stay with Dub, or self-host it.
+- **"I need conversion tracking or an affiliate program."** Stay with Dub, or look at an affiliate tool such as FirstPromoter, Rewardful or Tolt.
+- **"I want open-source code I can run myself."** Self-host Dub, YOURLS, Kutt, Shlink or iShortn.
 - **"I'm a developer and want Dub as-is."** Self-host Dub.
 
 ## How to move your links off Dub
@@ -127,6 +147,28 @@ Links on a domain Dub owns can't be moved, because only Dub controls where they 
 To be fair to Dub: if you run a partner or affiliate program, need conversion and revenue attribution per link, or need up to 100 custom domains and three years of analytics retention, Dub's Business plan is built for that and the alternatives above (including iShortn) don't fully replace it. $90 a month can be cheap if links drive your revenue.
 
 If your use is simpler (branded links, QR codes, honest click stats), you don't need to pay for a platform built for affiliate programs.
+
+## FAQ
+
+### Is Dub.co free?
+
+Yes. Dub's free plan gives one user 25 new links and 1,000 tracked events a month, 3 custom domains and 30 days of analytics history. Paid Links plans start with Pro at $30 a month, or $27 a month billed yearly.
+
+### What's the best free alternative to Dub.co?
+
+It depends on which limit you hit. Short.io Free gives you 1,000 links in total and 5 custom domains. iShortn Free gives you 30 new links a month, 1,000 tracked clicks and 5 dynamic QR codes, but no custom domain. Custom domains on iShortn start on Pro at $8 a month.
+
+### Is there an open-source alternative to Dub?
+
+Yes. YOURLS, Kutt and Shlink are MIT-licensed shorteners you run on your own server, and iShortn's code is MIT-licensed too. Dub's own code is open source under AGPLv3, with some enterprise features under a commercial license.
+
+### What can replace Dub for affiliate programs?
+
+Affiliate software such as FirstPromoter, Rewardful, Tolt or PartnerStack. A link shortener, iShortn included, won't pay partners or track their commissions.
+
+### Can I move my Dub links to another shortener?
+
+Links on your own custom domain can move. Export them from Dub, import them into the new service with the same short paths, then point your domain's DNS there. Links on a domain Dub owns stay with Dub.
 
 ## Try iShortn
 
