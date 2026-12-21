@@ -180,9 +180,9 @@ export const user = mysqlTable(
     heldEventCount: int("heldEventCount").notNull().default(0),
     eventTrackingPausedAt: timestamp("eventTrackingPausedAt"),
     lastViewedChangelogSlug: varchar("lastViewedChangelogSlug", { length: 100 }),
-    // Milestone, usage-alert, domain-reminder, broken-destination, first-link nudge, upgrade nudge,
-    // checkout reminder, domain setup and weekly summary emails. Account, billing and team emails
-    // ignore it.
+    // Milestone, usage-alert, domain-reminder, broken-destination, first-link nudge, first-click,
+    // upgrade nudge, checkout reminder, domain setup and weekly summary emails. Account, billing and
+    // team emails ignore it.
     productEmailsEnabled: boolean("productEmailsEnabled").notNull().default(true),
     // Weekly click summary (see src/server/lib/weekly-summary.ts); sent only while
     // productEmailsEnabled is also on.
@@ -215,6 +215,9 @@ export const user = mysqlTable(
     // First-link nudge (see src/server/lib/first-link-nudge.ts): set when the one reminder to
     // create a first link was sent, so an account never gets a second.
     firstLinkNudgeSentAt: timestamp("firstLinkNudgeSentAt"),
+    // First-click email (see src/server/lib/first-click-email.ts): set when the one email about a
+    // new Free account's first human click was sent, so an account never gets a second.
+    firstClickEmailSentAt: timestamp("firstClickEmailSentAt"),
     // Paused-tracking promo notice (see src/server/lib/promo-paused-notice.ts): the promo code
     // whose one notice this account was sent, so it gets at most one per promo.
     promoNoticeSentFor: varchar("promoNoticeSentFor", { length: 32 }),
