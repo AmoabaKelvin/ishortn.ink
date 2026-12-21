@@ -3,7 +3,7 @@ title: "Bitly Alternatives in 2026: 6 Free and Cheaper Options"
 seoTitle: "Bitly Alternatives 2026: Free, No Ads, Enterprise"
 description: "Bitly Free allows 5 links a month, with no click stats and an ad page. Compare free, ad-free, cheaper and enterprise alternatives. Prices checked November 2026."
 date: "2026-03-01"
-updated: "2026-12-09"
+updated: "2026-12-21"
 author: "Kelvin Amoaba"
 tags: ["bitly alternative", "url shortener", "comparison", "link management"]
 published: true
@@ -29,7 +29,7 @@ We make iShortn, so treat our pick with that in mind. Every competitor price and
 
 These are the limits that come up most, all from [Bitly's pricing page](https://bitly.com/pages/pricing) and help center:
 
-- **5 links a month on Free.** QR codes count toward the 5, and you can make 2 of them. Bitly's pricing page shows 50 a month to visitors from India, Indonesia and Bangladesh.
+- **5 links a month on Free.** QR codes count toward the 5, and you can make 2 of them. Bitly shows different prices and limits in some countries, so check its pricing page from where you are.
 - **No click data on Free.** Click and scan history starts on Core, with 30 days.
 - **An ad page.** People who open a free Bitly link see a preview page with an ad before they reach your page.
 - **No destination changes on Free.** You can't change where a link or QR code points. Core allows 5 a month, and Bitly counts each redirected link as a new link.
@@ -81,7 +81,7 @@ It suits marketing teams that care most about branded domains. See [iShortn vs R
 
 ### 5. Dub
 
-Dub's code is public on GitHub, and it's popular with developers. Its [pricing page](https://dub.co/pricing) is now built around affiliate and partner programs. It lists Business at $90 a month (10,000 new links and 250,000 events a month, 100 custom domains, 10 users), Advanced at $300 a month, and Enterprise with SAML SSO and audit logs. Paid plans have a 14-day trial. Dub also lists plans for short links only on a separate [links pricing page](https://dub.co/pricing/links). Free allows 25 new links and 1,000 events a month, 3 custom domains, 30 days of analytics, 1 user and API access. Pro is $30 a month, or $27 a month billed yearly, for 1,000 new links and 50,000 events a month, 10 custom domains, a year of analytics and 3 users. The Pro box on that page opens on the 5,000-link tier, which is $60 a month, so look for the 1,000-link option. Business is $90 a month, or $81 billed yearly.
+Dub's code is public on GitHub, and it's popular with developers. Its [pricing page](https://dub.co/pricing) is now built around affiliate and partner programs. It lists Business at $90 a month (up to $2,500 in partner payouts a month), Advanced at $300 a month, and Enterprise with SAML SSO and audit logs. Paid plans have a 14-day trial. Dub also lists plans for short links only on a separate [links pricing page](https://dub.co/pricing/links). Free allows 25 new links and 1,000 events a month, 3 custom domains, 30 days of analytics, 1 user and API access. Pro is $30 a month, or $27 a month billed yearly, for 1,000 new links and 50,000 events a month, 10 custom domains, a year of analytics and 3 users. Business is $90 a month, or $81 billed yearly, for 10,000 new links and 250,000 events a month, 100 custom domains and 10 users.
 
 It makes sense for software companies that want link tracking tied to referral or affiliate programs. If you only need short links, compare its links plans with the others here before you commit. See [iShortn vs Dub](/compare/dub) and [Dub alternatives](/blog/dub-alternatives).
 
