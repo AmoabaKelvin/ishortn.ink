@@ -33,7 +33,7 @@ Fewer people used Dub's newer features: conversion and revenue attribution, and 
 |---|---|---|---|
 | **iShortn** | 30 links/mo, 1,000 tracked clicks/mo, 5 dynamic QR codes, 1 bio page | Pro, $8/mo (3 domains) | Small businesses and creators who want links, QR codes and analytics cheaply |
 | **Short.io** | 1,000 links total, 50,000 tracked clicks/mo, 5 custom domains | Free | People who need a custom domain at no cost |
-| **Rebrandly** | 10 links/mo, 100 tracked clicks/mo, watermarked QR codes, 1 custom domain | Free (1 domain); Essentials, $11/mo billed yearly, has 2 | Brands that need compliance features at higher tiers |
+| **Rebrandly** | 10 links/mo, detailed stats on 100 clicks/mo, watermarked QR codes, 1 custom domain | Free (1 domain); Essentials, $11/mo billed yearly, has 2 | Brands that need compliance features at higher tiers |
 | **Bitly** | 5 links and 2 QR codes/mo, no analytics history | Growth for branded links, $29/mo | Teams that want the best-known name |
 | **Self-hosted Dub** | Free software, you pay for hosting | Yours | Developers who want Dub itself and can run it |
 | **YOURLS, Kutt, Shlink** | Free, MIT-licensed software you host yourself | Yours | Developers who want a simple shortener they fully control |
@@ -73,9 +73,9 @@ Sources: [Short.io pricing](https://short.io/pricing), [Rebrandly pricing](https
 
 ## 3. Rebrandly: branded links with an enterprise path
 
-[Rebrandly](https://www.rebrandly.com/pricing) has been doing branded links for a long time. Its free plan is now small: 10 links a month and 100 tracked clicks a month, with watermarked QR codes and 1 custom domain, which can be a domain you already own or a free `.bio` domain from Rebrandly. Clicks above the tracking limit still redirect, but you won't see them in your stats. Paid plans start with Essentials at $11 a month billed yearly, which includes 2 custom domains; monthly billing costs more, so check the pricing page before you decide. In December 2026 the pricing page also showed a reduced Essentials price of $8 a month billed yearly.
+[Rebrandly](https://www.rebrandly.com/pricing) has been doing branded links for a long time. Its free plan is now small: 10 links a month and detailed stats on 100 clicks a month, with watermarked QR codes and 1 custom domain, which can be a domain you already own or a free `.bio` domain from Rebrandly. Clicks above that still redirect and count toward your total clicks, but they get no detailed stats. Paid plans start with Essentials at $11 a month billed yearly, which includes 2 custom domains; monthly billing costs more, so check the pricing page before you decide. In December 2026 the pricing page also showed a reduced Essentials price of $8 a month billed yearly.
 
-**Watch for:** the 100 tracked clicks on Free means you'll stop seeing data almost immediately on any real campaign.
+**Watch for:** detailed stats stop after 100 clicks a month on Free, so on any real campaign you'll soon see little more than a click total.
 
 **Best for:** larger brands that may eventually need its compliance and enterprise features. See [Rebrandly vs iShortn](/compare/rebrandly), or our guide to [Rebrandly alternatives](/blog/rebrandly-alternatives).
 
