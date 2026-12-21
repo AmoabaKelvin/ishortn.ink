@@ -1,6 +1,10 @@
 import { z } from "zod";
 
 import { ATTRIBUTION_VALUE_MAX_LENGTH } from "@/lib/billing/attribution";
+import {
+  isCancelFeedbackValid,
+  OTHER_REASON_FEEDBACK_MESSAGE,
+} from "@/lib/billing/cancel-feedback";
 import { PAUSE_MONTH_OPTIONS } from "@/lib/billing/plans";
 
 const attributionValue = z.string().max(ATTRIBUTION_VALUE_MAX_LENGTH).optional();
@@ -58,24 +62,34 @@ export const downgradeReasonLabels = {
   other: "Other reason",
 } satisfies Record<(typeof DOWNGRADE_REASONS)[number], string>;
 
-export const downgradeWithFeedbackInput = z.object({
-  targetPlan: z.enum(["pro", "free"]),
-  reason: z.enum(DOWNGRADE_REASONS),
-  additionalFeedback: z.string().max(1000).optional(),
-});
+export const downgradeWithFeedbackInput = z
+  .object({
+    targetPlan: z.enum(["pro", "free"]),
+    reason: z.enum(DOWNGRADE_REASONS),
+    additionalFeedback: z.string().max(1000).optional(),
+  })
+  .refine((input) => isCancelFeedbackValid(input.reason, input.additionalFeedback), {
+    message: OTHER_REASON_FEEDBACK_MESSAGE,
+    path: ["additionalFeedback"],
+  });
 
 export type DowngradeWithFeedbackInput = z.infer<typeof downgradeWithFeedbackInput>;
 
-export const pauseSubscriptionInput = z.object({
-  months: z
-    .number()
-    .int()
-    .refine((months) => PAUSE_MONTH_OPTIONS.some((option) => option === months), {
-      message: "Choose a pause of 1 to 3 months",
-    }),
-  reason: z.enum(DOWNGRADE_REASONS),
-  feedback: z.string().max(1000).optional(),
-});
+export const pauseSubscriptionInput = z
+  .object({
+    months: z
+      .number()
+      .int()
+      .refine((months) => PAUSE_MONTH_OPTIONS.some((option) => option === months), {
+        message: "Choose a pause of 1 to 3 months",
+      }),
+    reason: z.enum(DOWNGRADE_REASONS),
+    feedback: z.string().max(1000).optional(),
+  })
+  .refine((input) => isCancelFeedbackValid(input.reason, input.feedback), {
+    message: OTHER_REASON_FEEDBACK_MESSAGE,
+    path: ["feedback"],
+  });
 
 export type PauseSubscriptionInput = z.infer<typeof pauseSubscriptionInput>;
 
