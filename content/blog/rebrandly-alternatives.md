@@ -97,7 +97,7 @@ Sources: [Short.io pricing](https://short.io/pricing), [Bitly pricing](https://b
 
 [TinyURL](https://tinyurl.com/app/pricing) is the oldest name here. Free gives you 30 links a month on `tinyurl.com` that never expire, with custom aliases. It has no click tracking, and you can't edit or delete links on Free. Pro is $9 a month billed annually ($11 monthly) for 125 links a month, click tracking and 3 branded domains.
 
-**Watch for:** if you left Rebrandly because 100 tracked clicks wasn't enough, TinyURL Free tracks none. Our [TinyURL alternatives](/blog/tinyurl-alternatives) guide covers it in more detail.
+**Watch for:** if you left Rebrandly because detailed stats on 100 clicks a month weren't enough, TinyURL Free tracks none. Our [TinyURL alternatives](/blog/tinyurl-alternatives) guide covers it in more detail.
 
 **Best for:** quick, permanent links where you don't need stats. See [TinyURL vs iShortn](/compare/tinyurl).
 
