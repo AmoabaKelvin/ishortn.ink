@@ -15,7 +15,7 @@ export const competitors = {
     slug: "bitly",
     category: "URL shortener",
     seoTitle: "Bitly vs iShortn: Free Plan, Pricing and Migration (2026)",
-    pricesCheckedOn: "2026-11-24",
+    pricesCheckedOn: "2026-12-21",
     tagline: "The most popular URL shortener",
     description:
       "Bitly Free allows 5 links and 2 QR codes a month, with no click data and an ad page before each link opens. Here's how iShortn compares, and how to move your Bitly links.",
@@ -128,24 +128,24 @@ export const competitors = {
     slug: "tinyurl",
     category: "URL shortener",
     seoTitle: "TinyURL vs iShortn: Free Click Tracking and Pricing (2026)",
-    pricesCheckedOn: "2026-11-23",
+    pricesCheckedOn: "2026-12-21",
     tagline: "The original URL shortener",
     description:
       "TinyURL Free gives you 30 links a month but no click data. iShortn Free also gives you 30, and shows where every click came from. Here's how the two compare, and how to move your links.",
     metaDescription:
       "TinyURL Free gives 30 links a month with no click stats. iShortn Free gives 30 with country, device and referrer data. Prices checked November 2026.",
-    freeLinks: "30/month (no cap without an account)",
+    freeLinks: "30/month with a free account",
     freeAnalytics: "None",
     customDomains: "Paid only",
     qrCodes: "Yes (static)",
     apiAccess: "Yes (free account)",
-    teamFeatures: "None",
-    passwordProtection: "None",
+    teamFeatures: "Not listed on TinyURL's pricing page",
+    passwordProtection: "Not listed on TinyURL's pricing page",
     pricing:
       "Free, Pro $9/mo billed annually ($11 monthly) for 125 links a month, Bulk 50K $69/mo billed annually ($83 monthly)",
     whySwitch: [
       "TinyURL Free has no click stats. iShortn Free records the country, city, device, browser and referrer of up to 1,000 clicks and scans a month",
-      "No custom domains or password protection on TinyURL free",
+      "TinyURL Free can't connect a domain you own; its pricing table lists bringing your own domain from Pro",
       "TinyURL Pro starts at $9/month (billed annually) for 125 links a month — iShortn Pro is $8/month for 1,000 links",
       "iShortn includes AI-powered link safety scanning on all plans",
       "TinyURL is the better fit if you only need a quick link without an account. iShortn needs a free account to create links",
@@ -168,7 +168,7 @@ export const competitors = {
       {
         question: "How much does TinyURL cost?",
         answer:
-          "TinyURL Pro lists at $9 a month billed annually ($108 a year) or $11 billed monthly, for 125 links a month. Bulk 50K lists at $69 a month billed annually or $83 monthly. iShortn Pro is $8 a month, or $80 a year, for 1,000 links a month. TinyURL prices from tinyurl.com/app/pricing, checked 23 November 2026.",
+          "TinyURL Pro lists at $9 a month billed annually ($108 a year) or $11 billed monthly, for 125 links a month. Bulk 50K lists at $69 a month billed annually or $83 monthly. iShortn Pro is $8 a month, or $80 a year, for 1,000 links a month. TinyURL prices from tinyurl.com/app/pricing, checked 21 December 2026.",
       },
       {
         question: "Is iShortn a good alternative to TinyURL?",
@@ -199,20 +199,21 @@ export const competitors = {
     slug: "rebrandly",
     category: "URL shortener",
     seoTitle: "Rebrandly vs iShortn: Free Plan and Custom Domains (2026)",
-    pricesCheckedOn: "2026-11-23",
+    pricesCheckedOn: "2026-12-21",
     tagline: "Branded link management platform",
     description:
       "Rebrandly focuses on branded links, with a free tier that includes one custom domain, but iShortn delivers more links and analytics at a lower price.",
     metaDescription:
       "Rebrandly Free gives 10 links a month and detailed stats on 100 clicks. iShortn Free gives 30 links and stats on 1,000; Pro adds 3 custom domains for $8/mo.",
     freeLinks: "10/month",
-    freeAnalytics: "Detailed stats on 100 clicks/month (clicks themselves unlimited)",
+    freeAnalytics: "Total click counts; detailed stats on 100 clicks/month, 30 days of history",
     customDomains: "1 on Free (your own or a free .bio domain); 2 on Essentials",
     qrCodes: "10/month on Free, with a watermark",
     apiAccess: "Yes (100 calls/min on free)",
-    teamFeatures: "Paid only",
-    passwordProtection: "Paid only",
-    pricing: "Free, paid plans from Essentials",
+    teamFeatures: "From Professional ($32/mo billed annually): 2 workspaces and teammates",
+    passwordProtection: "From Professional: 50 password-protected links a month",
+    pricing:
+      "Free, Essentials $11/mo billed annually ($16 monthly), Professional $32/mo ($39 monthly), Growth $149/mo ($179 monthly)",
     whySwitch: [
       "Rebrandly Free gives 10 links a month and detailed stats on 100 clicks. iShortn Free gives 30 links a month and stats on up to 1,000 clicks and scans",
       "Rebrandly Free includes 1 custom domain and 10 links a month. iShortn Pro includes 3 custom domains, 1,000 links a month and 10,000 tracked clicks for $8/month",
@@ -238,7 +239,7 @@ export const competitors = {
       {
         question: "What does Rebrandly's free plan include?",
         answer:
-          "Rebrandly Free includes 10 links and 10 QR codes a month, one custom domain (your own or a .bio domain) plus the rebrand.ly domain, and unlimited clicks with detailed stats on 100 of them a month. Free QR codes carry a Rebrandly watermark. From rebrandly.com/pricing, checked 23 November 2026.",
+          "Rebrandly Free includes 10 links and 10 QR codes a month, one custom domain (your own or a .bio domain) plus the rebrand.ly domain, and unlimited clicks with detailed stats on 100 of them a month. Free QR codes carry a Rebrandly watermark. From rebrandly.com/pricing, checked 21 December 2026.",
       },
       {
         question: "How does Rebrandly compare with Short.io?",
@@ -268,7 +269,7 @@ export const competitors = {
     slug: "short-io",
     category: "URL shortener",
     seoTitle: "Short.io vs iShortn: Pricing and Free Plan Compared (2026)",
-    pricesCheckedOn: "2026-11-23",
+    pricesCheckedOn: "2026-12-21",
     tagline: "White-label link shortener",
     description:
       "Short.io is a solid link shortener focused on custom domains, but iShortn offers a more complete feature set at a better price.",
@@ -279,8 +280,8 @@ export const competitors = {
     customDomains: "5 on free plan",
     qrCodes: "Yes",
     apiAccess: "Yes (1,000 API links)",
-    teamFeatures: "Paid only",
-    passwordProtection: "Paid only",
+    teamFeatures: "From Team ($48/mo); Free, Hobby and Pro have 1 user",
+    passwordProtection: "From Pro ($18/mo)",
     pricing:
       "Free, Hobby $5/mo, Pro $18/mo, Team $48/mo, Enterprise $148/mo (about 17% less billed annually)",
     whySwitch: [
@@ -307,7 +308,7 @@ export const competitors = {
       {
         question: "How much does Short.io cost?",
         answer:
-          "Short.io lists Free, Hobby at $5 a month, Pro at $18, Team at $48 and Enterprise at $148. Billed annually they cost $50, $180, $480 and $1,480 a year. Prices from short.io/pricing, checked 23 November 2026.",
+          "Short.io lists Free, Hobby at $5 a month, Pro at $18, Team at $48 and Enterprise at $148. Billed annually they cost $50, $180, $480 and $1,480 a year. Prices from short.io/pricing, checked 21 December 2026.",
       },
       {
         question: "Is the Short.io free plan 1,000 links a month?",
@@ -413,7 +414,7 @@ export const competitors = {
     slug: "dub",
     category: "URL shortener",
     seoTitle: "Dub.co vs iShortn: Pricing and Free Plan Compared (2026)",
-    pricesCheckedOn: "2026-11-23",
+    pricesCheckedOn: "2026-12-21",
     tagline: "Open-source link management",
     description:
       "Dub.co is an open-source link management platform popular with developers. See how iShortn compares on features and pricing.",
@@ -424,8 +425,8 @@ export const competitors = {
     customDomains: "3 on Free, more on paid plans",
     qrCodes: "Yes",
     apiAccess: "Yes",
-    teamFeatures: "Paid only",
-    passwordProtection: "Paid only",
+    teamFeatures: "From Pro ($30/mo): 3 users; 10 on Business",
+    passwordProtection: "From Pro ($30/mo)",
     pricing:
       "Free; Pro $30/mo ($27/mo billed yearly) for 1,000 new links a month; Business $90/mo ($81/mo billed yearly)",
     whySwitch: [
@@ -453,7 +454,7 @@ export const competitors = {
       {
         question: "What does Dub's free plan include?",
         answer:
-          "Dub Free includes 25 new links a month, 1,000 events, 30 days of analytics and 3 custom domains for 1 user. iShortn Free includes 30 links a month, 1,000 tracked clicks and scans, 7 days of analytics and 5 dynamic QR codes; custom domains start on Pro. Dub figures from dub.co/pricing/links, checked 23 November 2026.",
+          "Dub Free includes 25 new links a month, 1,000 events, 30 days of analytics and 3 custom domains for 1 user. iShortn Free includes 30 links a month, 1,000 tracked clicks and scans, 7 days of analytics and 5 dynamic QR codes; custom domains start on Pro. Dub figures from dub.co/pricing/links, checked 21 December 2026.",
       },
       {
         question: "What are the best Dub.co alternatives?",
@@ -482,7 +483,7 @@ export const competitors = {
     slug: "cuttly",
     category: "URL shortener",
     seoTitle: "Cuttly vs iShortn: Free Plan, Pricing and Analytics (2026)",
-    pricesCheckedOn: "2026-11-26",
+    pricesCheckedOn: "2026-12-21",
     tagline: "Link shortener with a branded domain on the free plan",
     description:
       "Cuttly gives free users 30 links a month, 30 days of click history and one branded domain, but free links can't be edited. See how iShortn compares on price, editing, QR codes and teams.",
@@ -522,7 +523,7 @@ export const competitors = {
       {
         question: "How much does Cuttly cost?",
         answer:
-          "Cuttly lists Free, Starter at $12 a month, Single at $25, Team at $99 and Team Enterprise at $149. Billed yearly they cost $132, $275, $1,089 and $1,639, which works out to one month free. Prices from cutt.ly/pricing, checked 26 November 2026.",
+          "Cuttly lists Free, Starter at $12 a month, Single at $25, Team at $99 and Team Enterprise at $149. Billed yearly they cost $132, $275, $1,089 and $1,639, which works out to one month free. Prices from cutt.ly/pricing, checked 21 December 2026.",
       },
       {
         question: "Can you edit a Cuttly link on the free plan?",
@@ -616,7 +617,7 @@ export const competitors = {
     slug: "linktree",
     category: "link in bio",
     seoTitle: "Linktree vs iShortn: Custom Domain, Analytics and Price",
-    pricesCheckedOn: "2026-11-26",
+    pricesCheckedOn: "2026-12-21",
     tagline: "The default link-in-bio — but you pay to see what's working",
     description:
       "Linktree is the most recognized link-in-bio tool, with a generous free page and a huge template library. The catch: the analytics that show which links convert sit behind paid plans. See how iShortn compares.",
@@ -624,7 +625,7 @@ export const competitors = {
       "Linktree has no custom domains on any plan, and per-link stats start on Starter. iShortn bio pages track every link on Free, and Pro adds your own domain.",
     freeLinks: "Unlimited links on the bio page",
     freeAnalytics:
-      "Last 28 days; per-link insights from Starter, location, device and referrer from Pro",
+      "Last 28 days; per-link insights, with each link's locations, devices and traffic sources, from Starter",
     customDomains: "Not available on any plan",
     qrCodes: "Yes, all plans",
     apiAccess: "No self-serve public API (developer access by application)",
@@ -640,7 +641,7 @@ export const competitors = {
       "iShortn is link-in-bio plus a full URL shortener, QR codes, and analytics in one tool — not a bio page with analytics sold separately",
       "Linktree doesn't support custom domains on any plan — iShortn Pro ($8/mo) serves your bio page and short links on your own domain",
       "iShortn Pro ($8/mo) includes password-protected links; Linktree's password and code lock needs its Pro plan ($17/mo, or $14/mo billed annually)",
-      "iShortn Pro includes a REST API for links and analytics; Linktree has no public REST API",
+      "iShortn Pro includes a REST API for links and analytics; Linktree's API is open only through a developer program you register for",
     ],
     migrationSteps: [
       "Create a free iShortn account, open Bio Pages and click New page.",
@@ -663,7 +664,7 @@ export const competitors = {
       {
         question: "Does Linktree's free plan show clicks on each link?",
         answer:
-          "Linktree Free shows 28 days of page analytics, but individual link insights start on Starter, and location, device and referrer data start on Pro. On iShortn every bio link is a tracked short link, so the free plan shows clicks per link with country, device and referrer, for the last 7 days.",
+          "Linktree Free shows 28 days of page analytics. Individual link insights, with each link's locations, devices and traffic sources, start on Starter. On iShortn every bio link is a tracked short link, so the free plan shows clicks per link with country, device and referrer, for the last 7 days.",
       },
       {
         question: "What does iShortn's free bio page include?",
@@ -692,32 +693,32 @@ export const competitors = {
     name: "Beacons",
     slug: "beacons",
     category: "link in bio",
-    pricesCheckedOn: "2026-11-21",
+    pricesCheckedOn: "2026-12-21",
     tagline: "A creator-commerce platform first, a link-in-bio second",
     description:
       "Beacons bundles a link-in-bio with stores, email, and AI tools for creators who sell. That breadth is powerful, but it comes with transaction fees and a busier product if you just want a fast, tracked bio page. See how iShortn compares.",
     freeLinks: "Unlimited links on the bio page",
     freeAnalytics: "Real-time, but built around the storefront",
-    customDomains: "Paid only (free first year)",
+    customDomains: "From Creator ($10/mo), which lists a free custom domain",
     qrCodes: "Yes",
-    apiAccess: "No public API",
-    teamFeatures: "Higher paid tiers only",
-    passwordProtection: "Per-link password or age check (added October 2026)",
+    apiAccess: "Not listed on Beacons' pricing page",
+    teamFeatures: "Separate pricing for managers",
+    passwordProtection: "Not listed on Beacons' pricing page",
     pricing:
       "Free (9% seller fee), Creator $10/mo ($8.33/mo billed annually, 9% seller fee), Creator Plus $30/mo, Creator Max $100/mo",
     whySwitch: [
       "Beacons charges up to a 9% transaction fee to monetize — iShortn is a flat subscription (Free $0, Pro $8/mo, Ultra $15/mo) with no per-sale cut",
       "Every iShortn bio link is a tracked short link with click, geo, device, and referrer data on all plans — see where your audience comes from, not just store conversions",
       "If you just want a fast, tracked bio page plus short links and QR codes, iShortn does it in one focused tool instead of a sprawling commerce suite",
-      "iShortn Pro ($8/mo) includes 3 custom domains outright, while Beacons gates domains to paid plans (free only for year one)",
-      "iShortn Pro includes a REST API for links and analytics — Beacons offers no equivalent public API",
+      "iShortn Pro ($8/mo) includes 3 custom domains; Beacons' custom domain starts on its Creator plan ($10/mo)",
+      "iShortn Pro includes a REST API for links and analytics; Beacons' pricing page lists no public API",
     ],
   },
   carrd: {
     name: "Carrd",
     slug: "carrd",
     category: "link in bio",
-    pricesCheckedOn: "2026-11-21",
+    pricesCheckedOn: "2026-12-21",
     tagline: "A great one-page site builder — not a link-in-bio analytics tool",
     description:
       "Carrd is a beloved, low-cost way to build simple one-page sites, and at $9 to $49/year it's hard to beat on price. But it's a site builder, not a link tool: there are no short links, and analytics and QR codes need a paid plan. See how iShortn compares.",
@@ -726,8 +727,8 @@ export const competitors = {
       "None on Free; Google Analytics or Carrd's own analytics from Pro Standard ($19/yr)",
     customDomains: "From $19/yr (Pro Standard)",
     qrCodes: "From Pro Lite ($9/yr)",
-    apiAccess: "No public API",
-    teamFeatures: "Site sharing with Editor access on paid plans",
+    apiAccess: "Not listed on Carrd's plans",
+    teamFeatures: "Site sharing on Pro plans",
     passwordProtection: "Pro Plus ($49/yr) only",
     pricing: "Free, Pro Lite $9/yr, Pro Standard $19/yr, Pro Plus $49/yr",
     whySwitch: [
@@ -735,7 +736,7 @@ export const competitors = {
       "iShortn is a bio page plus a real URL shortener and QR codes in one tool; Carrd is a site builder with no short links or per-link tracking, and QR codes start on a paid plan",
       "iShortn's free plan includes a bio page, 30 tracked short links/month, and 5 dynamic QR codes",
       "iShortn Pro ($8/mo) adds password-protected links and removes branding; Carrd only unlocks password protection on its $49/yr Pro Plus plan",
-      "iShortn Pro includes a REST API for links and analytics, which Carrd doesn't offer",
+      "iShortn Pro includes a REST API for links and analytics; Carrd's plans list no API",
     ],
   },
   hovercode: {
@@ -743,7 +744,7 @@ export const competitors = {
     slug: "hovercode",
     category: "QR code generator",
     seoTitle: "Hovercode Pricing 2026: Free vs Pro, Compared to iShortn",
-    pricesCheckedOn: "2026-12-10",
+    pricesCheckedOn: "2026-12-21",
     tagline: "QR code generator with dynamic codes on the free plan",
     description:
       "Hovercode Free gives you 3 dynamic QR codes with total and unique scan counts. iShortn Free gives you 5, with the country, city, device and referrer behind each scan. Here's how the two compare on price, analytics, custom domains and what happens to printed codes if you stop paying.",
@@ -819,7 +820,7 @@ export const competitors = {
       {
         question: "How much does Hovercode cost?",
         answer:
-          "Hovercode has a free plan, then Pro at $12 a month, Business at $39, Business Plus at $99 and Scale at $249. Billed yearly they cost $120, $390, $990 and $2,490, which is 12 months for the price of 10. Prices from hovercode.com/pricing in US dollars, checked 10 December 2026.",
+          "Hovercode has a free plan, then Pro at $12 a month, Business at $39, Business Plus at $99 and Scale at $249. Billed yearly they cost $120, $390, $990 and $2,490, which is 12 months for the price of 10. Prices from hovercode.com/pricing in US dollars, checked 21 December 2026.",
       },
       {
         question: "What do you get with Hovercode Pro?",
