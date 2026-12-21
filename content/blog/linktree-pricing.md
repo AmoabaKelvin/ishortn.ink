@@ -3,6 +3,7 @@ title: "Linktree Pricing 2026: Is Linktree Free, and What Does Each Plan Cost?"
 seoTitle: "Linktree Pricing 2026: Is Linktree Free?"
 description: "Yes, Linktree is free, with unlimited links. Starter is $9 a month, Pro $17 and Premium $35 (less if billed yearly). What each plan adds, the fees, and what no plan includes."
 date: "2026-12-18"
+updated: "2026-12-21"
 author: "Kelvin Amoaba"
 tags: ["linktree", "linktree pricing", "link in bio", "creators", "pricing"]
 published: true
@@ -23,7 +24,8 @@ This guide lists what each plan includes, the fees that still apply, prices outs
 | Featured links | 1 | Unlimited | Unlimited | Unlimited |
 | Analytics history | Last 28 days | Last 90 days | Last 365 days | All time |
 | Clicks on each link | No | Yes | Yes | Yes |
-| Referrer, location and device data | No | No | Yes | Yes |
+| Locations, devices and traffic sources for each link | No | Yes | Yes | Yes |
+| Page-wide visitor report (locations, sources, interests) | No | No | Yes | Yes |
 | Export analytics as CSV | No | No | No | Yes |
 | Hide the Linktree logo | No | No | Yes | Yes |
 | Schedule links, Redirect | No | Yes | Yes | Yes |
@@ -52,14 +54,14 @@ Two more limits on Free:
 
 Starter is the cheapest way to see which links people click. It adds individual link insights with 90 days of history, unlimited featured links, scheduled links, Redirect (which sends visitors straight to one link instead of your page), custom back halves on `tr.ee` short links, a customised QR code and a verified badge. The 12% fee on tips and pay to unlock drops to 0%.
 
-Starter doesn't remove the Linktree logo, and it doesn't show where visitors come from. Referrer, location and device data start on Pro.
+Starter doesn't remove the Linktree logo. Its link insights do show each link's top traffic sources, locations and devices. The page-wide Visitors report, and filters by location or source, start on Pro.
 
 ## Linktree Pro: $17 a month
 
 Pro is where the bigger changes are:
 
 - The Linktree logo comes off your page and your QR code.
-- Analytics go back 365 days and show referrer, location and device.
+- Analytics go back 365 days, and the Visitors report shows where your whole audience comes from, with filters by location or source.
 - You can sell digital products, courses and bookings at any price with no Linktree fee.
 - Advanced themes, fonts, button styles and video backgrounds unlock.
 - Links can be locked with a password or code.
@@ -107,7 +109,7 @@ You can cancel from Plans in your Linktree settings. You keep paid features unti
 
 - **Stay on Free** if you mainly need one place for lots of links and don't need to know which ones get clicked.
 - **Starter ($9, or $7 yearly)** if you want clicks per link and scheduling, and the logo doesn't bother you.
-- **Pro ($17, or $14 yearly)** if you sell from your page, want the logo gone, or need to see where visitors come from.
+- **Pro ($17, or $14 yearly)** if you sell from your page, want the logo gone, or want the page-wide Visitors report.
 - **Premium ($35, or $30 yearly)** if your page brings in enough money that all-time data, CSV export and location rules are worth $420 a year at the monthly price.
 
 ## A cheaper option if you want clicks and your own domain
@@ -134,7 +136,7 @@ In the US, Starter is $9 a month, Pro $17 and Premium $35 when billed monthly. B
 
 ### What's the difference between Linktree Starter and Pro?
 
-Starter adds clicks on each link, 90 days of analytics and scheduled links. Pro adds removal of the Linktree logo, 365 days of analytics with referrer, location and device data, selling with no Linktree fee, advanced themes and integrations such as Google Analytics and Mailchimp.
+Starter adds clicks on each link, with each link's locations, devices and traffic sources, 90 days of analytics and scheduled links. Pro adds removal of the Linktree logo, 365 days of analytics, a page-wide Visitors report, selling with no Linktree fee, advanced themes and integrations such as Google Analytics and Mailchimp.
 
 ### Does Linktree take a cut of sales?
 
