@@ -12,3 +12,6 @@ export const automatedVisitSql = sql`(${linkVisit.automated} = 1 OR (${linkVisit
 /** Automated visits in a grouped select; mysql2 returns SUM as a string. */
 export const automatedVisitCount = () =>
   sql<number>`coalesce(sum(${automatedVisitSql}), 0)`.mapWith(Number);
+
+/** The visits human-click counts keep: every LinkVisit automatedVisitSql doesn't label automated. */
+export const humanVisitSql = sql`NOT COALESCE(${automatedVisitSql}, 0)`;

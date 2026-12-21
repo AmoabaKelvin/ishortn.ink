@@ -28,6 +28,7 @@ import CheckoutReminderEmail, {
 } from "./checkout-reminder";
 import EventUsageAlertEmail, { eventUsageSubject } from "./event-usage-alert";
 import EventsPausedReminderEmail, { eventsPausedReminderSubject } from "./events-paused-reminder";
+import FirstClickEmail, { firstClickDetails, firstClickSubject } from "./first-click";
 import FirstLinkNudgeEmail from "./first-link-nudge";
 import PlanGraceEmail, { type PlanGraceEmailProps } from "./plan-grace";
 import ProDomainSetupEmail, { customDomainAllowance } from "./pro-domain-setup";
@@ -65,7 +66,7 @@ const files = readdirSync(import.meta.dir).filter(
 
 describe("email templates", () => {
   test("every template is covered", () => {
-    expect(files.length).toBe(28);
+    expect(files.length).toBe(29);
   });
 
   for (const file of files) {
@@ -182,6 +183,45 @@ describe("first link nudge", () => {
 
     expect(html).toContain("Hi <!-- -->Ama<!-- -->,");
     expect(html).not.toContain("null");
+  });
+});
+
+describe("first click", () => {
+  test("names the short link in the subject", () => {
+    expect(firstClickSubject("ishortn.ink/launch")).toBe("ishortn.ink/launch got its first click");
+  });
+
+  test("names the link and the click, links to its analytics and mentions QR codes", async () => {
+    const { html, text } = await renderEmail(
+      createElement(FirstClickEmail, FirstClickEmail.PreviewProps),
+      "ama@example.com",
+    );
+
+    expect(html).toContain("ishortn.ink/launch");
+    expect(text.replace(/\s+/g, " ")).toContain(
+      "just got its first click from Accra, Ghana on a phone.",
+    );
+    expect(html).toContain("See who&#x27;s clicking");
+    expect(html).toContain('href="https://ishortn.ink/e-first-click#analytics=1042"');
+    expect(html).toContain('href="https://ishortn.ink/e-first-click-qr"');
+    expect(html).toContain("Email settings");
+    expect(html).not.toMatch(/upgrade|pricing|\bPro\b/i);
+  });
+
+  test("describes only the parts of the click that are known", () => {
+    expect(firstClickDetails({ city: "Accra", country: "Ghana", device: "Mobile" })).toBe(
+      " from Accra, Ghana on a phone",
+    );
+    expect(firstClickDetails({ city: "Unknown", country: "Ghana", device: "desktop" })).toBe(
+      " from Ghana on a computer",
+    );
+    expect(firstClickDetails({ city: null, country: "Unknown", device: "tablet" })).toBe(
+      " on a tablet",
+    );
+    expect(firstClickDetails({ city: "Accra", country: "Ghana", device: "smarttv" })).toBe(
+      " from Accra, Ghana",
+    );
+    expect(firstClickDetails({ city: null, country: null, device: "Unknown" })).toBe("");
   });
 });
 

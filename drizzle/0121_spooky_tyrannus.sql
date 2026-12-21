@@ -1,0 +1,1 @@
+ALTER TABLE `User` ADD `firstClickEmailSentAt` timestamp;

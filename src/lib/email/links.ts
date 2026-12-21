@@ -41,6 +41,7 @@ function emailLink(
 
 const welcome = lifecycle("welcome");
 const firstLinkNudge = lifecycle("first_link_nudge");
+const firstClick = lifecycle("first_click");
 const weeklySummary = lifecycle("weekly_summary");
 const upgradeNudge = lifecycle("upgrade_nudge");
 const proDomainSetup = lifecycle("pro_domain_setup");
@@ -71,6 +72,11 @@ export const EMAIL_LINKS = {
   firstLinkNudge: {
     createLink: firstLinkNudge("create_link", "e-nudge-link", "/dashboard/link/new"),
     createQrCode: firstLinkNudge("create_qr_code", "e-nudge-qr", "/dashboard/qrcodes/create"),
+  },
+  firstClick: {
+    // "See who's clicking" adds an analyticsHash fragment; /dashboard hands off to the link's page.
+    analytics: firstClick("analytics", "e-first-click", "/dashboard"),
+    createQrCode: firstClick("create_qr_code", "e-first-click-qr", "/dashboard/qrcodes/create"),
   },
   weeklySummary: {
     analytics: weeklySummary("analytics", "e-weekly-analytics", "/dashboard/analytics/overview"),
@@ -167,6 +173,7 @@ export function emailLinkUrl(link: EmailLink): string {
 export const ALL_EMAIL_LINKS: readonly EmailLink[] = [
   ...Object.values(EMAIL_LINKS.welcome),
   ...Object.values(EMAIL_LINKS.firstLinkNudge),
+  ...Object.values(EMAIL_LINKS.firstClick),
   EMAIL_LINKS.weeklySummary.analytics,
   EMAIL_LINKS.weeklySummary.fixLink,
   EMAIL_LINKS.weeklySummary.fixQrCode,

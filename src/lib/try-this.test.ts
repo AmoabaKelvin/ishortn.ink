@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  analyticsHash,
   createBioPageHash,
+  parseAnalyticsHash,
   parseCreateBioPageHash,
   parseQrPdfHash,
   parseReportHash,
@@ -34,6 +36,17 @@ describe("reportHash", () => {
     ]) {
       expect(parseReportHash(hash)).toBeNull();
     }
+  });
+});
+
+describe("analyticsHash", () => {
+  test("round-trips the link id and ignores other fragments", () => {
+    expect(analyticsHash(42)).toBe("#analytics=42");
+    expect(parseAnalyticsHash(analyticsHash(42))).toBe(42);
+    for (const hash of ["", "#analytics", "#analytics=0", "#analytics=4.5", "#report=42"]) {
+      expect(parseAnalyticsHash(hash)).toBeNull();
+    }
+    expect(parseReportHash(analyticsHash(42))).toBeNull();
   });
 });
 

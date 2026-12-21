@@ -26,6 +26,10 @@ function parseId(hash: string, key: string): number | null {
 export const reportHash = (linkId: number) => `#report=${linkId}`;
 export const parseReportHash = (hash: string) => parseId(hash, "report");
 
+/** On /dashboard: go to this link's analytics page (the first-click email's button). */
+export const analyticsHash = (linkId: number) => `#analytics=${linkId}`;
+export const parseAnalyticsHash = (hash: string) => parseId(hash, "analytics");
+
 /** On a link's analytics page: open the "Email report" dialog. */
 export const EMAIL_REPORT_HASH = "#email-report";
 
