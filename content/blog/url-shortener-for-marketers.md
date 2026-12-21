@@ -3,7 +3,7 @@ title: "URL Shortener for Marketers and Affiliate Links: What You Need and What 
 seoTitle: "URL Shortener for Marketers and Affiliate Links"
 description: "What a marketer needs from a link shortener: your own domain, UTM tags, per-channel click stats and editable links. Bitly alternatives compared, plus the rules for shortening affiliate links."
 date: "2026-12-11"
-updated: "2026-12-20"
+updated: "2026-12-21"
 author: "Kelvin Amoaba"
 tags: ["url shortener", "marketing", "affiliate links", "bitly alternative", "utm"]
 published: true
@@ -46,7 +46,7 @@ Email links also collect clicks from mail security scanners; see [bot clicks on 
 | | Own domain from | UTM help | Click history | Editing links | Shared access |
 |---|---|---|---|---|---|
 | **iShortn** | Pro, $8/mo (3 domains) | Free UTM builder; campaign UTM defaults on Pro; UTM fields and templates in the editor on Ultra | 7 days on Free; 1 year on Pro; unlimited on Ultra | Every plan | Ultra, $15/mo |
-| **Bitly** | Growth, $29/mo billed yearly | UTM builder from Core | 30 days (Core), 4 months (Growth), 1 year (Premium) | From Core | Teams, custom pricing |
+| **Bitly** | Growth, $29/mo billed yearly | UTM builder from Core | 30 days (Core), 4 months (Growth), 1 year (Premium) | From Core | Enterprise, custom pricing |
 | **Short.io** | Free (5 domains) | UTM builder on every plan | Not listed | Every plan | Team, $48/mo |
 | **Rebrandly** | Free (1 domain, 10 links/mo); Essentials, $11/mo billed yearly, has 2 | UTM builder on every plan | Not listed | 10 edits/mo on Essentials | Professional, $32/mo billed yearly |
 | **Dub** | Free (3 domains) | UTM templates on Free | 30 days on Free; 1 year on Pro ($30/mo) | Not listed | Not on Free |
@@ -56,7 +56,7 @@ Sources: [Bitly pricing](https://bitly.com/pages/pricing), [Short.io pricing](ht
 
 A few notes on that table:
 
-- **Bitly is still the right pick for some marketing teams.** If you need SSO, many users with group permissions or a dedicated account manager, its Teams plan lists all three. Our [Bitly alternatives](/blog/bitly-alternatives) post covers enterprise options, and [Bitly vs iShortn](/compare/bitly) compares the two directly.
+- **Bitly is still the right pick for some marketing teams.** If you need SSO, many users with group permissions or a dedicated account manager, its Enterprise plan lists all three. Our [Bitly alternatives](/blog/bitly-alternatives) post covers enterprise options, and [Bitly vs iShortn](/compare/bitly) compares the two directly.
 - **Short.io is the best free start if you need your own domain today.** Watch the cap of 1,000 links in total on Free. Our [Short.io alternatives](/blog/short-io-alternatives) post covers its plans in detail.
 - **Price per month isn't the whole cost.** Our list of the [cheapest URL shorteners with click tracking](/blog/cheapest-url-shortener-with-click-tracking) shows link caps and history limits for each entry plan.
 
@@ -100,7 +100,7 @@ Links to spam, phishing or malware break iShortn's [terms](/terms), and we block
 
 ### What's the best Bitly alternative for marketers?
 
-It depends on the budget and team size. For small businesses and freelancers, iShortn Pro ($8 a month) gives you 3 custom domains, a year of detailed click history and campaign UTM defaults. Short.io is the best free option if you need a custom domain right away. For large teams that need SSO, stay with Bitly's Teams plan or compare enterprise options.
+It depends on the budget and team size. For small businesses and freelancers, iShortn Pro ($8 a month) gives you 3 custom domains, a year of detailed click history and campaign UTM defaults. Short.io is the best free option if you need a custom domain right away. For large teams that need SSO, stay with Bitly's Enterprise plan or compare enterprise options.
 
 ### Can I use a short link in my ads?
 
