@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { POSTHOG_EVENTS, trackEvent } from "@/lib/analytics/events";
+import { isCancelFeedbackValid, OTHER_REASON_MIN_LENGTH } from "@/lib/billing/cancel-feedback";
 import {
   canOfferPause,
   isLegacyProVariant,
@@ -38,6 +39,7 @@ import { cn } from "@/lib/utils";
 import { api } from "@/trpc/react";
 
 import type { Plan } from "@/lib/billing/plans";
+import type { ComponentProps } from "react";
 
 const DOWNGRADE_REASONS = [
   { value: "too_expensive", label: "Too expensive for my needs" },
@@ -68,6 +70,48 @@ type DowngradeFeedbackModalProps = {
   subscription: Parameters<typeof canOfferPause>[0];
 };
 
+/** The free-text box: optional for a listed reason, required (with a hint) for "Other reason". */
+export function CancelFeedbackField({
+  isOtherReason,
+  error,
+  ...textareaProps
+}: { isOtherReason: boolean; error?: string } & ComponentProps<typeof Textarea>) {
+  return (
+    <div className="space-y-2">
+      <Label
+        htmlFor="additionalFeedback"
+        className="text-xs font-medium uppercase tracking-wide text-muted-foreground"
+      >
+        {isOtherReason ? (
+          "What made you cancel?"
+        ) : (
+          <>
+            What could we improve?
+            <span className="ml-1.5 text-muted-foreground/60 lowercase tracking-normal font-normal">
+              optional
+            </span>
+          </>
+        )}
+      </Label>
+      <Textarea
+        id="additionalFeedback"
+        placeholder={isOtherReason ? "Tell us what happened..." : "Share any feedback..."}
+        rows={3}
+        className="resize-none text-sm"
+        aria-required={isOtherReason}
+        aria-describedby={isOtherReason ? "additionalFeedback-hint" : undefined}
+        {...textareaProps}
+      />
+      {isOtherReason && (
+        <p id="additionalFeedback-hint" className="text-xs text-muted-foreground">
+          A few words (at least {OTHER_REASON_MIN_LENGTH} characters) tell us what to fix.
+        </p>
+      )}
+      {error && <p className="text-xs text-destructive">{error}</p>}
+    </div>
+  );
+}
+
 export function DowngradeFeedbackModal({
   open,
   onOpenChange,
@@ -94,6 +138,10 @@ export function DowngradeFeedbackModal({
   // Someone taking a break is shown the pause right away, ahead of cancelling.
   const selectedReason = useWatch({ control, name: "reason" });
   const pauseFirst = offersPause && selectedReason === "temporary_pause";
+  // "Other reason" says nothing on its own, so it needs a few words before the form can go on.
+  const additionalFeedback = useWatch({ control, name: "additionalFeedback" });
+  const isOtherReason = selectedReason === "other";
+  const feedbackReady = isCancelFeedbackValid(selectedReason, additionalFeedback);
   useEffect(() => {
     if (!pauseFirst) return;
     trackEvent(POSTHOG_EVENTS.CANCEL_OFFER_SHOWN, {
@@ -311,32 +359,16 @@ export function DowngradeFeedbackModal({
                   )}
                 </div>
 
-                <div className="space-y-2">
-                  <Label
-                    htmlFor="additionalFeedback"
-                    className="text-xs font-medium uppercase tracking-wide text-muted-foreground"
-                  >
-                    What could we improve?
-                    <span className="ml-1.5 text-muted-foreground/60 lowercase tracking-normal font-normal">
-                      optional
-                    </span>
-                  </Label>
-                  <Textarea
-                    id="additionalFeedback"
-                    placeholder="Share any feedback..."
-                    rows={3}
-                    className="resize-none text-sm"
-                    {...register("additionalFeedback", {
-                      maxLength: {
-                        value: 1000,
-                        message: "Feedback is too long (max 1000 characters)",
-                      },
-                    })}
-                  />
-                  {errors.additionalFeedback && (
-                    <p className="text-xs text-destructive">{errors.additionalFeedback.message}</p>
-                  )}
-                </div>
+                <CancelFeedbackField
+                  isOtherReason={isOtherReason}
+                  error={errors.additionalFeedback?.message}
+                  {...register("additionalFeedback", {
+                    maxLength: {
+                      value: 1000,
+                      message: "Feedback is too long (max 1000 characters)",
+                    },
+                  })}
+                />
 
                 {pauseFirst ? (
                   <div className="space-y-4 rounded-xl border border-neutral-200 p-4 dark:border-border">
@@ -391,14 +423,14 @@ export function DowngradeFeedbackModal({
                     </Button>
                   </>
                 ) : offersPause ? (
-                  <Button type="submit" variant="outline" className="h-9">
+                  <Button type="submit" variant="outline" disabled={!feedbackReady} className="h-9">
                     Continue
                   </Button>
                 ) : (
                   <Button
                     type="submit"
                     variant="destructive"
-                    disabled={downgradeMutation.isLoading}
+                    disabled={downgradeMutation.isLoading || !feedbackReady}
                     className="h-9"
                   >
                     {downgradeMutation.isLoading ? (
