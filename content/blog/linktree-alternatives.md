@@ -3,7 +3,7 @@ title: "Linktree Alternatives in 2026: 7 Tools Compared on Price, Free Plans and
 seoTitle: "Linktree Alternatives in 2026: 7 Tools Compared"
 description: "Linktree Free gives you unlimited links, but per-link clicks start at $7 a month and no plan supports your own domain. Compare 7 Linktree alternatives on price, free plans, branding and custom domains."
 date: "2026-11-26"
-updated: "2026-11-30"
+updated: "2026-12-21"
 author: "Kelvin Amoaba"
 tags: ["linktree alternative", "link in bio", "comparison", "creators", "pricing"]
 published: true
@@ -31,7 +31,8 @@ From [Linktree's pricing page](https://linktr.ee/s/pricing):
 | Links | Unlimited | Unlimited | Unlimited | Unlimited |
 | Analytics history | 28 days | 90 days | 365 days | All time |
 | Clicks per link | No | Yes | Yes | Yes |
-| Referrer, location and device data | No | No | Yes | Yes |
+| Locations, devices and traffic sources for each link | No | Yes | Yes | Yes |
+| Page-wide visitor report (locations, sources, interests) | No | No | Yes | Yes |
 | Hide the Linktree footer | No | No | Yes | Yes |
 | Sell products and bookings | Free items only | Free items only | 0% Linktree fees | 0% Linktree fees |
 | Tips and pay to unlock | 12% fee | 0% fee | 0% fee | 0% fee |
@@ -72,11 +73,11 @@ Compared with Linktree, iShortn shows clicks per link on the free plan, where Li
 
 If you're coming from Linktree, you don't have to rebuild the page. Paste your linktr.ee address when you create the bio page, and iShortn copies your title, bio, photo, social icons and links in the same order. A free page keeps the first 3 links, and Pro keeps them all.
 
-**Where Linktree is better:** a free iShortn page holds 3 link buttons, and Linktree's holds unlimited links. iShortn has no store, tip jar or email sign-up form. It does embed YouTube, Vimeo, TikTok, Spotify and SoundCloud players, so a band can put a playlist on its page and [print a QR code for it](/blog/qr-code-for-spotify-playlist). Linktree Pro shows referrer, location and device data for page visitors. Our bio page analytics show views and clicks per button, without that breakdown. Linktree also has a basic link shortener on every plan. The full side-by-side is on [iShortn vs Linktree](/compare/linktree).
+**Where Linktree is better:** a free iShortn page holds 3 link buttons, and Linktree's holds unlimited links. iShortn has no store, tip jar or email sign-up form. It does embed YouTube, Vimeo, TikTok, Spotify and SoundCloud players, so a band can put a playlist on its page and [print a QR code for it](/blog/qr-code-for-spotify-playlist). Linktree's paid plans show where clicks come from: each link's locations, devices and traffic sources from Starter, and a page-wide visitor report from Pro. Our bio page analytics show views and clicks per button, without that breakdown. Linktree also has a basic link shortener on every plan. The full side-by-side is on [iShortn vs Linktree](/compare/linktree).
 
 ## 2. Beacons: for creators who sell
 
-[Beacons](https://beacons.ai/i/pricing) puts a link-in-bio page, a store, email marketing and a website builder in one product. Free includes unlimited links, traffic analytics, 50 email sends a month and unlimited digital products, with a 9% Beacons seller fee on store sales and affiliate commissions. Creator, at $10 a month ($8.33 billed yearly), adds a custom domain, which the help center says is "Free for your first year", and 500 email sends. The seller fee drops to 0% on Creator Plus, at $30 a month ($25 billed yearly), which is also the plan that removes Beacons branding.
+[Beacons](https://beacons.ai/i/pricing) puts a link-in-bio page, a store, email marketing and a website builder in one product. Free includes unlimited links, traffic analytics, 50 email sends a month and unlimited digital products, with a 9% Beacons seller fee on store sales and affiliate commissions. Creator, at $10 a month ($8.33 billed yearly), adds a free custom domain for your link in bio and store, and 500 email sends. The seller fee drops to 0% on Creator Plus, at $30 a month ($25 billed yearly), which is also the plan that removes Beacons branding.
 
 **Where Beacons beats iShortn:** selling, email and DM automation. If your bio exists to sell, it does far more than we do. **Where iShortn is better:** if you don't sell, you don't pay for a store you won't use. Removing the branding costs $8 a month on iShortn, against $25 to $30 on Beacons. See [iShortn vs Beacons](/compare/beacons).
 
