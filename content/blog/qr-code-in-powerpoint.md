@@ -27,7 +27,7 @@ We make iShortn, a link shortener with QR codes. The quick way below needs no ac
 No. There's no button in PowerPoint that turns a link into a QR code, and Microsoft's support pages don't describe one. Three things come close:
 
 - **Present Live is gone.** PowerPoint for the web used to start a talk with a screen showing a QR code that opened the slides on the audience's phones. Microsoft's [Present Live page](https://support.microsoft.com/en-us/powerpoint/present-live-engage-your-audience-with-live-presentations) now says the feature "has been deprecated and will no longer be accessible on PowerPoint for the web." Older guides still suggest it.
-- **Microsoft Forms makes its own code.** If the code is for a form, open the form's share options, select the QR code button and click **Download**. Microsoft's [Forms help](https://support.microsoft.com/en-us/forms/share-a-form) says this downloads the code "as a .png file", which you then insert into the slide.
+- **Microsoft Forms makes its own code.** If the code is for a form, open the form's share options, select the QR code button and click **Download**. Microsoft's [Forms help](https://support.microsoft.com/en-us/forms/share-a-form) says this downloads the code "as a .png file", which you then insert into the slide. If people get a sign-in screen when they scan it, see [Microsoft Forms QR codes](/blog/microsoft-forms-qr-code).
 - **Add-ins.** QR4Office is a free add-in on Microsoft's add-in store that makes a code inside PowerPoint. It's published by an individual developer, not by Microsoft. If your organisation blocks add-ins, use a generator in your browser instead.
 
 Word does have a hidden QR code field, but PowerPoint doesn't.
