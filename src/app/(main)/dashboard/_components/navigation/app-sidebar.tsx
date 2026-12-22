@@ -85,6 +85,7 @@ const teamNavigationItems = [
 const adminNavigationItems = [
   { name: "Overview", href: "/dashboard/admin", icon: IconShieldLock },
   { name: "Links", href: "/dashboard/admin/links", icon: IconLink },
+  { name: "Bio Pages", href: "/dashboard/admin/bio-pages", icon: IconLayoutList },
   { name: "Users", href: "/dashboard/admin/users", icon: IconUsers },
   { name: "Signups", href: "/dashboard/admin/signups", icon: IconUserPlus },
   { name: "Entitlements", href: "/dashboard/admin/entitlements", icon: IconReceipt },

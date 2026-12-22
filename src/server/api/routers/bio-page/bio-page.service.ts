@@ -69,18 +69,22 @@ import {
   splitByLinkLimit,
 } from "./linktree";
 import {
+  assertBioTextAllowed,
   assertNewBioPageBlocksFit,
   assertSlugAllowed,
   buildBreakdown,
   checkBioPageLimit,
   countryLabel,
   deviceLabel,
+  isBioOwnerServable,
   lockBioBlockCapacity,
   precheckBioBlockCapacity,
   pageBelongsToWorkspace,
+  PUBLIC_BIO_OWNER_COLUMNS,
   referrerHostLabel,
   rethrowBioDuplicate,
   sameBioTheme,
+  servableBioPageWhere,
 } from "./utils";
 
 import type { PublicTRPCContext, WorkspaceTRPCContext } from "../../trpc";
@@ -105,13 +109,18 @@ function forbidden(message: string): TRPCError {
   return new TRPCError({ code: "FORBIDDEN", message });
 }
 
+// Blocks whose content is free text shown on the page (other types keep JSON or a URL there).
+function isTextBlock(type: string): boolean {
+  return type === "heading" || type === "text";
+}
+
 /**
  * On-demand revalidation of a page's public route after an edit. The custom-
  * domain route is force-dynamic, so only the ISR /p/[slug] route needs busting.
  * Wrapped in try/catch since mutations could theoretically run outside a
  * request context (ISR's 60s window is the fallback either way).
  */
-function revalidateBioPath(slug: string): void {
+export function revalidateBioPath(slug: string): void {
   try {
     revalidatePath(`/p/${slug}`);
   } catch {
@@ -335,6 +344,7 @@ export async function getBioPage(ctx: WorkspaceTRPCContext, id: number) {
 export async function createBioPage(ctx: WorkspaceTRPCContext, input: CreateBioPageInput) {
   requirePermission(ctx.workspace, "bio.create", "create bio pages");
   assertSlugAllowed(input.slug);
+  assertBioTextAllowed(ctx, [input.title, input.description]);
   await checkBioPageLimit(ctx);
 
   const ownership = workspaceOwnership(ctx.workspace);
@@ -370,6 +380,7 @@ export async function createBioPageFromImport(
   requirePermission(ctx.workspace, "bio.create", "create bio pages");
   requirePermission(ctx.workspace, "bio.edit", "edit bio pages");
   assertSlugAllowed(input.slug);
+  assertBioTextAllowed(ctx, [input.title, input.description, ...input.links.map((l) => l.label)]);
   await checkBioPageLimit(ctx);
   await assertNewBioPageBlocksFit(ctx.workspace.plan, ctx.auth.userId, "link", input.links.length);
   const socials = normalizeSocials(input.socials);
@@ -508,6 +519,12 @@ export async function updateBioPage(ctx: WorkspaceTRPCContext, input: UpdateBioP
   if (input.description !== undefined) updates.description = input.description;
   if (input.seoTitle !== undefined) updates.seoTitle = input.seoTitle;
   if (input.seoDescription !== undefined) updates.seoDescription = input.seoDescription;
+  assertBioTextAllowed(ctx, [
+    updates.title,
+    updates.description,
+    updates.seoTitle,
+    updates.seoDescription,
+  ]);
 
   // Paid options can't be added or changed below their plan; values the editor
   // resends unchanged (or removes) still save, so a downgraded page stays editable.
@@ -607,6 +624,11 @@ export async function togglePublished(
 ) {
   const page = await fetchBioPageForWorkspace(ctx, input.id);
   requirePermission(ctx.workspace, "bio.edit", "edit bio pages");
+  if (input.isPublished && page.blockedAt) {
+    throw forbidden(
+      `This page was unpublished by iShortn (${page.blockedReason ?? "terms violation"}) and can't be republished. Contact support if this is a mistake.`,
+    );
+  }
   await ctx.db
     .update(bioPage)
     .set({ isPublished: input.isPublished })
@@ -661,6 +683,7 @@ export async function addBlock(ctx: WorkspaceTRPCContext, input: AddBioBlockInpu
   const page = await fetchBioPageForWorkspace(ctx, input.bioPageId);
   requirePermission(ctx.workspace, "bio.edit", "edit bio pages");
   assertSchedulingAllowed(ctx, input.scheduledAt, input.scheduledUntil);
+  assertBioTextAllowed(ctx, [input.title, isTextBlock(input.type) ? input.content : null]);
 
   const [row] = await ctx.db
     .select({ maxPos: sql<number>`COALESCE(MAX(${bioBlock.position}), -1)` })
@@ -802,6 +825,7 @@ export async function addBlock(ctx: WorkspaceTRPCContext, input: AddBioBlockInpu
 export async function updateBlock(ctx: WorkspaceTRPCContext, input: UpdateBioBlockInput) {
   const block = await fetchBlockForWorkspace(ctx, input.id);
   requirePermission(ctx.workspace, "bio.edit", "edit bio pages");
+  assertBioTextAllowed(ctx, [input.title, isTextBlock(block.type) ? input.content : null]);
   // A schedule resent unchanged doesn't need the plan; setting or changing one does.
   const sameTime = (a?: Date | null, b?: Date | null) =>
     (a?.getTime() ?? null) === (b?.getTime() ?? null);
@@ -1149,10 +1173,10 @@ export async function getPublicBioPageBySlug(
   slug: string,
 ): Promise<PublicBioPage | null> {
   const page = await ctx.db.query.bioPage.findFirst({
-    where: and(eq(bioPage.slug, slug), eq(bioPage.isPublished, true)),
-    with: { user: { columns: { deletedAt: true } } },
+    where: servableBioPageWhere(eq(bioPage.slug, slug)),
+    with: { user: { columns: PUBLIC_BIO_OWNER_COLUMNS } },
   });
-  if (!page || page.user?.deletedAt) return null;
+  if (!page || !isBioOwnerServable(page.user)) return null;
   return assemblePublicBioPage(ctx.db, page);
 }
 
@@ -1165,10 +1189,10 @@ export async function getPublicBioPageByDomain(
     .toLowerCase()
     .replace(/^www\./, "");
   const page = await ctx.db.query.bioPage.findFirst({
-    where: and(eq(bioPage.customDomain, normalized), eq(bioPage.isPublished, true)),
-    with: { user: { columns: { deletedAt: true } } },
+    where: servableBioPageWhere(eq(bioPage.customDomain, normalized)),
+    with: { user: { columns: PUBLIC_BIO_OWNER_COLUMNS } },
   });
-  if (!page || page.user?.deletedAt) return null;
+  if (!page || !isBioOwnerServable(page.user)) return null;
   return assemblePublicBioPage(ctx.db, page);
 }
 

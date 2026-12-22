@@ -35,6 +35,7 @@ import {
 } from "@/server/db/schema";
 import { sendSafetyReviewApprovedEmail } from "@/server/lib/notifications/safety-review";
 
+import { revalidateBioPath } from "../bio-page/bio-page.service";
 import {
   addCustomHostname,
   buildVerificationChallenges,
@@ -73,11 +74,14 @@ import type {
   RemoveBlockedDomainInput,
   ResolveFlaggedLinkInput,
   ResolveSafetyReviewInput,
+  RestoreBioPageInput,
   RestrictUserInput,
+  SearchBioPagesInput,
   SearchLinksInput,
   SearchUsersInput,
   UnbanUserInput,
   UnblockLinkInput,
+  UnpublishBioPageInput,
   UnrestrictUserInput,
 } from "./admin.input";
 
@@ -333,6 +337,86 @@ export async function unblockLink(ctx: ProtectedTRPCContext, input: UnblockLinkI
     .where(eq(link.id, input.linkId));
 
   await deleteFromCache(buildCacheKey(linkRecord.domain, linkRecord.alias!));
+}
+
+export async function searchBioPages(ctx: ProtectedTRPCContext, input: SearchBioPagesInput) {
+  const offset = (input.page - 1) * input.pageSize;
+  const searchPattern = `%${input.query}%`;
+  const matches = or(
+    like(bioPage.slug, searchPattern),
+    like(bioPage.title, searchPattern),
+    like(bioPage.customDomain, searchPattern),
+    like(user.email, searchPattern),
+  );
+
+  const [results, totalResult] = await Promise.all([
+    ctx.db
+      .select({
+        id: bioPage.id,
+        slug: bioPage.slug,
+        title: bioPage.title,
+        customDomain: bioPage.customDomain,
+        isPublished: bioPage.isPublished,
+        blockedAt: bioPage.blockedAt,
+        blockedReason: bioPage.blockedReason,
+        createdAt: bioPage.createdAt,
+        userEmail: user.email,
+      })
+      .from(bioPage)
+      .leftJoin(user, eq(bioPage.userId, user.id))
+      .where(matches)
+      .orderBy(desc(bioPage.createdAt))
+      .limit(input.pageSize)
+      .offset(offset),
+    ctx.db
+      .select({ count: count() })
+      .from(bioPage)
+      .leftJoin(user, eq(bioPage.userId, user.id))
+      .where(matches),
+  ]);
+
+  return {
+    bioPages: results,
+    total: totalResult[0]?.count ?? 0,
+    page: input.page,
+    pageSize: input.pageSize,
+  };
+}
+
+async function findBioPageForAdmin(ctx: ProtectedTRPCContext, bioPageId: number) {
+  const page = await ctx.db.query.bioPage.findFirst({
+    where: eq(bioPage.id, bioPageId),
+    columns: { id: true, slug: true },
+  });
+  if (!page) throw new TRPCError({ code: "NOT_FOUND", message: "Bio page not found" });
+  return page;
+}
+
+/**
+ * Takes one bio page down without touching its owner. The owner can't republish it while
+ * blockedAt is set; restoreBioPage lifts that.
+ */
+export async function unpublishBioPage(ctx: ProtectedTRPCContext, input: UnpublishBioPageInput) {
+  const page = await findBioPageForAdmin(ctx, input.bioPageId);
+  await ctx.db
+    .update(bioPage)
+    .set({ isPublished: false, blockedAt: new Date(), blockedReason: input.reason })
+    .where(eq(bioPage.id, page.id));
+  revalidateBioPath(page.slug);
+  log.info(
+    { bioPageId: page.id, slug: page.slug, reason: input.reason, adminId: ctx.auth.userId },
+    "bio page unpublished",
+  );
+}
+
+export async function restoreBioPage(ctx: ProtectedTRPCContext, input: RestoreBioPageInput) {
+  const page = await findBioPageForAdmin(ctx, input.bioPageId);
+  await ctx.db
+    .update(bioPage)
+    .set({ isPublished: true, blockedAt: null, blockedReason: null })
+    .where(eq(bioPage.id, page.id));
+  revalidateBioPath(page.slug);
+  log.info({ bioPageId: page.id, slug: page.slug, adminId: ctx.auth.userId }, "bio page restored");
 }
 
 export async function searchUsers(ctx: ProtectedTRPCContext, input: SearchUsersInput) {
