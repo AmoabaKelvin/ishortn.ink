@@ -1,6 +1,11 @@
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 
 import { BIO_OG_SIZE, bioOgImageResponse } from "@/components/bio/og-image";
+import {
+  isBioOwnerServable,
+  PUBLIC_BIO_OWNER_COLUMNS,
+  servableBioPageWhere,
+} from "@/server/api/routers/bio-page/utils";
 import { db } from "@/server/db";
 import { bioPage } from "@/server/db/schema";
 
@@ -15,7 +20,7 @@ export default async function Image({ params }: Props) {
   const { slug } = await params;
   const page = await db.query.bioPage
     .findFirst({
-      where: and(eq(bioPage.slug, slug), eq(bioPage.isPublished, true)),
+      where: servableBioPageWhere(eq(bioPage.slug, slug)),
       columns: {
         title: true,
         slug: true,
@@ -24,8 +29,11 @@ export default async function Image({ params }: Props) {
         theme: true,
         socialImageUrl: true,
       },
+      with: { user: { columns: PUBLIC_BIO_OWNER_COLUMNS } },
     })
     .catch(() => null);
+  // Same rule as the page itself: a banned, restricted or deleted owner's card is the generic one.
+  const servable = page && isBioOwnerServable(page.user) ? page : null;
 
-  return bioOgImageResponse(page ?? null, slug);
+  return bioOgImageResponse(servable, slug);
 }

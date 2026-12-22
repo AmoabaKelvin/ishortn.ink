@@ -27,6 +27,18 @@ export const adminRouter = createTRPCRouter({
     .input(inputs.unblockLinkSchema)
     .mutation(({ ctx, input }) => services.unblockLink(ctx, input)),
 
+  searchBioPages: adminProcedure
+    .input(inputs.searchBioPagesSchema)
+    .query(({ ctx, input }) => services.searchBioPages(ctx, input)),
+
+  unpublishBioPage: adminProcedure
+    .input(inputs.unpublishBioPageSchema)
+    .mutation(({ ctx, input }) => services.unpublishBioPage(ctx, input)),
+
+  restoreBioPage: adminProcedure
+    .input(inputs.restoreBioPageSchema)
+    .mutation(({ ctx, input }) => services.restoreBioPage(ctx, input)),
+
   searchUsers: adminProcedure
     .input(inputs.searchUsersSchema)
     .query(({ ctx, input }) => services.searchUsers(ctx, input)),

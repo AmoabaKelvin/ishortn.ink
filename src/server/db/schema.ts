@@ -1665,6 +1665,9 @@ export const bioPage = mysqlTable(
     customDomain: varchar("customDomain", { length: 255 }), // verified custom domain to serve at its root
     removeBranding: boolean("removeBranding").default(false),
     isPublished: boolean("isPublished").default(false),
+    // Admin takedown: set together with isPublished=false; the owner can't republish while set.
+    blockedAt: timestamp("blockedAt"),
+    blockedReason: varchar("blockedReason", { length: 255 }),
     createdAt: timestamp("createdAt").defaultNow(),
     updatedAt: timestamp("updatedAt").onUpdateNow(),
   },

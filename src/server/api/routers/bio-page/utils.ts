@@ -1,9 +1,11 @@
 import { TRPCError } from "@trpc/server";
-import { and, count, eq } from "drizzle-orm";
+import { and, count, eq, isNull } from "drizzle-orm";
 
 import { getBioEmbedBlockLimit, getBioLinkBlockLimit, getBioPageLimit } from "@/lib/billing/plans";
 import { baseDomain, formatReferrerLabel } from "@/lib/core/analytics/referrer";
+import { logger } from "@/lib/logger";
 import { bioBlock, bioPage } from "@/server/db/schema";
+import { findImpersonationText } from "@/server/lib/phishing/impersonation-text";
 import { recordPlanLimitHit } from "@/server/lib/plan-limit-hits";
 import { workspaceFilter } from "@/server/lib/workspace";
 
@@ -12,6 +14,7 @@ import type { PlanLimitKey } from "@/lib/billing/plan-limits";
 import type { Plan } from "@/lib/billing/plans";
 import type { db } from "@/server/db";
 import type { BioPage, BioPageTheme } from "@/server/db/schema";
+import type { SQL } from "drizzle-orm";
 
 type TransactionClient = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -228,6 +231,45 @@ export async function lockBioBlockCapacity(
 
   await tx.select({ id: bioPage.id }).from(bioPage).where(eq(bioPage.id, bioPageId)).for("update");
   await assertBioBlockCountUnderCap(tx, plan, bioPageId, userId, type);
+}
+
+/** Public lookups (pages and OG images): published and not taken down by an admin. */
+export function servableBioPageWhere(condition: SQL): SQL | undefined {
+  return and(condition, eq(bioPage.isPublished, true), isNull(bioPage.blockedAt));
+}
+
+// The owner is the page's userId, also for team pages. Read through the `user` relation.
+export const PUBLIC_BIO_OWNER_COLUMNS = {
+  deletedAt: true,
+  banned: true,
+  restrictedAt: true,
+} as const;
+
+type PublicBioOwner = { deletedAt: Date | null; banned: boolean | null; restrictedAt: Date | null };
+
+/**
+ * A deleted, banned or restricted owner's pages 404 without touching isPublished, so lifting the
+ * ban or restriction brings them back as they were.
+ */
+export function isBioOwnerServable(owner: PublicBioOwner | null | undefined): boolean {
+  if (!owner) return true;
+  return !owner.deletedAt && !owner.banned && !owner.restrictedAt;
+}
+
+export const BIO_TEXT_REJECTED_MESSAGE =
+  "This text reads like an account or sign-in notice, which bio pages can't show. If this is a mistake, please contact support.";
+
+const textCheckLog = logger.child({ component: "bio-page.text-check" });
+
+/** New-content check for the text a bio page shows (titles, headings, text blocks). */
+export function assertBioTextAllowed(
+  ctx: Pick<WorkspaceTRPCContext, "auth">,
+  texts: (string | null | undefined)[],
+): void {
+  const match = findImpersonationText(texts);
+  if (!match) return;
+  textCheckLog.warn({ userId: ctx.auth.userId, match }, "bio page text rejected");
+  throw new TRPCError({ code: "BAD_REQUEST", message: BIO_TEXT_REJECTED_MESSAGE });
 }
 
 /** In-memory ownership check mirroring workspaceFilter (for already-loaded rows). */

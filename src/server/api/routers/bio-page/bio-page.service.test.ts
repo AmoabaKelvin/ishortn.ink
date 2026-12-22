@@ -20,10 +20,13 @@ import {
   deleteBlock,
   getBioPage,
   getBioPageAnalytics,
+  getPublicBioPageByDomain,
   getPublicBioPageBySlug,
+  togglePublished,
+  updateBioPage,
   updateBlock,
 } from "./bio-page.service";
-import { lockBioBlockCapacity } from "./utils";
+import { BIO_TEXT_REJECTED_MESSAGE, lockBioBlockCapacity } from "./utils";
 
 import type { PublicTRPCContext, WorkspaceTRPCContext } from "../../trpc";
 import type { Plan } from "@/lib/billing/plans";
@@ -1041,5 +1044,143 @@ describe.skipIf(!testDatabaseUrl)("bio page import (MySQL)", () => {
     } finally {
       await db.delete(schema.bioPage).where(eq(schema.bioPage.slug, SLUG));
     }
+  });
+});
+
+describe.skipIf(!testDatabaseUrl)("public bio page owner standing (MySQL)", () => {
+  const pool = mysql.createPool({ uri: testDatabaseUrl ?? "", connectionLimit: 5 });
+  const db = drizzle(pool, { schema, mode: "default" });
+
+  const USER_ID = "bio_owner_standing_test";
+  const SLUG = "bio-owner-standing-test";
+  const DOMAIN = "bio-owner-standing.example.com";
+  // SAFETY: public reads only use db.
+  const publicCtx = { db, headers: new Headers() } as PublicTRPCContext;
+
+  let pageId = 0;
+
+  function ctx() {
+    // SAFETY: mirrors what workspaceProcedure resolves for a personal workspace.
+    return {
+      db,
+      auth: { userId: USER_ID },
+      workspace: {
+        type: "personal",
+        userId: USER_ID,
+        teamId: null,
+        teamSlug: null,
+        role: "owner",
+        plan: "pro",
+      },
+    } as WorkspaceTRPCContext;
+  }
+
+  const lookups = [
+    ["by slug", () => getPublicBioPageBySlug(publicCtx, SLUG)],
+    ["by custom domain", () => getPublicBioPageByDomain(publicCtx, DOMAIN)],
+  ] as const;
+
+  async function cleanup() {
+    await db.delete(schema.bioPage).where(eq(schema.bioPage.userId, USER_ID));
+    await db.delete(schema.user).where(eq(schema.user.id, USER_ID));
+  }
+
+  async function setOwner(values: Partial<typeof schema.user.$inferInsert>) {
+    await db.update(schema.user).set(values).where(eq(schema.user.id, USER_ID));
+  }
+
+  beforeEach(async () => {
+    await cleanup();
+    await db.insert(schema.user).values({ id: USER_ID });
+    const [inserted] = await db.insert(schema.bioPage).values({
+      userId: USER_ID,
+      slug: SLUG,
+      title: "Jane Doe",
+      customDomain: DOMAIN,
+      isPublished: true,
+    });
+    pageId = Number(inserted.insertId);
+  });
+
+  afterAll(async () => {
+    await cleanup();
+    await pool.end();
+  });
+
+  for (const [name, lookup] of lookups) {
+    test(`${name}: a normal owner's published page is served`, async () => {
+      expect((await lookup())?.title).toBe("Jane Doe");
+    });
+
+    test(`${name}: a banned owner's page 404s and comes back on unban`, async () => {
+      await setOwner({ banned: true, bannedAt: new Date(), bannedReason: "phishing" });
+      expect(await lookup()).toBeNull();
+
+      await setOwner({ banned: false, bannedAt: null, bannedReason: null });
+      expect((await lookup())?.title).toBe("Jane Doe");
+    });
+
+    test(`${name}: a restricted owner's page 404s`, async () => {
+      await setOwner({ restrictedAt: new Date(), restrictedReason: "lookalike domain" });
+      expect(await lookup()).toBeNull();
+    });
+
+    test(`${name}: a deleted owner's page 404s`, async () => {
+      await setOwner({ deletedAt: new Date() });
+      expect(await lookup()).toBeNull();
+    });
+
+    test(`${name}: a page taken down by an admin 404s even if marked published`, async () => {
+      await db
+        .update(schema.bioPage)
+        .set({ blockedAt: new Date(), blockedReason: "impersonation" })
+        .where(eq(schema.bioPage.id, pageId));
+      expect(await lookup()).toBeNull();
+    });
+  }
+
+  test("banning leaves isPublished as it was", async () => {
+    await setOwner({ banned: true, bannedAt: new Date() });
+    await getPublicBioPageBySlug(publicCtx, SLUG);
+
+    const page = await db.query.bioPage.findFirst({ where: eq(schema.bioPage.id, pageId) });
+    expect(page?.isPublished).toBe(true);
+  });
+
+  test("the owner can't republish a page taken down by an admin", async () => {
+    await db
+      .update(schema.bioPage)
+      .set({ isPublished: false, blockedAt: new Date(), blockedReason: "impersonation" })
+      .where(eq(schema.bioPage.id, pageId));
+
+    await expect(togglePublished(ctx(), { id: pageId, isPublished: true })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    await togglePublished(ctx(), { id: pageId, isPublished: false });
+  });
+
+  test("account-notice text is refused on edit and nothing is saved", async () => {
+    await expect(
+      updateBioPage(ctx(), {
+        id: pageId,
+        title: "SHAW MAIL SERVICE",
+        description: "Important Update For All Shaw Email Customer",
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST", message: BIO_TEXT_REJECTED_MESSAGE });
+
+    const page = await db.query.bioPage.findFirst({ where: eq(schema.bioPage.id, pageId) });
+    expect(page?.title).toBe("Jane Doe");
+  });
+
+  test("account-notice text is refused in a new text block", async () => {
+    await expect(
+      addBlock(ctx(), { bioPageId: pageId, type: "text", content: "Verify your account below" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(
+      addBlock(ctx(), { bioPageId: pageId, type: "heading", title: "Webmail" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(
+      await db.query.bioBlock.findMany({ where: eq(schema.bioBlock.bioPageId, pageId) }),
+    ).toEqual([]);
   });
 });

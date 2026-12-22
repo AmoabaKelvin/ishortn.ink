@@ -21,6 +21,23 @@ export const unblockLinkSchema = z.object({
 
 export type UnblockLinkInput = z.infer<typeof unblockLinkSchema>;
 
+export const searchBioPagesSchema = searchLinksSchema;
+
+export type SearchBioPagesInput = z.infer<typeof searchBioPagesSchema>;
+
+export const unpublishBioPageSchema = z.object({
+  bioPageId: z.number().int().positive(),
+  reason: z.string().min(1).max(255),
+});
+
+export type UnpublishBioPageInput = z.infer<typeof unpublishBioPageSchema>;
+
+export const restoreBioPageSchema = z.object({
+  bioPageId: z.number().int().positive(),
+});
+
+export type RestoreBioPageInput = z.infer<typeof restoreBioPageSchema>;
+
 export const searchUsersSchema = z.object({
   query: z.string().min(1),
   page: z.number().int().positive().default(1),
