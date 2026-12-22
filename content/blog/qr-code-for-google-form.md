@@ -51,7 +51,7 @@ Google Forms gives you a new link in more situations than you might expect:
 
 - **A new form for each term, class or event.** Each one has its own address.
 - **Make a copy.** A copied form is a separate file with its own link, and Google's community experts note that copies start unpublished.
-- **Switching tools.** If you move registrations from Google Forms to Microsoft Forms, Jotform or a booking page, the link changes completely.
+- **Switching tools.** If you move registrations from Google Forms to Microsoft Forms, Jotform or a booking page, the link changes completely. For codes made in Microsoft Forms, see [how to make a QR code for Microsoft Forms](/blog/microsoft-forms-qr-code).
 
 With a dynamic code, the code on the classroom door, the gym's front desk, the church noticeboard or the back of your business card can be laminated once and reused all year.
 
