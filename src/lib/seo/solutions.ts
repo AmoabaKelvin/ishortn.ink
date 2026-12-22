@@ -532,6 +532,7 @@ export const solutions = {
       },
       { href: "/blog/qr-code-for-etsy-shop", label: "Make a QR code for your Etsy shop" },
       { href: "/blog/calendly-qr-code", label: "Make a QR code for your Calendly link" },
+      { href: "/blog/linktree-qr-code", label: "Get your Linktree QR code, or make your own" },
       { href: "/docs/bio-pages", label: "Bio pages in the docs" },
       { href: "/solutions/app-developers", label: "One link for the App Store and Google Play" },
     ],

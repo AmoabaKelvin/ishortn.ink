@@ -127,7 +127,7 @@ Instagram lets you add up to 5 links to your profile for free, and Meta's paid M
 
 1. **Build the new page first.** Add your links, check each one on your phone, and publish. On iShortn you can paste your linktr.ee address when you create the page, and it copies your links, title, photo and social icons for you.
 2. **Change your bios.** Replace the linktr.ee address in your Instagram, TikTok and YouTube bios, your email signature and your Google Business Profile.
-3. **Keep the Linktree page live.** Old posts, printed flyers and Linktree's own QR code still point at it. Edit it down to one link to your new page. On Starter and up, Linktree's Redirect link sends visitors straight on to a link you choose.
+3. **Keep the Linktree page live.** Old posts, printed flyers and [Linktree's own QR code](/blog/linktree-qr-code) still point at it. Edit it down to one link to your new page. On Starter and up, Linktree's Redirect link sends visitors straight on to a link you choose.
 4. **Use your own domain this time.** If your new page lives on `links.yourbrand.com`, the next move only means pointing the domain somewhere else. Every printed link and QR code keeps working. If you print QR codes, a dynamic code from our [free QR code generator](/qr-code-generator) can point at your page.
 
 ## Quick answers
