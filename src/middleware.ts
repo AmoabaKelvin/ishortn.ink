@@ -17,6 +17,7 @@ import {
   extractPlatformSubdomain,
   getAppBaseDomain,
   isPlatformDomain,
+  platformSubdomainRedirectUrl,
 } from "@/lib/constants/domains";
 import { isDocsPath, legacyDocsRedirectPath, toInternalDocsPath } from "@/lib/docs/routing";
 import { NO_INDEX_HEADER, getMarketingRedirectUrl, isShortLinkPath } from "@/lib/seo/indexing";
@@ -33,6 +34,9 @@ const clerk = clerkMiddleware(async (auth, req) => {
   const bareHost = host.split(":")[0] ?? host;
   const hostname = bareHost.toLowerCase();
   const appHost = getAppBaseDomain();
+
+  const subdomainRedirect = platformSubdomainRedirectUrl(hostname, pathname, search);
+  if (subdomainRedirect) return NextResponse.redirect(subdomainRedirect, 301);
 
   // The retired external docs site: send every old URL to its /docs page.
   if (hostname === `docs.${appHost}`) {

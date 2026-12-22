@@ -44,8 +44,10 @@ export function getAppBaseDomain(): string {
 
 // Returns the leading label when `host` is a team subdomain of a platform
 // domain (e.g. "acme.isht.app" -> "acme"). Every platform domain needs wildcard
-// DNS and a `*.<domain>/*` worker route for this. Returns null for bare platform
-// hosts and anything outside the catalogue. Host matching is case-insensitive
+// DNS and a `*.<domain>/*` worker route for this; the middleware redirects
+// subdomains of the other platform domains (isNonAppPlatformSubdomain), so only
+// app-domain teams reach here. Returns null for bare platform hosts and
+// anything outside the catalogue. Host matching is case-insensitive
 // to match DNS semantics, and a trailing dot (FQDN form) is tolerated.
 export function extractPlatformSubdomain(host: string): string | null {
   const normalized = host.trim().replace(/\.$/, "").toLowerCase();
@@ -57,6 +59,34 @@ export function extractPlatformSubdomain(host: string): string | null {
     if (candidate) return candidate;
   }
   return null;
+}
+
+// True for any subdomain (any depth) of a platform domain other than the app
+// domain, except `www.<domain>`. Nothing is served on these hosts; answering on
+// them would let any label (`microsoft-login.isht.ink`) show the sign-in page.
+// Subdomains of the app domain are team workspaces and stay untouched, which
+// also keeps a self-hosted app domain nested under a platform domain working.
+export function isNonAppPlatformSubdomain(
+  host: string,
+  platformDomains: readonly string[] = PLATFORM_DOMAINS,
+  appDomain: string = APP_BASE_DOMAIN,
+): boolean {
+  const hostname = (host.split(":")[0] ?? host).trim().replace(/\.$/, "").toLowerCase();
+  if (hostname === appDomain || hostname.endsWith(`.${appDomain}`)) return false;
+  return platformDomains.some(
+    (domain) =>
+      domain !== appDomain && hostname.endsWith(`.${domain}`) && hostname !== `www.${domain}`,
+  );
+}
+
+// Where a request on a non-app platform subdomain goes: the same path on the app domain.
+export function platformSubdomainRedirectUrl(
+  host: string,
+  pathname: string,
+  search: string,
+): string | null {
+  if (!isNonAppPlatformSubdomain(host)) return null;
+  return `https://${APP_BASE_DOMAIN}${pathname}${search}`;
 }
 
 // Absolute URL into the authenticated app. Team workspaces are resolved from
