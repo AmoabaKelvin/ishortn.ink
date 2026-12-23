@@ -124,13 +124,43 @@ describe("getEventTrackingPause", () => {
   test("reports dropped events and the next month start once over the cap", () => {
     expect(
       getEventTrackingPause({ count: 1000, limit: 1000, held: 0, dropped: 312, pausedAt, now }),
-    ).toEqual({ held: 0, dropped: 312, pausedAt, resetsAt: new Date(2026, 11, 1) });
+    ).toEqual({
+      held: 0,
+      dropped: 312,
+      pausedAt,
+      heldSince: pausedAt,
+      resetsAt: new Date(2026, 11, 1),
+    });
   });
 
   test("reports held events once over the cap", () => {
     expect(
       getEventTrackingPause({ count: 1000, limit: 1000, held: 40, dropped: 0, pausedAt, now }),
-    ).toEqual({ held: 40, dropped: 0, pausedAt, resetsAt: new Date(2026, 11, 1) });
+    ).toEqual({
+      held: 40,
+      dropped: 0,
+      pausedAt,
+      heldSince: pausedAt,
+      resetsAt: new Date(2026, 11, 1),
+    });
+  });
+
+  test("dates held clicks from the first held visit when holding started after the pause", () => {
+    const firstHeldAt = new Date(2026, 10, 16, 8, 0);
+    const pause = (at: Date | null) =>
+      getEventTrackingPause({
+        count: 1000,
+        limit: 1000,
+        held: 1250,
+        dropped: 1958,
+        pausedAt,
+        firstHeldAt: at,
+        now,
+      });
+    expect(pause(firstHeldAt)?.heldSince).toEqual(firstHeldAt);
+    // Visits held last month outlive the reset; this month's count still starts at the pause.
+    expect(pause(new Date(2026, 9, 28))?.heldSince).toEqual(pausedAt);
+    expect(pause(null)?.heldSince).toEqual(pausedAt);
   });
 
   test("rolls the reset date over the year boundary", () => {

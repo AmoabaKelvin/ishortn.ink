@@ -46,11 +46,19 @@ export function allocateEventQuota(input: {
   };
 }
 
-export type EventTrackingPause = { held: number; dropped: number; pausedAt: Date; resetsAt: Date };
+export type EventTrackingPause = {
+  held: number;
+  dropped: number;
+  pausedAt: Date;
+  /** When this month's held clicks started: the first stored held visit, but not before the pause. */
+  heldSince: Date;
+  resetsAt: Date;
+};
 
 /**
  * Tracking is paused when the owner is at their cap and events have been held or dropped this
- * month.
+ * month. `firstHeldAt` is the oldest stored held visit: accounts that paused before clicks were
+ * held only started holding later, and visits held last month can outlive the monthly reset.
  */
 export function getEventTrackingPause(input: {
   count: number;
@@ -58,11 +66,13 @@ export function getEventTrackingPause(input: {
   held: number;
   dropped: number;
   pausedAt: Date | null;
+  firstHeldAt?: Date | null;
   now?: Date;
 }): EventTrackingPause | null {
-  const { count, limit, held, dropped, pausedAt, now = new Date() } = input;
+  const { count, limit, held, dropped, pausedAt, firstHeldAt, now = new Date() } = input;
   if (limit === null || count < limit || held + dropped <= 0 || !pausedAt) return null;
-  return { held, dropped, pausedAt, resetsAt: nextEventCountReset(now) };
+  const heldSince = firstHeldAt && firstHeldAt > pausedAt ? firstHeldAt : pausedAt;
+  return { held, dropped, pausedAt, heldSince, resetsAt: nextEventCountReset(now) };
 }
 
 // Counters reset lazily on the first event after the month starts (normalizeMonthlyEventCount).
