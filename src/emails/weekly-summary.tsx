@@ -185,10 +185,9 @@ export const brokenSinceLabel = (date: Date) =>
  */
 export function pausedCopy(count: number, held = 0) {
   if (held > 0) {
-    const dropped = count - held;
     const detail = [
       `Free shows ${fmt(PLAN_CAPS.free.eventsLimit ?? 0)} clicks a month and your links passed that. The rest are saved for ${HELD_VISIT_RETENTION_DAYS} days and appear in your analytics when you upgrade.`,
-      dropped > 0 ? droppedPastHeldSentence(dropped) : null,
+      droppedPastHeldSentence(count - held, held),
       `Pro includes ${fmt(PLAN_CAPS.pro.eventsLimit ?? 0)}.`,
     ];
     return {

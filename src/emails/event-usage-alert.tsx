@@ -41,10 +41,13 @@ export function checkoutPriceCopy(plan: UpgradePlan, promo: Promo | null | undef
 
 /**
  * "2,000 more clicks past 10,000 weren't recorded.": the clicks over the Free hold ceiling, which
- * are dropped rather than held.
+ * are dropped rather than held. Null until `held` reaches the ceiling: clicks dropped by accounts
+ * that paused before clicks were held were never past it.
  */
-export function droppedPastHeldSentence(dropped: number): string {
-  const heldLimit = (PLAN_CAPS.free.heldEventsLimit ?? 0).toLocaleString("en-US");
+export function droppedPastHeldSentence(dropped: number, held: number): string | null {
+  const limit = PLAN_CAPS.free.heldEventsLimit ?? 0;
+  if (dropped <= 0 || held < limit) return null;
+  const heldLimit = limit.toLocaleString("en-US");
   return dropped === 1
     ? `1 more click past ${heldLimit} wasn't recorded.`
     : `${dropped.toLocaleString("en-US")} more clicks past ${heldLimit} weren't recorded.`;

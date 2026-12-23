@@ -41,6 +41,7 @@ export const EventsPausedReminderEmail = (props: EventsPausedReminderEmailProps)
   const freeLimit = PLAN_CAPS.free.eventsLimit ?? 0;
   const proLimit = PLAN_CAPS.pro.eventsLimit ?? 0;
   const price = checkoutPriceCopy("pro", promo);
+  const pastHeld = droppedPastHeldSentence(dropped, held);
 
   return (
     <EmailLayout
@@ -57,8 +58,7 @@ export const EventsPausedReminderEmail = (props: EventsPausedReminderEmailProps)
           Your links reached the Free plan&apos;s {formatCount(freeLimit)} visible clicks for this
           month on {pausedOn}. Since then, {formatClicks(held)} reached your links. They&apos;re
           saved in your account for {HELD_VISIT_RETENTION_DAYS} days and show in your analytics as
-          soon as you upgrade.{dropped > 0 && ` ${droppedPastHeldSentence(dropped)}`} Your links
-          keep redirecting as normal.
+          soon as you upgrade.{pastHeld && ` ${pastHeld}`} Your links keep redirecting as normal.
         </Text>
       ) : (
         <Text style={text}>

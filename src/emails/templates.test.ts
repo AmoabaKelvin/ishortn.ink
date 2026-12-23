@@ -26,7 +26,10 @@ import CheckoutReminderEmail, {
   checkoutReminderSubject,
   checkoutReminderUrl,
 } from "./checkout-reminder";
-import EventUsageAlertEmail, { eventUsageSubject } from "./event-usage-alert";
+import EventUsageAlertEmail, {
+  droppedPastHeldSentence,
+  eventUsageSubject,
+} from "./event-usage-alert";
 import EventsPausedReminderEmail, { eventsPausedReminderSubject } from "./events-paused-reminder";
 import FirstClickEmail, { firstClickDetails, firstClickSubject } from "./first-click";
 import FirstLinkNudgeEmail from "./first-link-nudge";
@@ -400,6 +403,17 @@ describe("events paused reminder", () => {
     expect(one.text.replace(/\s+/g, " ")).toContain("1 more click past 10,000 wasn't recorded.");
   });
 
+  test("clicks dropped before holding started aren't called past the hold ceiling", async () => {
+    const props = { ...EventsPausedReminderEmail.PreviewProps, held: 1_250, dropped: 1_958 };
+    const { text } = await renderEmail(
+      createElement(EventsPausedReminderEmail, props),
+      "ama@example.com",
+    );
+    expect(text).toContain("1,250 clicks");
+    expect(text).not.toContain("1,958");
+    expect(text).not.toContain("past 10,000");
+  });
+
   test("with only dropped clicks (paused before clicks were held) it says they weren't recorded", async () => {
     const props = { ...EventsPausedReminderEmail.PreviewProps, held: 0, dropped: 2_694 };
     const html = await render(createElement(EventsPausedReminderEmail, props));
@@ -465,15 +479,29 @@ describe("promo paused notice", () => {
   });
 
   test("held plus dropped clicks name both, held only in the subject", async () => {
-    const props = { ...PromoPausedNoticeEmail.PreviewProps, held: 1, dropped: 2 };
+    const props = { ...PromoPausedNoticeEmail.PreviewProps, held: 10_000, dropped: 2 };
     const { text } = await renderEmail(
       createElement(PromoPausedNoticeEmail, props),
       "ama@example.com",
     );
     expect(promoPausedNoticeSubject(props)).toBe(
-      "1 click is waiting in your account since November 20",
+      "10,000 clicks are waiting in your account since November 20",
     );
     expect(text.replace(/\s+/g, " ")).toContain("2 more clicks past 10,000 weren't recorded.");
+    expect(promoPausedNoticeSubject({ ...props, held: 1 })).toBe(
+      "1 click is waiting in your account since November 20",
+    );
+  });
+
+  test("clicks dropped before holding started aren't called past the hold ceiling", async () => {
+    const props = { ...PromoPausedNoticeEmail.PreviewProps, held: 1_250, dropped: 1_958 };
+    const { text } = await renderEmail(
+      createElement(PromoPausedNoticeEmail, props),
+      "ama@example.com",
+    );
+    expect(text).toContain("1,250 clicks");
+    expect(text).not.toContain("1,958");
+    expect(text).not.toContain("past 10,000");
   });
 
   test("a Free account under Pro's allowance is offered Pro with the promo", async () => {
@@ -684,6 +712,27 @@ describe("weekly summary", () => {
     expect(page).toContain(
       "250 more clicks past 10,000 weren&#x27;t recorded. Pro includes 10,000.",
     );
+  });
+
+  test("clicks dropped before holding started aren't called past the hold ceiling", async () => {
+    const page = await html({ reason: "paused", count: 3_208, held: 1_250 });
+
+    expect(page).toContain("1,250 clicks this month are waiting in your account.");
+    expect(page).toContain(
+      "The rest are saved for 30 days and appear in your analytics when you upgrade. Pro includes 10,000.",
+    );
+    expect(page).not.toContain("1,958");
+    expect(page).not.toContain("past 10,000");
+  });
+
+  test("the past-ceiling sentence needs the hold ceiling reached and clicks dropped", () => {
+    expect(droppedPastHeldSentence(1_958, 1_250)).toBeNull();
+    expect(droppedPastHeldSentence(0, 10_000)).toBeNull();
+    expect(droppedPastHeldSentence(1_958, 0)).toBeNull();
+    expect(droppedPastHeldSentence(312, 10_000)).toBe(
+      "312 more clicks past 10,000 weren't recorded.",
+    );
+    expect(droppedPastHeldSentence(1, 10_000)).toBe("1 more click past 10,000 wasn't recorded.");
   });
 
   test("a Free account at 60%+ of the cap gets its usage with a link to Pro", async () => {

@@ -117,10 +117,10 @@ export function TrackingPausedNotice({
           <p className="min-w-0">
             You&apos;ve reached this month&apos;s{" "}
             <span className="tabular-nums">{FREE_EVENTS_LIMIT.toLocaleString()}</span> visible
-            clicks. Since {formatResetDay(pause.pausedAt)} your links got{" "}
+            clicks. Since {formatResetDay(pause.heldSince)} your links got{" "}
             <span className="font-medium tabular-nums">{pause.held.toLocaleString()}</span> more.
             They&apos;re saved for {HELD_VISIT_RETENTION_DAYS} days: upgrade to Pro to see them.
-            {pause.dropped > 0 && (
+            {pause.dropped > 0 && pause.held >= FREE_HELD_LIMIT && (
               <>
                 {" "}
                 <span className="tabular-nums">{pause.dropped.toLocaleString()}</span> more past{" "}

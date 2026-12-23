@@ -103,6 +103,7 @@ export const subscriptionsRouter = createTRPCRouter({
     let qrCodeCount = 0;
     let domainCount = 0;
     let heldTotal = 0;
+    let heldSince: Date | null = null;
     // Only capped paid plans meter domains (Free can't add one, Ultra has no cap).
     const meterDomains = !isTeamWorkspace && caps.domainLimit !== undefined && caps.domainLimit > 0;
 
@@ -138,6 +139,7 @@ export const subscriptionsRouter = createTRPCRouter({
 
       monthlyLinkCount = linkCount;
       heldTotal = held.count;
+      heldSince = held.since;
       monthlyEventCount = eventCount;
       folderCount = Number(folderCountResult?.[0]?.count ?? 0);
       qrCodeCount = qrCodeCountResult;
@@ -188,6 +190,7 @@ export const subscriptionsRouter = createTRPCRouter({
             held: planCtx?.userRecord.heldEventCount ?? 0,
             dropped: planCtx?.userRecord.droppedEventCount ?? 0,
             pausedAt: planCtx?.userRecord.eventTrackingPausedAt ?? null,
+            firstHeldAt: heldSince,
           }),
           // Visits held over the quota still stored (30 days), shown once the account upgrades.
           heldTotal,

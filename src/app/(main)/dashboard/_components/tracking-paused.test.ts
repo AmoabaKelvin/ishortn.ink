@@ -76,6 +76,7 @@ describe("trackingPausedBannerState", () => {
     held: 0,
     dropped: 312,
     pausedAt: new Date(Date.UTC(2026, 10, 18)),
+    heldSince: new Date(Date.UTC(2026, 10, 18)),
     resetsAt: new Date(Date.UTC(2026, 11, 1)),
   };
   const subscription = (

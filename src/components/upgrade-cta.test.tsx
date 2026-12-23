@@ -117,6 +117,7 @@ describe("limit-moment prompts", () => {
   const compare = (source: string) => `/dashboard/pricing?highlight=pro&source=${source}`;
   const pause = {
     pausedAt: new Date("2026-11-12T09:00:00Z"),
+    heldSince: new Date("2026-11-12T09:00:00Z"),
     resetsAt: new Date("2026-12-01T00:00:00Z"),
     held: 0,
     dropped: 4210,
@@ -164,6 +165,29 @@ describe("limit-moment prompts", () => {
     expect(text(banner(10000, 312))).toContain(
       "your links got 10,000 more. They're saved for 30 days: upgrade to Pro to see them. 312 more past 10,000 weren't saved.",
     );
+  });
+
+  test("an account paused before clicks were held dates them from the first held click and names no dropped ones", () => {
+    const html = free(
+      <TrackingPausedNotice
+        pause={{
+          ...pause,
+          held: 1250,
+          dropped: 1958,
+          pausedAt: new Date("2026-12-06T10:00:00Z"),
+          heldSince: new Date("2026-12-16T14:00:00Z"),
+        }}
+        target={{ plan: "pro", label: "Upgrade to Pro" }}
+        promo={null}
+        onDismiss={() => {}}
+      />,
+    );
+    expect(text(html)).toContain(
+      "You've reached this month's 1,000 visible clicks. Since Dec 16 your links got 1,250 more. They're saved for 30 days: upgrade to Pro to see them.",
+    );
+    expect(text(html)).not.toContain("Dec 6");
+    expect(text(html)).not.toContain("1,958");
+    expect(text(html)).not.toContain("past 10,000");
   });
 
   test("the held-clicks notice names the count and first day, and renders nothing without any", () => {
