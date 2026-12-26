@@ -1,16 +1,17 @@
 ---
-title: "TinyURL Alternatives in 2026: Free Options With Click Stats"
-seoTitle: "TinyURL Alternatives 2026: Free Ones With Stats"
-description: "TinyURL Free shows no clicks and can't edit links. iShortn and Short.io do both for free. Four alternatives compared on limits, price and switching."
+title: "TinyURL Alternatives in 2026: Free and Open-Source Options With Click Stats"
+seoTitle: "TinyURL Alternatives 2026: Free and Open Source"
+description: "TinyURL Free shows no clicks and can't edit links. Six alternatives compared on free limits, price and domains, including Dub and open-source YOURLS and Kutt."
 date: "2026-11-25"
+updated: "2026-12-27"
 author: "Kelvin Amoaba"
 tags: ["tinyurl alternative", "url shortener", "comparison", "link analytics"]
 published: true
 ---
 
-The TinyURL alternatives worth comparing are iShortn, Short.io, Rebrandly and Bitly. If you want click stats and links you can edit without paying, iShortn and Short.io give you both on their free plans. TinyURL has been around for more than 20 years and still does the basic job well: you paste a long link, you get a short one, and it never expires. Most people go looking for an alternative after they share a link and want to know whether anyone clicked it. TinyURL's free plan can't tell you.
+The TinyURL alternatives worth comparing are iShortn, Short.io, Rebrandly, Bitly and Dub, plus open-source shorteners such as YOURLS, Kutt and Shlink if you'd rather host your own. If you want click stats and links you can edit without paying, iShortn and Short.io give you both on their free plans. TinyURL has been around for more than 20 years and still does the basic job well: you paste a long link, you get a short one, and it never expires. Most people go looking for an alternative after they share a link and want to know whether anyone clicked it. TinyURL's free plan can't tell you.
 
-This guide covers what TinyURL Free does and doesn't include, then four alternatives, what each one gives you for free, and what it costs when you need more. We make iShortn, one of the options. Every competitor fact comes from that company's own pricing or help pages, checked on 21 November 2026. Prices change, so check the live pages before you decide.
+This guide covers what TinyURL Free does and doesn't include, then five alternatives, what each one gives you for free, and what it costs when you need more, and the open-source options. We make iShortn, one of the options. Every competitor fact comes from that company's own pricing or help pages, first checked on 21 November 2026 and rechecked on 21 December 2026. Prices change, so check the live pages before you decide.
 
 ## What TinyURL Free includes, and what it doesn't
 
@@ -38,9 +39,11 @@ TinyURL's paid plans start with Pro, which is $9 a month billed annually ($108 a
 | **Short.io** | 1,000 in total | Yes, 50,000 clicks a month | Yes | Yes, up to 5 | Hobby |
 | **Rebrandly** | 10 a month | 100 clicks a month in detail | No | 1 custom domain (your own or a free `.bio` domain) | Essentials |
 | **Bitly** | 5 a month | No | No | No | Core, $10/month billed annually |
+| **Dub** | 25 a month | Yes, 1,000 events a month, 30 days of history | Yes | Yes, up to 3 | Pro, $30/month ($27 billed yearly) |
+| **Self-hosted (YOURLS, Kutt, Shlink)** | Unlimited | Yes, on your own server | Yes | Yes | Free software, you pay for hosting |
 | **TinyURL** | 30 a month | No | No | No | Pro, $9/month billed annually |
 
-Sources: [Short.io pricing](https://short.io/pricing) and [help center](https://help.short.io/en/articles/10028790-how-to-edit-destination-original-url), [Rebrandly pricing](https://www.rebrandly.com/pricing), [Bitly pricing](https://bitly.com/pages/pricing), [TinyURL pricing](https://tinyurl.com/app/pricing), all checked 21 November 2026.
+Sources: [Short.io pricing](https://short.io/pricing) and [help center](https://help.short.io/en/articles/10028790-how-to-edit-destination-original-url), [Rebrandly pricing](https://www.rebrandly.com/pricing), [Bitly pricing](https://bitly.com/pages/pricing), [Dub pricing](https://dub.co/pricing/links), [TinyURL pricing](https://tinyurl.com/app/pricing), all rechecked 21 December 2026.
 
 ## 1. iShortn: the same 30 free links, with stats and editing
 
@@ -82,6 +85,24 @@ We've listed every limit on Bitly Free in [Bitly free plan limits](/blog/bitly-f
 
 **Best for:** teams that will pay for a paid Bitly plan and want a well-known vendor.
 
+## 5. Dub: free custom domains, built for developers
+
+[Dub](https://dub.co/pricing/links) Free includes 25 new links and 1,000 tracked events a month, 3 custom domains and 30 days of analytics for one user, and you can [edit a link's destination](https://dub.co/help/article/how-to-create-link) as often as you like. Pro is $30 a month ($27 billed yearly) for 1,000 new links, 50,000 events, 10 custom domains and 3 users.
+
+**Watch for:** 25 links a month is fewer than TinyURL Free's 30, and the step from Free to Pro is steep for a small business. Most of Dub's newer features are for affiliate and partner programs.
+
+**Best for:** developers who want a custom domain and an API on a free plan. Our [Dub alternatives](/blog/dub-alternatives) guide covers its plans in more detail, or see [Dub vs iShortn](/compare/dub).
+
+## 6. Open-source shorteners: run it yourself
+
+If you have a developer and a server, you can skip plans altogether. [YOURLS](https://github.com/YOURLS/YOURLS) (PHP and MySQL, with a large plugin library), [Kutt](https://github.com/thedevs-network/kutt) (Node.js, with custom domains, passwords and expiry times on links) and [Shlink](https://github.com/getshlink/shlink) (a PHP service built around its API) are all MIT-licensed and free to run. Dub's core is open source too, under AGPLv3.
+
+iShortn's code is MIT-licensed as well, and you can [self-host it](/docs/self-hosting) on Cloudflare Workers. [Open-source URL shorteners compared](/open-source-url-shortener) puts their licenses, stacks and hosted versions side by side.
+
+**Watch for:** you take on hosting, upgrades, backups and uptime, and there's no support team to call if links stop redirecting.
+
+**Best for:** teams with a developer who want unlimited links on their own domain and full control of the click data.
+
 ## When TinyURL is still the right choice
 
 TinyURL is fine if you don't need to know who clicked. If you share a long link once in a chat or an email, TinyURL is quick, its links never expire, and you can shorten 30 links a month on a free account. If you already pay for TinyURL Pro, it keeps 2 years of analytics history, so there's little reason to move.
@@ -107,6 +128,14 @@ No. Changing a link's destination and deleting links are paid features on TinyUR
 ### Do TinyURL links expire?
 
 Free and Pro links never expire by default, according to TinyURL's pricing page. Bulk links expire after 90 days by default.
+
+### Is there a TinyURL alternative with click analytics and a custom domain?
+
+Yes. Short.io Free includes up to 5 custom domains and 50,000 tracked clicks a month, with 1,000 links in total. Dub Free includes 3 custom domains and 1,000 tracked events a month. iShortn shows clicks on every free link, and custom domains start on Pro at $8 a month with 3 domains.
+
+### Is there an open-source alternative to TinyURL?
+
+Yes. YOURLS, Kutt and Shlink are MIT-licensed shorteners you host yourself, and iShortn's code is MIT-licensed too. Dub is open source under AGPLv3, with some enterprise features under a commercial license.
 
 ### What's the best free TinyURL alternative?
 
