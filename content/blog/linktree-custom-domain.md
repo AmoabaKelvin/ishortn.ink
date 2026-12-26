@@ -1,9 +1,9 @@
 ---
 title: "Linktree Custom Domain: Can You Use Your Own Domain? (And What to Use Instead)"
-seoTitle: "Linktree Custom Domain: Not Supported. What Works"
-description: "Linktree has no custom domain option on any plan, and forwarding your domain still shows linktr.ee. How to put a tracked bio page on your own domain."
+seoTitle: "Linktree Custom Domain: No. How to Redirect One"
+description: "Linktree has no custom domain option on any plan. How to redirect your domain to Linktree, why masking fails, and how to put a bio page on your own domain."
 date: "2026-11-23"
-updated: "2026-11-30"
+updated: "2026-12-27"
 author: "Kelvin Amoaba"
 tags: ["link in bio", "linktree", "custom domain", "branding", "guide"]
 published: true
@@ -13,7 +13,7 @@ No, you can't use a custom domain with Linktree. Its help center says it directl
 
 So if you bought yourname.com, or already have a business domain, and want your link-in-bio page to live there instead of on linktr.ee, you need either a workaround or a different tool. The usual workaround is forwarding the domain to linktr.ee, but visitors then see the address change to linktr.ee as the page loads.
 
-This post covers why a custom domain on your bio page is worth having, the workarounds people try with Linktree and where they fall short, and how to set up a bio page on your own domain. We make iShortn, which does this on its Pro plan. We'll also say where Linktree is still the better choice.
+This post covers why a custom domain on your bio page is worth having, the workarounds people try with Linktree and where they fall short, how to redirect a domain to Linktree if that's enough for you, and how to set up a bio page on your own domain. We make iShortn, which does this on its Pro plan. We'll also say where Linktree is still the better choice.
 
 ## Why put your bio page on your own domain?
 
@@ -35,6 +35,21 @@ Since Linktree can't serve your page on your domain, people try other routes:
 - **Use a one-page site builder.** Tools like Carrd let you put a simple page on a custom domain cheaply. Carrd's analytics (Google Analytics or its own) need the $19/yr Pro Standard plan, though, and it has no per-link click tracking or short links. (Our [iShortn vs Carrd](/compare/carrd) page has the details.)
 
 What most people actually want is a link-in-bio builder, on their domain, with tracking on every link. That's what we built.
+
+## How to redirect your domain to Linktree
+
+If you only want a memorable address that lands on your Linktree, a redirect at your registrar is enough, and it takes a few minutes. Linktree doesn't offer forwarding tools, so all of this happens at the company you bought the domain from. Menu names differ between registrars. Namecheap calls it Redirect Domain and GoDaddy calls it Forwarding. The steps are the same:
+
+1. Copy your full Linktree address, for example `https://linktr.ee/yourname`.
+2. In your registrar's dashboard, open the domain and find the forwarding or redirect setting.
+3. Paste your Linktree address as the destination.
+4. Choose a permanent (301) redirect, and pick "forward only" if you're offered a choice between that and "forward with masking".
+5. Set up `www` too, so `www.yourname.com` and `yourname.com` both work.
+6. Wait for the change to go live, then open the domain on your phone and check it lands on your Linktree.
+
+**Why masking doesn't work.** Masked forwarding loads the destination inside a frame so your own domain stays in the address bar. Linktree's pages send an `X-Frame-Options: SAMEORIGIN` header, which tells browsers not to show them inside another site's frame, so a masked domain shows a blank page instead of your links. We checked the header on 26 December 2026.
+
+**What a redirect gets you.** A short address you can print or say out loud. Once the page loads, visitors see linktr.ee in the address bar, and the visit shows up in Linktree's analytics as usual. If you want the page itself to live on your domain, you need a bio page tool that supports custom domains, which is what the rest of this post covers.
 
 ## How a bio page on your own domain works in iShortn
 
@@ -109,17 +124,31 @@ To be fair to Linktree:
 
 If the custom domain is the thing you're after, Linktree can't do it, and iShortn Pro can, along with tracked links, short links and QR codes on the same domain. The full side-by-side is on our [iShortn vs Linktree](/compare/linktree) page. If you're a creator or freelancer, [link in bio for creators](/solutions/creators) shows how the bio page, short links and QR codes fit together.
 
-## Quick answers
+## FAQ
 
-**Can I use my own domain with Linktree?** No. Linktree's help center says it doesn't support custom domains. You can forward a domain to your Linktree page at your registrar, but the address in the browser changes to linktr.ee.
+### Can I use my own domain with Linktree?
 
-**Can I use a subdomain like links.mybrand.com?** Not on Linktree. On iShortn Pro, yes, and it's the recommended setup if your main domain already has a website.
+No. Linktree's help center says it doesn't support custom domains. You can forward a domain to your Linktree page at your registrar, but the address in the browser changes to linktr.ee.
 
-**Do I need to buy a new domain?** No. A subdomain of the domain you already own works.
+### How do I redirect my domain to Linktree?
 
-**Can I bring my Linktree links with me?** Yes. Paste your linktr.ee address when you create an iShortn bio page, and the import copies your title, bio, photo, social icons and links. Your Linktree page isn't changed, so you can keep it live while you switch.
+At your domain registrar, add a permanent (301) forward from your domain to your full linktr.ee address, and choose forwarding without masking. Masked forwarding shows a blank page, because Linktree doesn't allow its pages to load inside another site's frame.
 
-**Can I keep my short links and bio page on the same domain?** Yes. The bio page sits at the root (`links.mybrand.com`), and short links sit at paths underneath (`links.mybrand.com/offer`).
+### Can I use a subdomain like links.mybrand.com?
+
+Not on Linktree. On iShortn Pro, yes, and it's the recommended setup if your main domain already has a website.
+
+### Do I need to buy a new domain?
+
+No. A subdomain of the domain you already own works.
+
+### Can I bring my Linktree links with me?
+
+Yes. Paste your linktr.ee address when you create an iShortn bio page, and the import copies your title, bio, photo, social icons and links. Your Linktree page isn't changed, so you can keep it live while you switch.
+
+### Can I keep my short links and bio page on the same domain?
+
+Yes. The bio page sits at the root (`links.mybrand.com`), and short links sit at paths underneath (`links.mybrand.com/offer`).
 
 ## Put your bio page on your own domain
 
