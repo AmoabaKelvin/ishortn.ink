@@ -139,6 +139,40 @@ describe("extractFaqs", () => {
     expect(extractFaqs("No headings at all.")).toEqual([]);
   });
 
+  it("reads bold-question paragraphs from a ## Quick answers section", () => {
+    const faqs = extractFaqs(
+      [
+        "## Quick answers",
+        "**Is it *free*?** Yes, see [pricing](/pricing).",
+        "It also has a free trial.",
+        "**Note:** not a question.",
+        "**Can I export?**",
+        "Yes.",
+        "**Empty?**",
+        "## Conclusion",
+        "**Not a question?** Nope.",
+      ].join("\n\n"),
+    );
+    expect(faqs).toEqual([
+      {
+        question: "Is it free?",
+        answer: "Yes, see pricing. It also has a free trial. Note: not a question.",
+      },
+      { question: "Can I export?", answer: "Yes." },
+    ]);
+  });
+
+  it("reads ### and bold questions in the same section", () => {
+    const faqs = extractFaqs(
+      "## FAQ\n\n### Heading?\n\nA one.\n\n**Bold?** A two.\n\n### Another?\n\nA three.",
+    );
+    expect(faqs).toEqual([
+      { question: "Heading?", answer: "A one." },
+      { question: "Bold?", answer: "A two." },
+      { question: "Another?", answer: "A three." },
+    ]);
+  });
+
   it("extracts the FAQ sections of real posts", async () => {
     const bitly = await getPostBySlug("bitly-alternatives");
     expect(bitly!.faqs.length).toBeGreaterThanOrEqual(4);
@@ -156,6 +190,23 @@ describe("extractFaqs", () => {
     const googleReviews = faqsOf("qr-code-for-google-reviews");
     expect(googleReviews.length).toBe(7);
     expect(googleReviews[0]!.question).toBe("How do I create a QR code for a Google review?");
+    const flyers = faqsOf("qr-code-for-flyers");
+    expect(flyers.length).toBeGreaterThanOrEqual(4);
+    expect(flyers[0]!.question).toBe("How do I make a QR code for a flyer for free?");
+    expect(flyers[0]!.answer.startsWith("Use our QR code generator")).toBe(true);
+    for (const slug of [
+      "how-to-add-multiple-links-to-instagram-bio",
+      "qr-code-custom-domain",
+      "qr-codes-for-trade-shows",
+      "whatsapp-link-with-message",
+      "utm-naming-convention",
+      "linktree-alternatives",
+      "qr-code-on-business-cards",
+      "qr-codes-for-teachers",
+      "qr-code-for-instruction-manuals",
+    ]) {
+      expect(faqsOf(slug).length).toBeGreaterThanOrEqual(3);
+    }
   });
 });
 
