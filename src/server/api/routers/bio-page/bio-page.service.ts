@@ -19,6 +19,7 @@ import {
   serializeWhatsApp,
   WHATSAPP_DEFAULT_LABEL,
 } from "@/components/bio/whatsapp";
+import { effectivePlan } from "@/lib/billing/entitlements";
 import {
   canRemoveBioBranding,
   canScheduleBioBlocks,
@@ -85,6 +86,7 @@ import {
   rethrowBioDuplicate,
   sameBioTheme,
   servableBioPageWhere,
+  shouldNoindexBioPage,
 } from "./utils";
 
 import type { PublicTRPCContext, WorkspaceTRPCContext } from "../../trpc";
@@ -97,6 +99,7 @@ import type {
   UpdateBioBlockInput,
   UpdateBioPageInput,
 } from "./bio-page.input";
+import type { PlanGrace } from "@/lib/billing/entitlements";
 import type { BioBlock, BioPageTheme, BioSocialLink } from "@/server/db/schema";
 import type { ImageType } from "@/server/lib/storage/types";
 import type { MySqlColumn } from "drizzle-orm/mysql-core";
@@ -1077,7 +1080,26 @@ export type PublicBioPage = {
   seoDescription: string | null;
   socialImageUrl: string | null;
   customDomain: string | null;
+  /** Keep out of search indexes (see shouldNoindexBioPage). */
+  noindex: boolean;
   blocks: PublicBioBlock[];
+};
+
+// Enough of the owner to decide servability and whether the page may be indexed.
+const PUBLIC_BIO_OWNER_RELATION = {
+  columns: {
+    ...PUBLIC_BIO_OWNER_COLUMNS,
+    createdAt: true,
+    planGracePlan: true,
+    planGraceEndsAt: true,
+    planGraceReason: true,
+  },
+  with: { subscriptions: true },
+} as const;
+
+type PublicBioOwnerRow = PlanGrace & {
+  createdAt: Date | null;
+  subscriptions: Parameters<typeof effectivePlan>[0] | null;
 };
 
 function isBlockLive(block: BioBlock, now: number): boolean {
@@ -1090,6 +1112,7 @@ function isBlockLive(block: BioBlock, now: number): boolean {
 async function assemblePublicBioPage(
   db: PublicTRPCContext["db"],
   page: typeof bioPage.$inferSelect,
+  owner: PublicBioOwnerRow | null | undefined,
 ): Promise<PublicBioPage> {
   const blocks = await db.query.bioBlock.findMany({
     where: eq(bioBlock.bioPageId, page.id),
@@ -1164,6 +1187,17 @@ async function assemblePublicBioPage(
     seoDescription: page.seoDescription,
     socialImageUrl: page.socialImageUrl,
     customDomain: page.customDomain,
+    noindex: shouldNoindexBioPage({
+      // Team pages are paid workspaces, like isOwnerOnPaidPlan treats team links.
+      plan:
+        page.teamId !== null
+          ? "ultra"
+          : owner
+            ? effectivePlan(owner.subscriptions ?? undefined, owner)
+            : "free",
+      ownerCreatedAt: owner?.createdAt ?? null,
+      visibleBlockCount: publicBlocks.length,
+    }),
     blocks: publicBlocks,
   };
 }
@@ -1174,10 +1208,10 @@ export async function getPublicBioPageBySlug(
 ): Promise<PublicBioPage | null> {
   const page = await ctx.db.query.bioPage.findFirst({
     where: servableBioPageWhere(eq(bioPage.slug, slug)),
-    with: { user: { columns: PUBLIC_BIO_OWNER_COLUMNS } },
+    with: { user: PUBLIC_BIO_OWNER_RELATION },
   });
   if (!page || !isBioOwnerServable(page.user)) return null;
-  return assemblePublicBioPage(ctx.db, page);
+  return assemblePublicBioPage(ctx.db, page, page.user);
 }
 
 export async function getPublicBioPageByDomain(
@@ -1190,10 +1224,10 @@ export async function getPublicBioPageByDomain(
     .replace(/^www\./, "");
   const page = await ctx.db.query.bioPage.findFirst({
     where: servableBioPageWhere(eq(bioPage.customDomain, normalized)),
-    with: { user: { columns: PUBLIC_BIO_OWNER_COLUMNS } },
+    with: { user: PUBLIC_BIO_OWNER_RELATION },
   });
   if (!page || !isBioOwnerServable(page.user)) return null;
-  return assemblePublicBioPage(ctx.db, page);
+  return assemblePublicBioPage(ctx.db, page, page.user);
 }
 
 // ---------------------------------------------------------------------------

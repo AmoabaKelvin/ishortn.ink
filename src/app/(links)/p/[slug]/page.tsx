@@ -29,6 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     alternates: {
       canonical: page.customDomain ? `https://${page.customDomain}` : `/p/${slug}`,
     },
+    ...(page.noindex && { robots: { index: false, follow: false } }),
     openGraph: { title, description, type: "profile" },
     twitter: { card: "summary_large_image", title, description },
   };

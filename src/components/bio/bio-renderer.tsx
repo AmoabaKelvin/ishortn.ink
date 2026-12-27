@@ -192,6 +192,10 @@ export function BioRenderer({
   );
 }
 
+// Owner-supplied links are user-generated content: Google's guidance is ugc/nofollow, which also
+// stops bio pages being worth signing up for as link-building backlinks.
+const OWNER_LINK_REL = "ugc nofollow noreferrer";
+
 function BioBlockView({
   block,
   t,
@@ -237,7 +241,7 @@ function BioBlockView({
         <a
           href={block.href}
           target="_blank"
-          rel="noreferrer"
+          rel={OWNER_LINK_REL}
           aria-label={block.alt ? undefined : "Open link"}
           className="block transition-opacity hover:opacity-90"
         >
@@ -281,7 +285,7 @@ function BioBlockView({
                 key={`${s.platform}-${i}`}
                 href={s.url}
                 target="_blank"
-                rel="noreferrer"
+                rel={OWNER_LINK_REL}
                 aria-label={s.platform}
                 className="opacity-80 transition-opacity hover:opacity-100"
               >
@@ -318,7 +322,8 @@ function BioBlockView({
       return (
         <a
           href={href}
-          {...(block.type === "email" ? {} : { target: "_blank", rel: "noreferrer" })}
+          rel={block.type === "email" ? "ugc nofollow" : OWNER_LINK_REL}
+          {...(block.type === "email" ? {} : { target: "_blank" })}
           className="flex w-full items-center justify-center gap-2 break-words px-5 py-3.5 text-center text-sm font-medium shadow-sm transition-transform motion-safe:hover:-translate-y-0.5"
           style={style}
         >
