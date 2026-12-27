@@ -256,6 +256,27 @@ export function isBioOwnerServable(owner: PublicBioOwner | null | undefined): bo
   return !owner.deletedAt && !owner.banned && !owner.restrictedAt;
 }
 
+/** How long a new free account's bio pages stay out of search indexes. */
+export const NEW_FREE_BIO_NOINDEX_MS = 14 * 24 * 60 * 60 * 1000;
+
+/**
+ * Brand-new free accounts are where link-building spam signs up, so their pages (and any page
+ * with nothing to show) are noindexed until the account has some age. Paid and team pages, and
+ * free accounts older than the window, stay indexable.
+ */
+export function shouldNoindexBioPage(input: {
+  plan: Plan;
+  ownerCreatedAt: Date | null;
+  visibleBlockCount: number;
+  now?: number;
+}): boolean {
+  if (input.visibleBlockCount === 0) return true;
+  if (input.plan !== "free") return false;
+  // A missing signup date can't prove the account is old.
+  if (!input.ownerCreatedAt) return true;
+  return (input.now ?? Date.now()) - input.ownerCreatedAt.getTime() < NEW_FREE_BIO_NOINDEX_MS;
+}
+
 export const BIO_TEXT_REJECTED_MESSAGE =
   "This text reads like an account or sign-in notice, which bio pages can't show. If this is a mistake, please contact support.";
 

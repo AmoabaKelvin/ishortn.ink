@@ -1081,7 +1081,9 @@ describe.skipIf(!testDatabaseUrl)("public bio page owner standing (MySQL)", () =
   ] as const;
 
   async function cleanup() {
+    await db.delete(schema.bioBlock).where(eq(schema.bioBlock.bioPageId, pageId));
     await db.delete(schema.bioPage).where(eq(schema.bioPage.userId, USER_ID));
+    await db.delete(schema.subscription).where(eq(schema.subscription.userId, USER_ID));
     await db.delete(schema.user).where(eq(schema.user.id, USER_ID));
   }
 
@@ -1138,6 +1140,45 @@ describe.skipIf(!testDatabaseUrl)("public bio page owner standing (MySQL)", () =
       expect(await lookup()).toBeNull();
     });
   }
+
+  describe("noindex", () => {
+    const DAY = 24 * 60 * 60 * 1000;
+
+    async function addHeading() {
+      await db
+        .insert(schema.bioBlock)
+        .values({ bioPageId: pageId, type: "heading", title: "Hello", position: 0 });
+    }
+
+    for (const [name, lookup] of lookups) {
+      test(`${name}: a new free account's page is noindexed`, async () => {
+        await addHeading();
+        expect((await lookup())?.noindex).toBe(true);
+      });
+
+      test(`${name}: a free account older than 14 days is indexable`, async () => {
+        await addHeading();
+        await setOwner({ createdAt: new Date(Date.now() - 15 * DAY) });
+        expect((await lookup())?.noindex).toBe(false);
+      });
+
+      test(`${name}: a new Pro account is indexable`, async () => {
+        await addHeading();
+        await db.insert(schema.subscription).values({
+          userId: USER_ID,
+          plan: "pro",
+          status: "active",
+          renewsAt: new Date(Date.now() + 30 * DAY),
+        });
+        expect((await lookup())?.noindex).toBe(false);
+      });
+
+      test(`${name}: a page with no visible blocks is noindexed`, async () => {
+        await setOwner({ createdAt: new Date(Date.now() - 400 * DAY) });
+        expect((await lookup())?.noindex).toBe(true);
+      });
+    }
+  });
 
   test("banning leaves isPublished as it was", async () => {
     await setOwner({ banned: true, bannedAt: new Date() });

@@ -11,7 +11,9 @@ import {
   lockBioBlockCapacity,
   referrerHostLabel,
   RESERVED_BIO_SLUGS,
+  NEW_FREE_BIO_NOINDEX_MS,
   sameBioTheme,
+  shouldNoindexBioPage,
 } from "./utils";
 
 import type { db } from "@/server/db";
@@ -286,5 +288,54 @@ describe("breakdowns", () => {
       { name: "Other", clicks: 15 + 9 + 10 + 11 },
     ]);
     expect(breakdown).toHaveLength(10);
+  });
+});
+
+describe("shouldNoindexBioPage", () => {
+  const now = Date.UTC(2026, 11, 27, 12);
+  const daysAgo = (days: number) => new Date(now - days * 24 * 60 * 60 * 1000);
+
+  test("noindexes a free account's page in its first 14 days", () => {
+    expect(
+      shouldNoindexBioPage({ plan: "free", ownerCreatedAt: daysAgo(0), visibleBlockCount: 3, now }),
+    ).toBe(true);
+    expect(
+      shouldNoindexBioPage({
+        plan: "free",
+        ownerCreatedAt: new Date(now - NEW_FREE_BIO_NOINDEX_MS + 1),
+        visibleBlockCount: 3,
+        now,
+      }),
+    ).toBe(true);
+    expect(
+      shouldNoindexBioPage({ plan: "free", ownerCreatedAt: null, visibleBlockCount: 3, now }),
+    ).toBe(true);
+  });
+
+  test("indexes free accounts older than 14 days and paid accounts of any age", () => {
+    expect(
+      shouldNoindexBioPage({
+        plan: "free",
+        ownerCreatedAt: daysAgo(14),
+        visibleBlockCount: 3,
+        now,
+      }),
+    ).toBe(false);
+    for (const plan of ["pro", "ultra"] as const) {
+      expect(
+        shouldNoindexBioPage({ plan, ownerCreatedAt: daysAgo(0), visibleBlockCount: 3, now }),
+      ).toBe(false);
+    }
+  });
+
+  test("noindexes a page with no visible blocks on any plan", () => {
+    expect(
+      shouldNoindexBioPage({
+        plan: "pro",
+        ownerCreatedAt: daysAgo(400),
+        visibleBlockCount: 0,
+        now,
+      }),
+    ).toBe(true);
   });
 });

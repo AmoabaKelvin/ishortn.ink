@@ -35,6 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     // This custom-domain root is the canonical URL for the page.
     alternates: { canonical: `https://${domain}` },
+    ...(page.noindex && { robots: { index: false, follow: false } }),
     openGraph: { title, description, type: "profile" },
     twitter: { card: "summary_large_image", title, description },
   };
