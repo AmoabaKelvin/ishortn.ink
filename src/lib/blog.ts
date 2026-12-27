@@ -168,12 +168,25 @@ function isFaqHeading(text: string): boolean {
     normalized === "frequently asked questions" ||
     normalized === "questions" ||
     normalized === "questions and answers" ||
+    normalized === "quick answers" ||
     normalized.startsWith("common questions")
   );
 }
 
-// Question/answer pairs from the post's FAQ section: the first `##` heading named like an FAQ,
-// with each `###` under it a question and the blocks below it, up to the next heading, its answer.
+// A paragraph opening with a bold question ("**Is it free?** Yes."), the "Quick answers" format:
+// returns the question and the rest of the paragraph, or null for any other block.
+function boldQuestion(node: Nodes): { question: string; rest: string } | null {
+  if (node.type !== "paragraph") return null;
+  const [first, ...rest] = node.children;
+  if (first?.type !== "strong") return null;
+  const question = collapseWhitespace(plainText(first));
+  if (!question.endsWith("?")) return null;
+  return { question, rest: rest.map((child) => plainText(child)).join("") };
+}
+
+// Question/answer pairs from the post's FAQ section: the first `##` heading named like an FAQ.
+// Under it, each `###` or paragraph opening with a bold question starts a question, and the blocks
+// below it, up to the next question or heading, are its answer.
 export function extractFaqs(content: string): Faq[] {
   const tree = remark().use(gfm).parse(content);
   const start = tree.children.findIndex(
@@ -197,6 +210,12 @@ export function extractFaqs(content: string): Faq[] {
     if (node.type === "heading" && node.depth === 3) {
       flush();
       current = { question: collapseWhitespace(plainText(node)), blocks: [] };
+      continue;
+    }
+    const bold = boldQuestion(node);
+    if (bold !== null) {
+      flush();
+      current = { question: bold.question, blocks: [bold.rest] };
       continue;
     }
     current?.blocks.push(plainText(node));
