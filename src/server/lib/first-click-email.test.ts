@@ -8,6 +8,7 @@ import * as schema from "@/server/db/schema";
 
 import {
   FIRST_CLICK_EMAIL_CLICKS_FROM,
+  FIRST_CLICK_MIN_DELAY_MS,
   isFirstClickEmailDue,
   sendFirstClickEmails,
   type FirstClickEmailCandidate,
@@ -15,7 +16,8 @@ import {
 
 import type { SendFirstClickEmailInput } from "./notifications/first-click";
 
-const HOUR = 60 * 60 * 1000;
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const NOW = new Date(FIRST_CLICK_EMAIL_CLICKS_FROM.getTime() + 20 * DAY);
 const ago = (ms: number) => new Date(NOW.getTime() - ms);
@@ -101,6 +103,7 @@ describe.skipIf(!testDatabaseUrl)("first click email job (MySQL)", () => {
   const BOUNCED = `${PREFIX}bounced`;
   const BACKLOG = `${PREFIX}backlog`;
   const NO_CLICKS = `${PREFIX}no_clicks`;
+  const EARLY_ONLY = `${PREFIX}early_only`;
   const USERS = [
     NEW,
     SENT,
@@ -114,6 +117,7 @@ describe.skipIf(!testDatabaseUrl)("first click email job (MySQL)", () => {
     BOUNCED,
     BACKLOG,
     NO_CLICKS,
+    EARLY_ONLY,
   ];
   const emailOf = (id: string) => `${id}@first-click-email.test`;
 
@@ -165,6 +169,7 @@ describe.skipIf(!testDatabaseUrl)("first click email job (MySQL)", () => {
         row(BOUNCED),
         row(BACKLOG),
         row(NO_CLICKS),
+        row(EARLY_ONLY),
       ]);
     await db.insert(schema.subscription).values({
       userId: PAID,
@@ -179,12 +184,19 @@ describe.skipIf(!testDatabaseUrl)("first click email job (MySQL)", () => {
       userId: BOUNCED,
       lastEventAt: ago(2 * HOUR),
     });
+    const linkCreatedAt = ago(4 * HOUR);
+    const afterCreation = (ms: number) => new Date(linkCreatedAt.getTime() + ms);
     await db.insert(schema.link).values(
       USERS.map((userId) => ({
         url: "https://example.com",
         alias: `${userId}`.replace(PREFIX, "fce-"),
         userId,
         teamId: null,
+        // BACKLOG's link predates its pre-launch click.
+        createdAt:
+          userId === BACKLOG
+            ? new Date(FIRST_CLICK_EMAIL_CLICKS_FROM.getTime() - 2 * DAY)
+            : linkCreatedAt,
       })),
     );
     const links = await db
@@ -204,10 +216,19 @@ describe.skipIf(!testDatabaseUrl)("first click email job (MySQL)", () => {
       ...extra,
     });
     await db.insert(schema.linkVisit).values([
-      // NEW: a mail scanner first, then the human click the email describes, then another.
-      visit(NEW, ago(3 * HOUR), { automated: true, city: "Ashburn", country: "United States" }),
-      visit(NEW, ago(2 * HOUR), { city: "Kumasi", device: "Desktop" }),
+      // NEW: the owner's test click inside the window, a mail scanner, then the human click the
+      // email describes, then another.
+      visit(NEW, afterCreation(5 * MINUTE), { city: "Tema", device: "Tablet" }),
+      visit(NEW, afterCreation(30 * MINUTE), {
+        automated: true,
+        city: "Ashburn",
+        country: "United States",
+      }),
+      visit(NEW, afterCreation(31 * MINUTE), { city: "Kumasi", device: "Desktop" }),
       visit(NEW, ago(HOUR)),
+      // EARLY_ONLY: human visits, but all within the window after the link was created.
+      visit(EARLY_ONLY, afterCreation(0)),
+      visit(EARLY_ONLY, afterCreation(FIRST_CLICK_MIN_DELAY_MS - MINUTE)),
       ...[SENT, PAID, OLD, OPTED_OUT, BANNED, RESTRICTED, INTERNAL, BOUNCED].map((userId) =>
         visit(userId, ago(HOUR)),
       ),
@@ -222,7 +243,7 @@ describe.skipIf(!testDatabaseUrl)("first click email job (MySQL)", () => {
 
   afterAll(cleanup);
 
-  test("only the qualifying account is emailed, about its first human click, once", async () => {
+  test("only the qualifying account is emailed, about its first human click after the window, once", async () => {
     const first = await sendFirstClickEmails({ now: NOW, send: record });
     const second = await sendFirstClickEmails({
       now: new Date(NOW.getTime() + HOUR),

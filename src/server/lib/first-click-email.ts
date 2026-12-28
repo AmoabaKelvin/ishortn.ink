@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, gte, inArray, isNull, min } from "drizzle-orm";
+import { and, asc, eq, gt, gte, inArray, isNull, min, sql } from "drizzle-orm";
 
 import { isInternalEmail } from "@/lib/analytics/internal-accounts";
 import { resolvePlan, type Plan } from "@/lib/billing/plans";
@@ -19,6 +19,11 @@ export const FIRST_CLICK_EMAIL_MAX_AGE_MS = 30 * DAY_MS;
  * shipped are left out and the first run doesn't send a backlog.
  */
 export const FIRST_CLICK_EMAIL_CLICKS_FROM = new Date("2026-12-22T00:00:00Z");
+/**
+ * Visits this soon after a link is created are usually the owner testing it, so they don't count
+ * as the first click.
+ */
+export const FIRST_CLICK_MIN_DELAY_MS = 30 * 60 * 1000;
 const FIRST_CLICK_EMAIL_MAX_SENDS = 200;
 const BATCH_SIZE = 100;
 
@@ -37,7 +42,10 @@ export type FirstClickEmailCandidate = {
   /** The address has an active hard bounce or complaint. */
   emailSuppressed: boolean;
   firstClickEmailSentAt: Date | null;
-  /** The account's first human (not automated) click on any link it created. */
+  /**
+   * The account's first human (not automated) click on any link it created, ignoring clicks within
+   * FIRST_CLICK_MIN_DELAY_MS of the link's creation.
+   */
   firstClickAt: Date | null;
 };
 
@@ -77,15 +85,20 @@ function canGetFirstClickEmail(
 type SendFirstClick = (input: SendFirstClickEmailInput) => Promise<boolean>;
 
 /**
- * The first human click on each account's links: when, on which link, and where from. One query
- * per batch of accounts, never one per account.
+ * The first human click on each account's links that came FIRST_CLICK_MIN_DELAY_MS or more after
+ * its link was created: when, on which link, and where from. One query per batch of accounts,
+ * never one per account.
  */
 async function firstHumanClicks(userIds: string[]) {
+  const countedVisit = and(
+    humanVisitSql,
+    sql`${linkVisit.createdAt} >= ${link.createdAt} + interval ${FIRST_CLICK_MIN_DELAY_MS / 1000} second`,
+  );
   const firsts = db
     .select({ userId: link.userId, at: min(linkVisit.createdAt).as("firstClickAt") })
     .from(linkVisit)
     .innerJoin(link, eq(link.id, linkVisit.linkId))
-    .where(and(inArray(link.userId, userIds), humanVisitSql))
+    .where(and(inArray(link.userId, userIds), countedVisit))
     .groupBy(link.userId)
     .as("firsts");
 
@@ -104,7 +117,7 @@ async function firstHumanClicks(userIds: string[]) {
     .innerJoin(link, eq(link.userId, firsts.userId))
     .innerJoin(
       linkVisit,
-      and(eq(linkVisit.linkId, link.id), eq(linkVisit.createdAt, firsts.at), humanVisitSql),
+      and(eq(linkVisit.linkId, link.id), eq(linkVisit.createdAt, firsts.at), countedVisit),
     )
     .orderBy(asc(linkVisit.id));
 
