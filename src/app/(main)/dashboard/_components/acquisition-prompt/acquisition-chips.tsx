@@ -15,13 +15,14 @@ import type { Plan } from "@/lib/billing/plans";
 
 type Channel = (typeof ACQUISITION_CHANNEL_OPTIONS)[number]["value"];
 
-// Set once the link-ready dialog has asked, so the dashboard card the same session renders (after
-// the dashboard refreshes with the new link) doesn't ask a second time.
-let askedAfterFirstLink = false;
-export const markAskedAfterFirstLink = () => {
-  askedAfterFirstLink = true;
+// Held while the link-ready dialog asks, and kept once it is answered or skipped there, so a
+// dashboard card that mounts meanwhile (the dashboard refreshes with the new link) doesn't ask at
+// the same time. Closing the dialog without an answer releases it, so the next dashboard visit asks.
+let dashboardCardHeld = false;
+export const holdDashboardCard = (held: boolean) => {
+  dashboardCardHeld = held;
 };
-export const wasAskedAfterFirstLink = () => askedAfterFirstLink;
+export const isDashboardCardHeld = () => dashboardCardHeld;
 
 type AcquisitionChipsProps = {
   source: AcquisitionPromptSource;
