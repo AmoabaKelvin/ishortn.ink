@@ -7,24 +7,26 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { POSTHOG_EVENTS, trackEvent } from "@/lib/analytics/events";
 
-import { AcquisitionChips, wasAskedAfterFirstLink } from "./acquisition-chips";
+import { AcquisitionChips, isDashboardCardHeld } from "./acquisition-chips";
 import { useDismissAcquisition } from "./acquisition-form";
 
 import type { Plan } from "@/lib/billing/plans";
 
 const CARD_EASE = [0.32, 0.72, 0, 1] as const;
 
-/** Fallback for accounts that have links but were never asked after their first one. */
+/**
+ * Fallback for accounts that have links but no answer: never asked after their first link, or they
+ * closed the link-ready dialog without answering. Skip dismisses it for good.
+ */
 export function AcquisitionPromptCard({ plan }: { plan: Plan }) {
-  const [isOpen, setIsOpen] = useState(() => !wasAskedAfterFirstLink());
+  const [held] = useState(isDashboardCardHeld);
+  const [isOpen, setIsOpen] = useState(!held);
   const [answered, setAnswered] = useState(false);
   const dismiss = useDismissAcquisition("dashboard", plan);
 
   useEffect(() => {
-    if (!wasAskedAfterFirstLink()) {
-      trackEvent(POSTHOG_EVENTS.ACQUISITION_PROMPT_SHOWN, { source: "dashboard", plan });
-    }
-  }, [plan]);
+    if (!held) trackEvent(POSTHOG_EVENTS.ACQUISITION_PROMPT_SHOWN, { source: "dashboard", plan });
+  }, [held, plan]);
 
   return (
     <AnimatePresence initial={false}>

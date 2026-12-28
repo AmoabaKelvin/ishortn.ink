@@ -202,6 +202,14 @@ describe.skipIf(!testDatabaseUrl)("audience feedback acquisition service (MySQL)
     expect((await getAcquisitionPrompt(ctxFor(FREE))).showOnDashboard).toBe(false);
   });
 
+  test("closing the link-ready dialog without an answer leaves the dashboard card", async () => {
+    expect(await askAcquisitionAfterFirstLink(ctxFor(FREE))).toBe(true);
+    await createLink(FREE);
+    // Closing the dialog writes nothing, so the question stays unanswered.
+    expect(await feedbackRow(FREE)).toBeUndefined();
+    expect((await getAcquisitionPrompt(ctxFor(FREE))).showOnDashboard).toBe(true);
+  });
+
   test("a dismissal after the first link ends every free prompt", async () => {
     await dismissAcquisition(ctxFor(FREE));
     expect(await feedbackRow(FREE)).toMatchObject({

@@ -34,8 +34,9 @@ const isAnswered = (row: AcquisitionPromptRow | null | undefined) =>
   Boolean(row?.acquisitionAnsweredAt ?? row?.submittedAt);
 
 /**
- * Whether the link-ready dialog asks after a Free account's first link: never answered and never
- * dismissed. Closing that dialog without answering records a dismissal, so it is asked once.
+ * Whether an account still has the question open: never answered and never dismissed. Only an
+ * explicit Skip, or closing the dashboard card, dismisses it; closing the link-ready dialog without
+ * answering leaves it open for the dashboard card.
  */
 export function shouldAskAfterFirstLink(row: AcquisitionPromptRow | null | undefined): boolean {
   return !isAnswered(row) && (row?.acquisitionDismissCount ?? 0) === 0;
