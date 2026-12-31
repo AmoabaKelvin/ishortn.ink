@@ -5,6 +5,7 @@ import { adminRouter } from "./routers/admin/admin.procedure";
 import { aiRouter } from "./routers/ai/ai.procedure";
 import { attributionRouter } from "./routers/attribution/attribution.procedure";
 import { audienceFeedbackRouter } from "./routers/audience-feedback/audience-feedback.procedure";
+import { billingRouter } from "./routers/billing/billing.procedure";
 import { bioPageRouter } from "./routers/bio-page/bio-page.procedure";
 import { campaignRouter } from "./routers/campaign/campaign.procedure";
 import { changelogRouter } from "./routers/changelog/changelog.procedure";
@@ -44,6 +45,7 @@ export const appRouter = createTRPCRouter({
   customDomain: customDomainRouter,
   feedback: feedbackRouter,
   audienceFeedback: audienceFeedbackRouter,
+  billing: billingRouter,
   ai: aiRouter,
   attribution: attributionRouter,
   siteSettings: siteSettingsRouter,

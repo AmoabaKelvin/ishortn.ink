@@ -1,5 +1,6 @@
 import { relations, sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   char,
   date,
@@ -17,6 +18,8 @@ import {
   unique,
   varchar,
 } from "drizzle-orm/mysql-core";
+
+import { CHECKOUT_FEEDBACK_REASONS } from "@/lib/billing/checkout-feedback";
 
 import type { StaticPayloadType, StaticQrPayload } from "@/lib/qr-generator/payload";
 import type { QRCodeStyle } from "@/lib/qr-generator/types";
@@ -1891,6 +1894,27 @@ export const checkoutStart = mysqlTable(
 );
 
 export type CheckoutStart = typeof checkoutStart.$inferSelect;
+
+// The in-app "what got in the way?" answer for one unpaid CheckoutStart; `dismissed` when closed
+// without an answer. One row per checkout start, so the card is never asked twice for it.
+export const checkoutFeedback = mysqlTable(
+  "CheckoutFeedback",
+  {
+    id: serial("id").primaryKey(),
+    userId: varchar("userId", { length: 32 }).notNull(),
+    checkoutStartId: bigint("checkoutStartId", { mode: "number", unsigned: true })
+      .notNull()
+      .unique(),
+    reason: varchar("reason", { length: 32, enum: CHECKOUT_FEEDBACK_REASONS }).notNull(),
+    detail: text("detail"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  (table) => ({
+    userIdIdx: index("checkoutFeedback_userId_idx").on(table.userId),
+  }),
+);
+
+export type CheckoutFeedback = typeof checkoutFeedback.$inferSelect;
 
 // One row per in-app cancel flow submission (cancel, downgrade or pause instead), for churn analysis.
 export const subscriptionCancellation = mysqlTable(

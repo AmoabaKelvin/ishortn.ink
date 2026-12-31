@@ -43,6 +43,9 @@ export function buildCheckoutUrl(
 /** Logged on checkouts opened from the checkout reminder email's button. */
 export const CHECKOUT_REMINDER_SOURCE = "checkout_reminder";
 
+/** Logged on checkouts reopened from the in-app card shown after an unpaid checkout. */
+export const CHECKOUT_RETURN_SOURCE = "checkout_return";
+
 /** The interval limit-moment prompts quote and check out on: the pricing default for Free. */
 export const UPGRADE_PROMPT_INTERVAL: BillingInterval = "monthly";
 

@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { POSTHOG_EVENTS, trackEvent } from "@/lib/analytics/events";
 
+import { useCheckoutFollowUpShown } from "../checkout-follow-up-card";
 import { AcquisitionChips, isDashboardCardHeld } from "./acquisition-chips";
 import { useDismissAcquisition } from "./acquisition-form";
 
@@ -23,14 +24,18 @@ export function AcquisitionPromptCard({ plan }: { plan: Plan }) {
   const [isOpen, setIsOpen] = useState(!held);
   const [answered, setAnswered] = useState(false);
   const dismiss = useDismissAcquisition("dashboard", plan);
+  // The unpaid-checkout card asks first; this one waits for the next visit.
+  const suppressed = useCheckoutFollowUpShown();
 
   useEffect(() => {
-    if (!held) trackEvent(POSTHOG_EVENTS.ACQUISITION_PROMPT_SHOWN, { source: "dashboard", plan });
-  }, [held, plan]);
+    if (!held && !suppressed) {
+      trackEvent(POSTHOG_EVENTS.ACQUISITION_PROMPT_SHOWN, { source: "dashboard", plan });
+    }
+  }, [held, suppressed, plan]);
 
   return (
     <AnimatePresence initial={false}>
-      {isOpen && (
+      {isOpen && !suppressed && (
         <motion.section
           key="acquisition-prompt-card"
           aria-labelledby="acquisition-prompt-title"

@@ -67,6 +67,11 @@ export const POSTHOG_EVENTS = {
   // no_url, or stalled (the URL arrived but the page was still here after 8 s), plus `plan`,
   // `interval`, `source` and `retried`. The server records failed requests as `checkout_failed`.
   CHECKOUT_REDIRECT_FAILED: "checkout_redirect_failed",
+  // "What got in the way?" card after an unpaid checkout (checkout-follow-up-card.tsx). `shown`:
+  // the checkout's `plan`, `interval`, `source` and `seconds_since_checkout`; `answered`: `reason`.
+  CHECKOUT_FOLLOWUP_SHOWN: "checkout_followup_shown",
+  CHECKOUT_FOLLOWUP_ANSWERED: "checkout_followup_answered",
+  CHECKOUT_FOLLOWUP_DISMISSED: "checkout_followup_dismissed",
   // Pause offered in the cancel flow (downgrade-feedback-modal.tsx)
   CANCEL_OFFER_SHOWN: "cancel_offer_shown",
   SUBSCRIPTION_PAUSED: "subscription_paused",
