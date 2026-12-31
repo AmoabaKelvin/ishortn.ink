@@ -8,6 +8,7 @@ import { subscriptionInterval } from "@/lib/billing/plans";
 import { paddlePriceId } from "@/lib/paddle/config";
 import { cn } from "@/lib/utils";
 import { displayName } from "@/lib/utils/user-name";
+import { getCheckoutFollowUp } from "@/server/lib/checkout-follow-up";
 import { ensureUser } from "@/server/lib/ensure-user";
 import { hasBouncedEmail } from "@/server/lib/notifications/suppression";
 
@@ -15,6 +16,7 @@ import { AnnualSwitchCard } from "./_components/annual-switch-card";
 import { annualSwitchOffer } from "./_components/annual-switch-state";
 import { AttributionRecorder } from "./_components/attribution-recorder";
 import { BouncedEmailBanner } from "./_components/bounced-email-banner";
+import { CheckoutFollowUpProvider } from "./_components/checkout-follow-up-card";
 import { DomainMigrationGate } from "./_components/domain-migration-gate";
 import { DashboardNav } from "./_components/navigation/header";
 import { SidebarWrapper } from "./_components/navigation/sidebar-wrapper";
@@ -153,10 +155,15 @@ export default async function DashboardLayout({ children }: Props) {
 
   // Fetched after ensureUser so a just-provisioned user has a row. The sidebar reads the same
   // cache() entry, so the paused-tracking banner adds no query. The grace notice is fetched
-  // alongside so its banner is in the first render instead of shifting the page after hydration.
-  const [subscription, graceNotice] = session?.userId
-    ? await Promise.all([getDashboardSubscription(), getDashboardGraceNotice()])
-    : [null, undefined];
+  // alongside so its banner is in the first render instead of shifting the page after hydration, as
+  // is the unpaid-checkout card (its one indexed read fails closed: no card).
+  const [subscription, graceNotice, checkoutFollowUp] = session?.userId
+    ? await Promise.all([
+        getDashboardSubscription(),
+        getDashboardGraceNotice(),
+        getCheckoutFollowUp(session.userId).catch(() => null),
+      ])
+    : [null, undefined, null];
   const trackingPaused = trackingPausedBannerState(subscription);
   const promo = promoBannerState({
     subscription,
@@ -164,6 +171,8 @@ export default async function DashboardLayout({ children }: Props) {
   });
   const upgradeOffer = upgradeOfferPromo({ subscription, isRestricted });
   const directCheckout = canDirectCheckout({ subscription, isRestricted });
+  // Only accounts that could start a checkout are asked why one wasn't paid.
+  const checkoutFollowUpInitial = directCheckout ? checkoutFollowUp : null;
   const graceOffer = graceOfferPromo({ subscription, notice: graceNotice, isRestricted });
   // Dismissal is read on the client (annual-switch-card.tsx).
   const annualOffer = annualSwitchOffer({
@@ -229,7 +238,9 @@ export default async function DashboardLayout({ children }: Props) {
                 promo={graceOffer}
                 interval={subscriptionInterval(subscription?.subscriptions)}
               />
-              {children}
+              <CheckoutFollowUpProvider initial={checkoutFollowUpInitial}>
+                {children}
+              </CheckoutFollowUpProvider>
             </div>
           </div>
         </div>

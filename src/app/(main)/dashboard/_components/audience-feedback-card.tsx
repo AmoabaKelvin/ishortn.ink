@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { api } from "@/trpc/react";
 
+import { useCheckoutFollowUpShown } from "./checkout-follow-up-card";
 import { AudienceFeedbackModal } from "./navigation/audience-feedback-modal";
 
 type AudienceFeedbackCardProps = {
@@ -19,6 +20,7 @@ const CARD_EASE = [0.32, 0.72, 0, 1] as const;
 export function AudienceFeedbackCard({ hasLinks, suppressed = false }: AudienceFeedbackCardProps) {
   const [isOpen, setIsOpen] = useState(false);
   const utils = api.useUtils();
+  const checkoutFollowUpShown = useCheckoutFollowUpShown();
 
   const { data: status } = api.audienceFeedback.getStatus.useQuery(undefined, {
     staleTime: 60_000,
@@ -40,6 +42,7 @@ export function AudienceFeedbackCard({ hasLinks, suppressed = false }: AudienceF
 
   const shouldShow =
     !suppressed &&
+    !checkoutFollowUpShown &&
     hasLinks &&
     status !== undefined &&
     !status.hasSubmitted &&
