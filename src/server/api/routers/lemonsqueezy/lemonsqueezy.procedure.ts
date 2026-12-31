@@ -11,6 +11,13 @@ import { and, eq, isNull, lt, or } from "drizzle-orm";
 
 import { env } from "@/env.mjs";
 import { checkoutCustomData, checkoutEventProperties } from "@/lib/billing/attribution";
+import {
+  CHECKOUT_BUTTON_COLOR,
+  checkoutCountry,
+  checkoutDescription,
+  checkoutName,
+  isHiddenClicksCheckoutSource,
+} from "@/lib/billing/checkout-copy";
 import { billingPlanMode, unpaidRecoveryPlan, updatePaymentPath } from "@/lib/billing/entitlements";
 import { planChangeDiscount, promoFirstPaymentAt } from "@/lib/billing/first-year-discount";
 import { STALE_BILLING_MESSAGE } from "@/lib/billing/plan-change-copy";
@@ -28,18 +35,21 @@ import {
 } from "@/lib/billing/plans";
 import { checkoutDiscountCode, findFirstYearPromo } from "@/lib/billing/promo";
 import { configureLemonSqueezy } from "@/lib/config/lemonsqueezy";
+import { freeAnalyticsWindowStart } from "@/lib/core/analytics";
 import { logger } from "@/lib/logger";
 import { getPaddleClient, PaddleApiError } from "@/lib/paddle/client";
 import { checkoutProviderFor, getPaddleConfig, paddlePriceId } from "@/lib/paddle/config";
 import { normalizePaddleSubscription, paddleSubscriptionSchema } from "@/lib/paddle/normalize";
+import { getRequestGeo } from "@/lib/platform";
 import { runBackgroundTask } from "@/lib/utils/background";
-import { subscription, subscriptionCancellation } from "@/server/db/schema";
+import { link, subscription, subscriptionCancellation } from "@/server/db/schema";
 import { captureServerEvent } from "@/server/lib/analytics/posthog-server";
 import { pauseLemonSqueezy, storeLemonSqueezyPause } from "@/server/lib/billing/scheduled-pause";
 import { recordCheckoutStart } from "@/server/lib/checkout-starts";
 import { sendDowngradeFeedbackNotification } from "@/server/lib/notifications/discord";
 
 import { createTRPCRouter, protectedProcedure } from "../../trpc";
+import { hiddenClicksBefore } from "../link/link.service";
 import {
   createCheckoutOrUpdateInput,
   downgradeReasonLabels,
@@ -487,8 +497,12 @@ export type NewCheckoutDeps = {
 
 export type NewCheckoutInput = CreateCheckoutOrUpdateInput & {
   userId: string;
-  user: { email: string | null; isInternal: boolean } | null | undefined;
+  user: { email: string | null; name?: string | null; isInternal: boolean } | null | undefined;
   subscription: Subscription | null | undefined;
+  /** Clicks the Free window hides, counted only for hidden-clicks sources; named on the page. */
+  hiddenClicks?: number;
+  /** The request's Cloudflare country, prefilled as the billing country when valid. */
+  country?: string | null;
 };
 
 async function lemonSqueezyCheckout(
@@ -500,6 +514,7 @@ async function lemonSqueezyCheckout(
   deps.configureLemonSqueezy();
   const { userId } = input;
   const variantId = getVariantId(input.plan, input.interval);
+  const country = checkoutCountry(input.country);
   const { result: checkout, discountCode } = await createCheckoutWithPromoFallback(
     (discountCode) =>
       deps.createLemonSqueezyCheckout(env.LEMONSQUEEZY_STORE_ID!, variantId, {
@@ -508,15 +523,19 @@ async function lemonSqueezyCheckout(
           // inside the Lemon.js overlay.
           embed: false,
           media: false,
+          buttonColor: CHECKOUT_BUTTON_COLOR,
         },
         checkoutData: {
           email: input.user?.email ?? undefined,
+          name: checkoutName(input.user?.name),
+          billingAddress: country ? { country } : undefined,
           discountCode,
           // Read back by the order webhook to attribute the order like the checkout.
           custom: checkoutCustomData(userId, attribution, discountCode),
         },
         productOptions: {
           enabledVariants: [variantId],
+          description: checkoutDescription(input.plan, input.source, input.hiddenClicks),
           // The flag opens the "how did you find us" prompt (checkout-acquisition-prompt.tsx).
           redirectUrl: `${env.NEXT_PUBLIC_APP_URL}/dashboard/settings?checkout=success#billing`,
           receiptButtonText: "Go to Dashboard",
@@ -660,9 +679,20 @@ export const createLemonsqueezyRouter = (deps: BillingDeps = defaultBillingDeps)
         const userId = ctx.auth.userId;
         const variantId = getVariantId(input.plan, input.interval);
 
-        const [user, userSubscription] = await Promise.all([
+        const [user, userSubscription, hidden] = await Promise.all([
           ctx.db.query.user.findFirst({ where: (table, { eq }) => eq(table.id, userId) }),
           getUserSubscription(ctx),
+          // Named in the checkout description; billing is personal, so personal links only.
+          isHiddenClicksCheckoutSource(input.source)
+            ? hiddenClicksBefore(
+                ctx.db,
+                ctx.db
+                  .select({ id: link.id })
+                  .from(link)
+                  .where(and(eq(link.userId, userId), isNull(link.teamId))),
+                freeAnalyticsWindowStart(new Date()),
+              )
+            : null,
         ]);
 
         // Any subscription that still grants access is changed or resumed, never
@@ -787,7 +817,14 @@ export const createLemonsqueezyRouter = (deps: BillingDeps = defaultBillingDeps)
             createLemonSqueezyCheckout: createCheckout,
             configureLemonSqueezy,
           },
-          { userId, user, subscription: userSubscription, ...input },
+          {
+            userId,
+            user,
+            subscription: userSubscription,
+            hiddenClicks: hidden?.count,
+            country: ctx.headers.get("cf-ipcountry") ?? getRequestGeo().country,
+            ...input,
+          },
         );
       }),
 

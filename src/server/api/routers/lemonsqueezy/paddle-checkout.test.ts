@@ -11,6 +11,7 @@ import {
 
 import { env } from "@/env.mjs";
 import { checkoutSource, readAttribution } from "@/lib/billing/attribution";
+import { CHECKOUT_BUTTON_COLOR, checkoutDescription } from "@/lib/billing/checkout-copy";
 import { planSignupHref } from "@/lib/billing/pricing";
 import { checkoutDiscountCode } from "@/lib/billing/promo";
 import { PaddleApiError } from "@/lib/paddle/client";
@@ -399,6 +400,71 @@ describe("startNewCheckout", () => {
     expect(lemonSqueezyConfigured).toBe(1);
     expect(calls.createTransaction).toHaveLength(0);
     expect(starts).toEqual([expect.objectContaining({ provider: "lemonsqueezy" })]);
+  });
+
+  test("the Lemon Squeezy checkout describes the plan, uses the brand button and prefills", async () => {
+    const options: Parameters<NewCheckoutDeps["createLemonSqueezyCheckout"]>[2][] = [];
+    const { client } = stubPaddle({});
+
+    await startNewCheckout(
+      {
+        recordStart,
+        paddleConfig: null,
+        paddleClient: client,
+        createLemonSqueezyCheckout: (storeId, variantId, checkout) => {
+          options.push(checkout);
+          return createLemonSqueezyCheckout(storeId, variantId, checkout);
+        },
+        configureLemonSqueezy,
+      },
+      {
+        ...input("user_ls"),
+        user: { email: "ada@example.com", name: "Ada Lovelace", isInternal: false },
+        source: "sidebar_hidden_clicks",
+        hiddenClicks: 1568,
+        country: "GB",
+      },
+    );
+
+    expect(options).toHaveLength(1);
+    const [checkout] = options;
+    expect(checkout?.productOptions?.description).toBe(
+      checkoutDescription("pro", "sidebar_hidden_clicks", 1568),
+    );
+    expect(checkout?.productOptions?.description).toContain("Your 1,568 clicks");
+    expect(checkout?.checkoutOptions).toMatchObject({
+      embed: false,
+      media: false,
+      buttonColor: CHECKOUT_BUTTON_COLOR,
+    });
+    expect(checkout?.checkoutData).toMatchObject({
+      email: "ada@example.com",
+      name: "Ada Lovelace",
+      billingAddress: { country: "GB" },
+    });
+  });
+
+  test("a checkout without a name or a valid country leaves both unset", async () => {
+    const options: Parameters<NewCheckoutDeps["createLemonSqueezyCheckout"]>[2][] = [];
+    const { client } = stubPaddle({});
+
+    await startNewCheckout(
+      {
+        recordStart,
+        paddleConfig: null,
+        paddleClient: client,
+        createLemonSqueezyCheckout: (storeId, variantId, checkout) => {
+          options.push(checkout);
+          return createLemonSqueezyCheckout(storeId, variantId, checkout);
+        },
+        configureLemonSqueezy,
+      },
+      { ...input("user_ls"), country: "XX" },
+    );
+
+    expect(options[0]?.checkoutData?.name).toBeUndefined();
+    expect(options[0]?.checkoutData?.billingAddress).toBeUndefined();
+    expect(options[0]?.productOptions?.description).toBe(checkoutDescription("pro", "pricing"));
   });
 
   test("a checkout after a public plan button's sign-up logs the button's source", async () => {
