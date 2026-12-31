@@ -27,7 +27,16 @@ const DAY = 24 * 60 * 60 * 1000;
 
 type CheckoutBody = {
   data: {
-    attributes: { checkout_data: { custom: Record<string, string>; discount_code?: string } };
+    attributes: {
+      checkout_data: {
+        custom: Record<string, string>;
+        discount_code?: string;
+        name?: string;
+        billing_address?: { country?: string };
+      };
+      checkout_options?: { button_color?: string };
+      product_options?: { description?: string };
+    };
   };
 };
 
@@ -74,10 +83,10 @@ describe.skipIf(!testDatabaseUrl)("lemonsqueezy cancel flow (MySQL)", () => {
     });
   }
 
-  function caller() {
+  function caller(headers = new Headers()) {
     // SAFETY: the procedures under test read only ctx.auth.userId from auth.
     const auth = { userId: USER_ID } as TRPCContext["auth"];
-    return lemonsqueezyRouter.createCaller({ db, auth, headers: new Headers() });
+    return lemonsqueezyRouter.createCaller({ db, auth, headers });
   }
 
   async function seed(subscription: Partial<typeof schema.subscription.$inferInsert> = {}) {
@@ -106,6 +115,14 @@ describe.skipIf(!testDatabaseUrl)("lemonsqueezy cancel flow (MySQL)", () => {
       .where(eq(schema.subscriptionCancellation.userId, USER_ID));
     await db.delete(schema.checkoutStart).where(eq(schema.checkoutStart.userId, USER_ID));
     await db.delete(schema.subscription).where(eq(schema.subscription.userId, USER_ID));
+    const links = await db
+      .select({ id: schema.link.id })
+      .from(schema.link)
+      .where(eq(schema.link.userId, USER_ID));
+    for (const { id } of links) {
+      await db.delete(schema.linkVisit).where(eq(schema.linkVisit.linkId, id));
+    }
+    await db.delete(schema.link).where(eq(schema.link.userId, USER_ID));
     await db.delete(schema.user).where(eq(schema.user.id, USER_ID));
   }
 
@@ -411,6 +428,43 @@ describe.skipIf(!testDatabaseUrl)("lemonsqueezy cancel flow (MySQL)", () => {
     const result = await caller().createCheckoutOrUpdate({ plan: "pro", newSubscription: true });
     expect(result).toEqual({ status: "redirect", url: "https://pay.test/c/2" });
     expect(posted.some((url) => url.includes("/v1/checkouts"))).toBe(true);
+  });
+
+  test("a hidden-clicks checkout names the count and prefills the name and country", async () => {
+    await db.update(schema.user).set({ name: "Ada Lovelace" }).where(eq(schema.user.id, USER_ID));
+    const [inserted] = await db
+      .insert(schema.link)
+      .values({ userId: USER_ID, alias: `${USER_ID}_link`, url: "https://example.com" })
+      .$returningId();
+    const old = new Date(Date.now() - 30 * DAY);
+    await db.insert(schema.linkVisit).values([
+      { linkId: inserted!.id, createdAt: old },
+      { linkId: inserted!.id, createdAt: old },
+      { linkId: inserted!.id, createdAt: new Date() },
+    ]);
+    const posted: { url: string; body: string }[] = [];
+    fetchSpy.mockImplementation(async (input, init) => {
+      // SAFETY: both the Lemon Squeezy client and the PostHog capture send string JSON bodies.
+      posted.push({ url: String(input), body: init?.body as string });
+      return Response.json({ data: { id: "1", attributes: { url: "https://pay.test/c/1" } } });
+    });
+
+    await caller(new Headers({ "cf-ipcountry": "GB" })).createCheckoutOrUpdate({
+      plan: "pro",
+      source: "sidebar_hidden_clicks",
+    });
+
+    const checkout = posted.find((request) => request.url.includes("/v1/checkouts"));
+    // SAFETY: the checkout request body is the JSON:API document the client builds.
+    const attributes = (JSON.parse(checkout?.body ?? "null") as CheckoutBody).data.attributes;
+    expect(attributes.product_options?.description).toContain(
+      "Your 2 clicks older than 7 days show as soon as you upgrade.",
+    );
+    expect(attributes.checkout_options?.button_color).toBe("#2563eb");
+    expect(attributes.checkout_data).toMatchObject({
+      name: "Ada Lovelace",
+      billing_address: { country: "GB" },
+    });
   });
 
   test("a new checkout carries its attribution into custom data and checkout_started", async () => {
