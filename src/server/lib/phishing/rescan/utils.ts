@@ -1,7 +1,10 @@
 import { findEmailInRedirect } from "../heuristics";
 import { SHARED_HOST_SUFFIXES } from "../shared-hosts";
 
+// Retired feeds stay listed: existing blockedReason and flag rows still name them.
 const RESCAN_SOURCES = [
+  "cert-polska",
+  "phishtank",
   "phishing-database-links",
   "phishing-database-domains",
   "openphish",
@@ -14,6 +17,9 @@ const RESCAN_SOURCES = [
 export type RescanSource = (typeof RESCAN_SOURCES)[number];
 
 export type FeedKind = "url" | "domain";
+
+/** What a domain feed's listing does: only analyst-verified feeds may block a whole host. */
+export type DomainAction = "block" | "flag";
 
 export type ScanLink = { id: number; url: string | null; domain: string; alias: string | null };
 
@@ -32,6 +38,8 @@ export type RescanMatch = {
   /** Feed entry, threat types or campaign evidence that matched, kept for the review details. */
   entry: string;
   host: string;
+  /** Domain matches only: the listing feed's trust level, `flag` when unset. */
+  domainAction?: DomainAction;
 };
 
 export type RescanDecision = {
@@ -77,6 +85,7 @@ const MAJOR_SITE_SUFFIXES = [
   "1drv.ms",
   "adobe.com",
   "apple.com",
+  "asana.com",
   "cloudflare.com",
   "discord.com",
   "discord.gg",
@@ -89,6 +98,7 @@ const MAJOR_SITE_SUFFIXES = [
   "icloud.com",
   "instagram.com",
   "linkedin.com",
+  "limewire.com",
   "live.com",
   "microsoft.com",
   "microsoft365.com",
@@ -204,6 +214,20 @@ export function parseUrlhausCsvLine(line: string): string | null {
   return url && fields[3] === "online" ? url : null;
 }
 
+const PHISHTANK_HEADER = "phish_id,";
+
+/**
+ * PhishTank CSV: `phish_id,url,phish_detail_url,submission_time,verified,verification_time,
+ * online,target`; only verified rows still online count.
+ */
+export function parsePhishTankCsvLine(line: string): string | null {
+  const trimmed = line.trim();
+  if (!trimmed || trimmed.startsWith(PHISHTANK_HEADER)) return null;
+  const fields = parseCsvLine(trimmed);
+  const url = fields[1];
+  return url && fields[4] === "yes" && fields[6] === "yes" ? url : null;
+}
+
 function parseCsvLine(line: string): string[] {
   const fields: string[] = [];
   let current = "";
@@ -304,6 +328,7 @@ export function matchFeedEntry(
   source: RescanSource,
   kind: FeedKind,
   entry: string,
+  domainAction: DomainAction = "flag",
 ): RescanMatch[] {
   if (kind === "domain") {
     const host = normalizeHost(entry);
@@ -314,6 +339,7 @@ export function matchFeedEntry(
       kind: "domain",
       entry,
       host,
+      domainAction,
     }));
   }
 
@@ -373,7 +399,8 @@ export const LEGACY_FLAG_DETAILS = [
 /**
  * Null when the match says nothing about the link's own page: a host-level listing of a shared
  * host, or a listed home page of a major host. Links there are still blocked on URL-level
- * evidence (an exact URL listing, a Safe Browsing threat or a listed short link).
+ * evidence (an exact URL listing, a Safe Browsing threat or a listed short link). A domain
+ * listing blocks only when its feed's `domainAction` is `block`, and is flagged otherwise.
  */
 export function decideMatch(
   match: RescanMatch,
@@ -406,6 +433,11 @@ export function decideMatch(
       };
     case "domain":
       if (isSharedHost(match.host, ownHosts)) return null;
+      // Aggregated domain lists have listed whole shorteners and SaaS hosts, so their hits wait
+      // for review unless the feed is trusted to block.
+      if (match.domainAction !== "block") {
+        return { ...base, action: "flag", details: `${DOMAIN_BLOCK_DETAILS}${match.entry}` };
+      }
       return {
         ...base,
         action: "block",

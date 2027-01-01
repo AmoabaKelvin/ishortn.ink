@@ -7,8 +7,8 @@ import { runPhishingRescan } from "@/server/lib/phishing/rescan";
 const log = logger.child({ job: "phishing-rescan" });
 
 /**
- * Cron job endpoint that re-scans live links against public phishing feeds (Phishing.Database,
- * OpenPhish, URLhaus when URLHAUS_AUTH_KEY is set) and Google Safe Browsing, then auto-blocks
+ * Cron job endpoint that re-scans live links against public phishing feeds (CERT Polska Warning
+ * List, PhishTank, URLhaus when URLHAUS_AUTH_KEY is set) and Google Safe Browsing, then auto-blocks
  * confirmed matches and flags the rest for review in /dashboard/admin/flagged. The backlog runs
  * also fetch the destination pages of new links again (new free accounts, and pages the creation
  * check couldn't verify) about 30 minutes and 24 hours after creation.

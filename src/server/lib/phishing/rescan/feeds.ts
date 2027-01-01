@@ -1,9 +1,11 @@
 import { env } from "@/env.mjs";
 
 import {
+  type DomainAction,
   type FeedKind,
   type LinkIndex,
   matchFeedEntry,
+  parsePhishTankCsvLine,
   parsePlainFeedLine,
   parseUrlhausCsvLine,
   type RescanMatch,
@@ -16,12 +18,16 @@ type Feed = {
   /** Null when the feed needs a key that isn't configured. */
   url: string | null;
   parseLine: (line: string) => string | null;
+  /** Domain feeds only; see `decideMatch`. Defaults to `flag`. */
+  domainAction?: DomainAction;
+  /**
+   * Expected response content type. PhishTank answers over-limit downloads with an HTML page, which
+   * would otherwise parse as an empty feed.
+   */
+  contentType?: string;
 };
 
-const PHISHING_DATABASE_BASE =
-  "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master";
-
-// The links feed is ~65 MB, so feeds are streamed line by line against the in-memory link index
+// Feeds run to ~130k lines, so they're streamed line by line against the in-memory link index
 // rather than loaded whole.
 const FEED_TIMEOUT_MS = 120_000;
 
@@ -29,22 +35,20 @@ export function getFeeds(): Feed[] {
   const urlhausKey = env.URLHAUS_AUTH_KEY;
   return [
     {
-      source: "phishing-database-links",
-      kind: "url",
-      url: `${PHISHING_DATABASE_BASE}/phishing-links-ACTIVE.txt`,
-      parseLine: parsePlainFeedLine,
-    },
-    {
-      source: "phishing-database-domains",
+      // CERT Polska's analyst-verified warning list, so its listings may block the host.
+      source: "cert-polska",
       kind: "domain",
-      url: `${PHISHING_DATABASE_BASE}/phishing-domains-ACTIVE.txt`,
+      url: "https://hole.cert.pl/domains/v2/domains.txt",
       parseLine: parsePlainFeedLine,
+      domainAction: "block",
     },
     {
-      source: "openphish",
+      // Keyless downloads are rate-limited (75 per 3 days), so this is fetched by full scans only.
+      source: "phishtank",
       kind: "url",
-      url: "https://openphish.com/feed.txt",
-      parseLine: parsePlainFeedLine,
+      url: "https://data.phishtank.com/data/online-valid.csv",
+      parseLine: parsePhishTankCsvLine,
+      contentType: "text/csv",
     },
     {
       // abuse.ch retired the keyless text_online download; the keyed export carries a status column.
@@ -84,18 +88,25 @@ export async function scanFeed(feed: Feed, index: LinkIndex): Promise<FeedScanRe
 
   try {
     const response = await fetch(feed.url, {
-      headers: { "User-Agent": "ishortn-phishing-rescan" },
+      headers: { "User-Agent": "ishortn-phishing-rescan (+https://ishortn.ink)" },
       signal: AbortSignal.timeout(FEED_TIMEOUT_MS),
     });
     if (!response.ok || !response.body) {
       return { ...result, error: `HTTP ${response.status}` };
+    }
+    const contentType = response.headers.get("content-type") ?? "";
+    if (feed.contentType && !contentType.includes(feed.contentType)) {
+      await response.body.cancel();
+      return { ...result, error: `Unexpected content type: ${contentType || "none"}` };
     }
 
     for await (const line of readLines(response.body)) {
       const entry = feed.parseLine(line);
       if (!entry) continue;
       result.entries++;
-      result.matches.push(...matchFeedEntry(index, feed.source, feed.kind, entry));
+      result.matches.push(
+        ...matchFeedEntry(index, feed.source, feed.kind, entry, feed.domainAction),
+      );
     }
     return result;
   } catch (error) {

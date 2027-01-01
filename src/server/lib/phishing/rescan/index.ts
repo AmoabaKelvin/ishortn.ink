@@ -308,7 +308,8 @@ async function scanLinks(
 // Blocks with URL-level phishing evidence: admin blocks naming phishing, and the URL feeds'
 // listings. Host-level feed blocks and Safe Browsing (which covers malware too) say nothing about
 // the path, so they never make one a trigger.
-const PATH_EVIDENCE_REASONS = (["phishing-database-links", "openphish"] as const).map(
+// Retired URL feeds stay listed so links they blocked still seed campaign paths.
+const PATH_EVIDENCE_REASONS = (["phishtank", "phishing-database-links", "openphish"] as const).map(
   (source) => `${RESCAN_REASON_PREFIX} ${source}`,
 );
 
