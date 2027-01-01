@@ -1,8 +1,9 @@
 ---
-title: "How Much Does a Dynamic QR Code Cost? 7 Generators' Prices Compared (2026)"
-seoTitle: "Dynamic QR Code Cost: 7 Generators Compared (2026)"
-description: "Dynamic QR codes cost from $0 to about $50 a month. Real prices and limits from 7 QR generators, which free plans keep your codes working, and what happens to printed codes when you stop paying. Checked December 2026."
+title: "How Much Does a Dynamic QR Code Cost? 7 Generators' Prices Compared"
+seoTitle: "Dynamic QR Code Pricing: 7 Generators Compared"
+description: "Dynamic QR codes cost $0 to about $50 a month. Prices from 7 generators, which free plans keep codes working, and what breaks when you stop paying."
 date: "2026-12-23"
+updated: "2027-01-01"
 author: "Kelvin Amoaba"
 tags: ["qr code", "dynamic qr code", "pricing", "comparison", "small business"]
 published: true

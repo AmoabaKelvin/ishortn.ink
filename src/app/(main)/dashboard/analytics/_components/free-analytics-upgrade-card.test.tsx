@@ -5,6 +5,7 @@ import {
   beforeEach,
   describe,
   expect,
+  setSystemTime,
   spyOn,
   test,
 } from "bun:test";
@@ -36,6 +37,8 @@ afterAll(async () => {
 });
 
 beforeEach(() => {
+  // Day spans drop the year only within the current year, so the copy depends on the clock.
+  setSystemTime(NOW);
   window.localStorage.clear();
   trackEvent = spyOn(events, "trackEvent").mockImplementation(() => {});
   container = document.createElement("div");
@@ -47,6 +50,7 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
   trackEvent.mockRestore();
+  setSystemTime();
 });
 
 // 10 days into December: 600 tracked clicks project 1,860 and the cap on 18 Dec.

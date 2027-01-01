@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setSystemTime, test } from "bun:test";
 
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -191,6 +191,8 @@ describe("limit-moment prompts", () => {
   });
 
   test("the held-clicks notice names the count and first day, and renders nothing without any", () => {
+    // The day drops its year only within the current year, so pin the clock to that year.
+    setSystemTime(new Date("2026-12-20T00:00:00Z"));
     const notice = (count: number) =>
       render(
         <HeldClicksNotice
@@ -205,6 +207,7 @@ describe("limit-moment prompts", () => {
     expect(hrefs(notice(1234))).toEqual([compare("held_clicks_link")]);
     expect(text(notice(1))).toContain("1 more click on this link since 3 Dec is hidden on Free.");
     expect(notice(0)).toBe("");
+    setSystemTime();
   });
 
   test("the sidebar says new clicks are hidden on Free and counts held and lost ones", () => {
