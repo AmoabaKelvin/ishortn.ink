@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setSystemTime, test } from "bun:test";
 
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -191,20 +191,26 @@ describe("limit-moment prompts", () => {
   });
 
   test("the held-clicks notice names the count and first day, and renders nothing without any", () => {
-    const notice = (count: number) =>
-      render(
-        <HeldClicksNotice
-          heldClicks={{ count, since: count ? new Date("2026-12-03T10:00:00Z") : null }}
-          scope="link"
-          source="held_clicks_link"
-        />,
+    // The day label drops the year only when it matches the current year.
+    setSystemTime(new Date("2026-12-11T00:00:00Z"));
+    try {
+      const notice = (count: number) =>
+        render(
+          <HeldClicksNotice
+            heldClicks={{ count, since: count ? new Date("2026-12-03T10:00:00Z") : null }}
+            scope="link"
+            source="held_clicks_link"
+          />,
+        );
+      expect(text(notice(1234))).toContain(
+        "1,234 more clicks on this link since 3 Dec are hidden on Free. Upgrade to Pro to see them.",
       );
-    expect(text(notice(1234))).toContain(
-      "1,234 more clicks on this link since 3 Dec are hidden on Free. Upgrade to Pro to see them.",
-    );
-    expect(hrefs(notice(1234))).toEqual([compare("held_clicks_link")]);
-    expect(text(notice(1))).toContain("1 more click on this link since 3 Dec is hidden on Free.");
-    expect(notice(0)).toBe("");
+      expect(hrefs(notice(1234))).toEqual([compare("held_clicks_link")]);
+      expect(text(notice(1))).toContain("1 more click on this link since 3 Dec is hidden on Free.");
+      expect(notice(0)).toBe("");
+    } finally {
+      setSystemTime();
+    }
   });
 
   test("the sidebar says new clicks are hidden on Free and counts held and lost ones", () => {
