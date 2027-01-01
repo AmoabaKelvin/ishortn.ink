@@ -1,9 +1,9 @@
 ---
-title: "What Is the Best Free URL Shortener? 6 Free Plans Compared (2026)"
-seoTitle: "Best Free URL Shorteners 2026: No Ads, Stats, QR"
-description: "Six free URL shorteners compared on monthly links, click stats, ads, QR codes, custom domains and API, plus which need no sign-up. Checked November 2026."
+title: "What Is the Best Free URL Shortener? 6 Free Plans Compared (2027)"
+seoTitle: "Best Free URL Shorteners 2027: No Ads, Stats, QR"
+description: "Six free URL shorteners compared on monthly links, click stats, ads, QR codes, custom domains and API, plus which need no sign-up. Checked January 2027."
 date: "2026-03-06"
-updated: "2026-11-25"
+updated: "2027-01-01"
 author: "Kelvin Amoaba"
 tags: ["url shortener", "comparison", "free tools", "link management"]
 published: true
@@ -11,7 +11,7 @@ published: true
 
 The best free URL shortener for most people is the one whose free plan covers the thing you need. iShortn is best if you want click stats without paying. Short.io wins if you want your own domain for free. TinyURL is best if you don't want an account at all. Bitly is the best-known name, but its free plan stops at 5 links a month and shows no click data.
 
-We make iShortn, so weigh our view accordingly. Every competitor limit below comes from that company's own pricing page or help center, checked on 24 November 2026.
+We make iShortn, so weigh our view accordingly. Every competitor limit below comes from that company's own pricing page or help center, checked on 24 November 2026 and again on 1 January 2027.
 
 ## The short answer
 
