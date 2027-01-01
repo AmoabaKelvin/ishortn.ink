@@ -1,8 +1,9 @@
 ---
 title: "Canva QR Codes: Do They Expire, Can You Track Scans, and How to Add an Editable One"
-seoTitle: "Canva QR Code: Does It Expire? Can You Track It?"
-description: "Canva's static QR codes can't be edited or tracked. Its dynamic codes can be edited, but scan stats need Canva Business. What each type does, when they expire, and how to put a free editable, tracked code in a Canva design."
+seoTitle: "Do Canva QR Codes Expire? Scans, Edits, Logo"
+description: "No, unless you set an expiry date. Scan stats need Canva Business and static codes can't be edited. What each type does, plus a free tracked option."
 date: "2026-12-21"
+updated: "2027-01-01"
 author: "Kelvin Amoaba"
 tags: ["qr code", "canva", "dynamic qr code", "small business", "guide"]
 published: true
