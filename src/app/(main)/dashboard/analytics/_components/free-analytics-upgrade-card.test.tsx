@@ -37,7 +37,7 @@ afterAll(async () => {
 });
 
 beforeEach(() => {
-  // Day spans drop the year only within the current year, so the copy depends on the clock.
+  // The grey line formats its day span against the real clock, which drops the year only in NOW's year.
   setSystemTime(NOW);
   window.localStorage.clear();
   trackEvent = spyOn(events, "trackEvent").mockImplementation(() => {});
